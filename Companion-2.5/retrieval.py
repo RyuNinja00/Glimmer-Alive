@@ -4,8 +4,9 @@ from collections import OrderedDict
 import encoder,life,growth
 from model import Problem
 
-os.environ['OPENBLAS_NUM_THREADS']='2'
-os.environ['MKL_NUM_THREADS']='2'
+# Keep small CPU embeddings from competing with foreground chat and rendering.
+os.environ['OPENBLAS_NUM_THREADS']='1'
+os.environ['MKL_NUM_THREADS']='1'
 BASE='Keyword search'
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
@@ -22,11 +23,16 @@ class Index:
         self.backlog={}
         self.running=False
         self.thread=None
+        self.last_query=None
+        self.last_scores=None
+        self.spans={}
     def shutdown(self):
         self.clear()
         if self.thread:self.thread.join(timeout=5)
     def clear(self):
         with self.lock:
+            self.last_query=self.last_scores=None
+            self.spans={}
             self.cache.clear()
             self.backlog.clear()
             self.serial+=1
@@ -60,16 +66,34 @@ class Index:
             except Exception:
                 self.failed=True
                 self.clear()
-    def similarities(self,q,items):
+    def score_words(self,keys,docs,hashes):
+        # Only cache numbers for one large, identically ordered set of texts.
+        # Eligibility, recency, priority and final ranking always use current records.
+        token=digest(repr(sorted(keys))),hashes
+        with self.lock:
+            version=self.serial
+            if self.last_scores and self.last_scores[0]==token:
+                return self.last_scores[1:]
+        scores=lexical(keys,docs)
+        overlap={i:len(keys&life.words(docs[i]['text'])) for i in scores}
+        with self.lock:
+            if version==self.serial:self.last_scores=(token,scores,overlap)
+        return scores,overlap
+    def similarities(self,q,items,hashes=None):
         try:
             if not items or not self.start():return {}
-            query=self.engine.encode(q)
+            # A single prompt searches notes and excerpts with the same question.
+            key=digest(q)
+            with self.lock:
+                if not self.last_query or self.last_query[0]!=key:
+                    self.last_query=(key,self.engine.encode(q))
+                query=self.last_query[1]
             result={}
             # Bound the synchronous work for a large, cold archive.
             with self.lock:
                 new=0
                 for i,n in enumerate(items[:8192]):
-                    k=digest(n['text'])
+                    k=hashes[i] if hashes is not None else digest(n['text'])
                     if k not in self.cache:
                         if new>=(1 if len(items)>200 else 8):
                             self.backlog[k]=n['text']
@@ -114,15 +138,20 @@ def search(s,query,items,strict=False,ambient=False):
     keys=recall.terms(query)-set("isn't can't let's want need really maybe think just very also again through too right there over get today here like love".split())
     if not items or not keys:return []
     docs=sorted(items,key=lambda n:n['at'],reverse=True)
-    scores=lexical(keys,docs)
-    semantic=index.similarities(query[:600],docs) if s.get('semantic',True) else {}
+    hashes=None
+    if 200<len(docs)<=50000:
+        hashes=tuple(digest(n['text']) for n in docs)
+        scores,overlaps=index.score_words(keys,docs,hashes)
+    else:
+        scores,overlaps=lexical(keys,docs),{}
+    semantic=index.similarities(query[:600],docs,hashes) if s.get('semantic',True) else {}
     best=max(scores.values(),default=1) or 1
     ranked=[]
     recent={r['key'] for h in s['history'][-5:] if h.get('mode')=='chat' and h['epoch']==s['epoch'] for r in h.get('sources',[])} if ambient else set()
     for i,n in enumerate(docs):
         similarity=semantic.get(i,0)
         if i not in scores and similarity<(.705 if strict else (.665 if ambient and len(keys)<3 else .615)):continue
-        overlap=len(keys&life.words(n['text']))
+        overlap=overlaps[i] if i in overlaps else len(keys&life.words(n['text']))
         reason='words' if i in scores else 'similar meaning'
         if i in scores and similarity>=.615:reason='words and meaning'
         score=(scores.get(i,0)/best)*.62+min(.5,.15*overlap)+max(0,similarity-.45)*3

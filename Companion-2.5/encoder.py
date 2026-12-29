@@ -20,8 +20,15 @@ class Encoder:
         from tokenizers import Tokenizer
         from safetensors.numpy import load_file
         self.tokenizer=Tokenizer.from_file(str(folder/'tokenizer.json'))
-        self.tokenizer.no_padding()
-        self.tokenizer.enable_truncation(max_length=192)
+        if hasattr(self.tokenizer,'no_padding'):
+            self.tokenizer.no_padding()
+            self.tokenizer.enable_truncation(max_length=192)
+        else:
+            # tokenizers 1.x separates configuration and the compiled encoder.
+            from tokenizers import Truncation
+            self.tokenizer.padding=None
+            self.tokenizer.truncation=Truncation(max_length=192)
+            self.tokenizer=self.tokenizer.compile()
         self.weights=load_file(str(folder/'model.safetensors'))
         self.eps=cfg['layer_norm_eps']
 

@@ -28,9 +28,29 @@ _BOUNDARY=re.compile(r'(?<=[.!?])\s+|\n+')
 _PERSON=re.compile(r"(?i)^(?:my |i[ ’']|we[ ’']|our )")
 _KEY=re.compile(r'\W')
 
+def _normalized(text):
+    return rt.digest(_KEY.sub('',text.casefold()))
+
+def _spans(q):
+    # Keep only source offsets and a normalized digest. Text, ownership and
+    # timestamps always come from the eligible record in the current profile.
+    if _EXCLUDE.search(q):return ()
+    parts=_BOUNDARY.split(q,6)[:6] if any(c in q for c in '.!?\n') else (q,)
+    result=[]
+    offset=0
+    for text in parts:
+        start=q.index(text,offset)
+        offset=start+len(text)
+        if 12<=len(text.encode())<=240 and '?' not in text and _PERSON.match(text):
+            result.append((start,offset,_normalized(text)))
+    return tuple(result)
+
 def lines(s):
     if not s['recaps']:return []
-    seen={_KEY.sub('',n['text'].casefold()) for n in s['notes']+s['journal']}
+    with rt.index.lock:
+        serial,previous=rt.index.serial,rt.index.spans
+    current={}
+    seen={_normalized(n['text']) for n in s['notes']+s['journal']}
     blocked=set(s['hidden_excerpts'])
     excluded={e['id'] for n in s['notes'] for e in n['evidence']}
     rows=[]
@@ -38,15 +58,17 @@ def lines(s):
         if (h['mode']!='chat' or h['epoch']!=s['epoch'] or not h.get('learnable')
             or h.get('outside') or h.get('receipt') or h.get('grounding') or h['id'] in excluded):continue
         q=h['user'].strip()
-        if _EXCLUDE.search(q):continue
-        parts=_BOUNDARY.split(q,6)[:6] if any(c in q for c in '.!?\n') else (q,)
-        for text in parts:
-            if not 12<=len(text.encode())<=240 or '?' in text or not _PERSON.match(text):continue
-            key=_KEY.sub('',text.casefold())
+        fingerprint=rt.digest(q)
+        spans=previous.get(fingerprint)
+        if spans is None:spans=_spans(q)
+        if spans and len(current)<16384:current[fingerprint]=spans
+        for start,end,key in spans:
             if key in seen:continue
-            n=dict(kind='message',text=text,at=h['at'],id=h['id'])
+            n=dict(kind='message',text=q[start:end],at=h['at'],id=h['id'])
             seen.add(key)
             if not blocked or rt.ref(n) not in blocked:rows.append(n)
+    with rt.index.lock:
+        if serial==rt.index.serial:rt.index.spans=current
     return rows
 
 def day(n):return n.get('date',n['at'][:10])

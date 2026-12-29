@@ -61,6 +61,54 @@ class Roadmap(unittest.TestCase):
             self.assertEqual(before,src.read_bytes())
             self.assertEqual(c.load(path,strict=True),self.s)
 
+    def test_05_recheck_eligible_text_after_reuse(self):
+        import continuity
+        s=self.s
+        s['semantic']=False
+        stamp=c.now()
+        s['history']=[dict(id=str(i),user='I visited the orchard number '+str(i)+'.',at=stamp,mode='chat',epoch=s['epoch'],learnable=True) for i in range(256)]
+        h=s['history'][-1]
+        h['user']='I like scarlet scarves.  My first coat was plum.\nWe found it together.'
+        def find():
+            return [r[1] for r in retrieval.search(s,'scarlet',continuity.lines(s))]
+        with patch.object(retrieval,'index',retrieval.Index()) as idx,patch.object(retrieval,'lexical',wraps=retrieval.lexical) as score:
+            hit=find()[0]
+            self.assertEqual(hit['text'],'I like scarlet scarves.')
+            self.assertEqual(find(),[hit])
+            self.assertEqual(score.call_count,1)
+            self.assertNotIn('scarlet',repr((idx.spans,idx.last_scores)))
+            s['hidden_excerpts']=[retrieval.ref(hit)]
+            self.assertFalse(find())
+            s['hidden_excerpts']=[]
+            h['mode']='scene'
+            self.assertFalse(find())
+            h['mode']='chat'
+            h['user']='I bought a cobalt jacket.'
+            self.assertFalse(find())
+            h['user']='I like scarlet scarves.'
+            h['id']='different'
+            self.assertEqual(find()[0]['id'],'different')
+            h['learnable']=False
+            self.assertFalse(find())
+            idx.clear()
+            self.assertFalse(idx.spans)
+            self.assertIsNone(idx.last_scores)
+
+    def test_05_same_prompt_embedding_lifetime(self):
+        class Vector:
+            def __matmul__(self,other):return .8
+        idx=retrieval.Index()
+        idx.engine=unittest.mock.Mock()
+        idx.engine.encode.return_value=Vector()
+        items=[dict(text='wearing a red jacket')]
+        for q in ('coat','coat','winter'):
+            self.assertEqual(idx.similarities(q,items),{0:.8})
+        self.assertEqual(idx.engine.encode.call_count,3)
+        idx.clear()
+        self.assertIsNone(idx.last_query)
+        idx.similarities('winter',items)
+        self.assertEqual(idx.engine.encode.call_count,5)
+
     def test_06_rollup(self):
         import continuity as a
         self.note('I like bicycles.')
