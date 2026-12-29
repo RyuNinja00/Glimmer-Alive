@@ -2,9 +2,18 @@
 
 **Baseline:** [RyuNinja00/Glimmer-Alive](https://github.com/RyuNinja00/Glimmer-Alive) · `main` · Companion 2.5 for Windows · December 29, 2026
 
+## Current development branch
+
+Work on [dev/evolving-atelier](https://github.com/RyuNinja00/Glimmer-Alive/tree/dev/evolving-atelier) began at `c82b973`. Use `git log -1 --oneline` for the exact checkout. The stable 2.5 package in `downloads/` is unchanged. The parallel preview is `Glimmer-Alive-Atelier-Windows.zip`. Use a new empty parent and a disposable profile. Quit the preview and reopen the original launcher in its original parent to roll back. Do not merge the two profile directories.
+
+- Work started with the 2.5.1 setup and recovery issues. Owned model backends now reject bad GGUF headers. The setup chooser, shared Studio and CPU launch paths have fixture coverage. A generated v4 profile exercises passphrase recovery with two simulated accounts. Windows account protection, a second real account, clean Studio startup and a genuine RC2 reader remain open.
+- The [Atelier guide](../Companion-2.5/AVATAR.md) covers how to enable independent appearance changes, review reference outlines and undo a choice. [Architecture](ARCHITECTURE.md#atelier-preview-on-the-development-branch) maps the new tailoring, portrait and inspiration code. The profile is still v4. Additional per-model settings live in the separate protected closet.
+- The full garment builder targets the supplied adult Mira rig. Generated fabric, adjustable panels and body controls operate within designed ranges. Arbitrary imported clothing, unrestricted mesh editing, cloth simulation and VRM write-back remain outside this preview. Watch for intersections at extreme proportions. For imports, check the local compatibility report before assigning materials.
+- [Testing](TESTING.md#atelier-preview-evidence) distinguishes this branch's simulations, local BGE timing and the original Windows measurements. A graphics timeout affected the first simulated device run. The non-Windows harness keeps the avatar visible and pauses animation for that case. Each of three simulated late replies must observe actual server cancellation. The production device bridge is unchanged.
+
 ## Copy into the next chat
 
-> Continue Glimmer Alive from the current default branch. Read AGENTS.md, docs/HANDOFF.md, docs/GOALS.md, docs/ROADMAP.md and docs/TESTING.md. Verify the actual commit and local changes. Treat Companion 2.5 as the standalone baseline. Preserve the RC2 profile contract, local inference, private-room isolation, avatar control permissions and device STOP paths. Prioritize the first unfinished roadmap item that matches my request. Reproduce the issue using a synthetic profile, implement a focused change and show tests, limitations and rollback. Never use my real profile or operate a physical device for development tests.
+> Continue Glimmer Alive from dev/evolving-atelier. Read AGENTS.md, docs/HANDOFF.md, docs/GOALS.md, docs/ARCHITECTURE.md, docs/ROADMAP.md and docs/TESTING.md. Verify the actual commit and local changes. Treat Companion 2.5 as the standalone baseline. Preserve the RC2 profile contract, local inference, private-room isolation, avatar control permissions and device STOP paths. Prioritize the first unfinished roadmap item that matches my request. Reproduce the issue using a synthetic profile, implement a focused change and show tests, limitations and rollback. Never use my real profile or operate a physical device for development tests.
 
 ## Where this project stands
 
@@ -22,7 +31,7 @@ The public edition keeps the tested 2.5 runtime. Distribution work added a setup
 4. Identify the layer responsible using [architecture](ARCHITECTURE.md). Establish a failing case before changing behavior. Keep existing files intact until the replacement has a tested upgrade and recovery path.
 5. Update the matching guide, regression test, release manifest and package. Report what ran, which checks were skipped and what remains unverified. Publish changes only within the requested scope.
 
-## Known observations and unknowns
+## Original Windows baseline observations and unknowns
 
 | Observed | Implication for the next developer |
 | --- | --- |
@@ -36,7 +45,7 @@ The public edition keeps the tested 2.5 runtime. Distribution work added a setup
 
 ## Recommended next work
 
-Start with [2.5.1 qualification](ROADMAP.md#251-installation-and-recovery). A clean Windows setup and a real export matrix will reveal more than new cosmetic features on the reference rig. The roadmap is proposed work, not approval to release, alter an active profile or use hardware.
+Finish [2.5.1 qualification](ROADMAP.md#251-installation-and-recovery) on an isolated second Windows account using the new ZIP. First test the blank and shared Studio paths. Record the first missing prerequisite, then run the live avatar test with Glimmer 1.5 on a disposable profile. Test a confirmed flat lay, corrected preference, wardrobe and body changes, pinned features, reload and undo. Check three independently licensed adult exports across all poses and watch GPU memory during repeated swaps. The roadmap is proposed work, not approval to release, alter an active profile or use hardware.
 
 ## End-of-session record
 

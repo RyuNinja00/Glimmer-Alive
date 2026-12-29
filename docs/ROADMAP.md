@@ -4,6 +4,17 @@
 
 These are suggested milestones, with no release dates or implicit authorization. Start with the first unresolved dependency relevant to the user. Keep the last verified package usable while developing the next one.
 
+## Progress on dev/evolving-atelier
+
+This branch starts with installation and recovery checks, then implements the parts of interoperability and creative identity needed for the evolving avatar. It is a preview. Keep the numbered milestones open until their evidence requirements are met.
+
+| Area | Implemented here | Still to verify |
+| --- | --- | --- |
+| 2.5.1 | Preflight for both owned backends, disposable shared Studio and bad path cases, rollback on launcher failure, simulated redirected Unicode destinations and a generated v4 fixture with simulated account recovery | Clean Windows PC, actual second Windows account, real DPAPI and Studio startup, genuine RC2 reader |
+| 2.6 | Compatibility report, channel mapping, conservative atlas handling, skinned rig checks, parametric Mira garments and anatomy, repeated fit and resource disposal exercises | Three licensed independent adult exports in the full pose matrix, alternate renderer comparison, long-run VRAM with inference |
+| 2.7 | Existing memory eligibility reused for style preferences, explicit corrections and suppression covered, optional encoder compatibility and bounded in-memory lookup reuse | Larger held-out accuracy study and comparative indexing benchmarks |
+| 2.8 | Opt-in styling decisions, keep decisions, persistence, explicit reference and rating sources, more conservative invitations | Owner pilot, voice study and portable avatar export |
+
 ## 2.5.1 Installation and recovery
 
 **First task.** Test the published Windows ZIP under a second Windows account with default Studio, no Workshop, no historical R drive and no optional embedding cache. Record the first missing component and the exact remediation. Use only disposable accounts and synthetic records.

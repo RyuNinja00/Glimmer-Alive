@@ -14,7 +14,7 @@ Paths below are relative to the chosen installation parent. A named profile uses
 | Same-account backups | `backup-*.json` beside state | Windows protected. Manage separately from active data. |
 | Portable recovery | `recovery-*.gc4` beside state | Passphrase protected. Store separately from the passphrase. Older copies can retain removed information. |
 | Pre-recovery snapshot | `before-recovery-*.bak` | Preserves prior state on console recovery. Protect it like the active profile. |
-| Imported avatar copies, per-model looks, style settings, favorites, votes and history | `Avatar/` in the active profile | Windows protected separately. Excluded from standard backup and profile reset. Remove imported models and clear preferences in Avatar. Keep source exports for recovery. |
+| Imported avatar copies, current and previous looks, reference colors and confirmed cut, mappings, style settings, favorites, votes and history | `Avatar/` in the active profile | Windows protected separately. Excluded from standard backup and profile reset. Remove imported models and clear preferences in Avatar. Keep source exports for recovery. |
 | Remembered Adaptive settings, preferences and learned history | `handy-adaptive.dat` in the active profile, only when enabled | Separate Windows protection. Excluded from profile backups and resets. Use **Erase saved Adaptive data**. Disabling future saving alone leaves the old copy. |
 | Workshop input and output | `Workshop/Inbox` and `Workshop/Results` in the profile | Ordinary local files, separate from profile recovery. |
 | User exports and originals | Chosen directories, browser downloads or source files | PNGs, scripts, exported settings and source models can be readable files. Remove or secure them separately. |
@@ -27,6 +27,12 @@ Paths below are relative to the chosen installation parent. A named profile uses
 - **Stop & clear room** clears the on-page private exchange. The room also clears on exit or inactivity. The selected model has processed the text. Companion cannot erase records held by other processes.
 - **Pause learning** changes later learning and reflection. Explicit settings and manual edits still work. Check-ins and appearance initiative have separate switches.
 - **Profile reset** does not delete earlier backups, separate avatar or device data, other profiles, user exports or Workshop files.
+
+## Atelier data
+
+A chosen reference is decoded in the browser. Only the dominant colors, pattern estimate and optional confirmed outline are saved with that model. Remove inspiration clears this source. A chosen color, saved rationale, rating or history entry can persist after the reference or memory that inspired it is removed. Remove the corresponding look, reset the ratings or clear avatar preferences separately. The original file remains wherever you stored it.
+
+When enabled, style planning checks current explicit clothing and color preferences on each request, sending only matching terms to the local model. It skips unreviewed or retired items, expired and restricted notes and paused learning or adaptation. The planner does not read Scene, private messages, raw conversation history, screenshots or camera feeds. A direct Chat invitation can supply the brief for that one design. The transient visible look can inform a private response. It never authorizes an external action.
 
 ## Network boundaries
 

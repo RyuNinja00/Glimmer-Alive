@@ -24,12 +24,13 @@ Check each result before continuing. The command file pauses on completion and s
 | --- | ---: | --- |
 | `test_release.py` | 17 | Release, export, migration, recovery and failure handling |
 | `test_life.py` | 20 | Memory and relationship continuity |
-| `test_roadmap.py` | 46 | Recall, adaptation, proposals, privacy and reliability |
+| `test_roadmap.py` | 48 | Recall, adaptation, proposals, privacy and reliability |
 | `check.py` | 25 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
+| `test_style.py` | 7 | Personal style, note eligibility, drawing formats, evolving and legacy responses |
 
-To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` and `Learning checks.cmd` for additional synthetic exercises. Inspect `Scene checks.cmd` before running because it loads a real model.
+To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` for the synthetic two-year replay. Inspect `Learning checks.cmd` and `Scene checks.cmd` before running because they load a real model.
 
 ## Browser suite
 
@@ -41,7 +42,7 @@ npx playwright install chromium
 & $py -I -B -X utf8 .\tests\browser\run.py all
 ```
 
-Select `navigation`, `media`, `avatar`, `imports` or `device` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
+Select `navigation`, `media`, `avatar`, `imports`, `device` or `evolution` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
 
 | Case | Important assertions |
 | --- | --- |
@@ -50,6 +51,7 @@ Select `navigation`, `media`, `avatar`, `imports` or `device` instead of `all` f
 | avatar | Model loading, invalid file retention, outfit and shape changes, fit poses, fabric PNG, rating, fixed field, reload, auto-change, undo and reset |
 | imports | Generated textured VRM 0.x and 1.0, linked media rejection, material mapping, large-texture reduction, whole model selection, initiative and graphics failure |
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
+| evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
 
 ### Optional live inference
 
@@ -60,7 +62,58 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 & $py -I -B -X utf8 .\tests\browser\run.py device --live
 ```
 
-## Evidence at publication
+## Atelier preview evidence
+
+Use the branch source for development tests. From the repository root, run the setup checks and deterministic image analysis as well as the installed tests.
+
+```powershell
+& $py -I -B -X utf8 .\tests\test_install.py
+node tests/reference.mjs
+```
+
+The six setup tests cover a blank profile, configuration and header checks, mocked shared Studio and direct CPU modes, a failed launcher rename and portable recovery with two disposable account keys. The mock process test skips on Windows. The synthetic v4 profile generator preserves project and callback fixtures. Confirm the second account cannot read the first account's protected state. A bad passphrase must leave the destination unchanged. Check that restoring the previous file reverses a successful recovery.
+
+### Non-Windows reproduction
+
+The preview was exercised with Python 3.12.16, Node 24.24.0, Playwright 1.62.1 and Chromium 143 with SwiftShader. Use an isolated environment with the app's Python dependencies, cryptography, urllib3, local Playwright and a compatible Chromium executable. `tests/isolated.py` installs a disposable account adapter inside a test process. It rejects live mode and Windows runs. This adapter and all browser fixtures stay out of the installer.
+
+```bash
+export GLIMMER_TEST_CHROMIUM=/path/to/chromium
+export COMPANION_BGE=/path/to/bge-small-en-v1.5/snapshot
+python3 -I -B -X utf8 tests/test_install.py
+node tests/reference.mjs
+for test in test_release test_life test_roadmap check test_handy test_avatar test_style; do
+  python3 -I -B -X utf8 tests/isolated.py "Companion-2.5/$test.py" || exit 1
+done
+python3 -I -B -X utf8 tests/isolated.py Companion-2.5/acceptance.py
+python3 -I -B -X utf8 tests/isolated.py Companion-2.5/long_check.py
+GLIMMER_TEST_DPR=0.55 python3 -I -B -X utf8 tests/isolated.py tests/browser/run.py all
+python3 -I -B -X utf8 tools/release.py --check --simulate-account
+```
+
+The rendering scale is for software graphics. The evolution test uses its own 0.75 scale. Test the normal scale on the target GPU. Run timing checks separately from browser work.
+
+- All six browser cases passed individually or in sequence with synthetic model responses. The evolving case used a real browser file input, a synthetic two-color stripe sample, a corrected flat lay, a learned preference, a fixed iris, changes to face and legs, a custom repeat, automatic intervals, a keep decision, reload and undo. The source file name and bytes stayed outside the saved closet. Across 36 refits 330 generated geometries were disposed and the mesh count returned to 122. This counts disposal events and does not measure VRAM.
+- The initial software-rendered device run failed the delayed-reply assertion and another attempt timed out taking a screenshot. For non-Windows simulation the animation is paused with the avatar enabled. The fake model now waits for cancellation and the test requires all three delayed replies to see it. The repeat passed with 57 simulated requests, zero external requests and no styling event. No physical device was used.
+- No native Windows DPAPI, GPU, live Glimmer inference, Workshop or independent adult VRoid exports were available in this run. The Studio adapter tests used doubles. Full Windows and owner qualification are still required. The real local BGE encoder ran on CPU. Tokenizer versions 0.22.2 and 1.0.1 produced 384-dimensional embeddings with a 192-token limit.
+
+- Acceptance groups 11–20 passed with case 13 measured separately. The remaining groups exercised 200 isolated prompts, concurrent clients, replay rejection, 100 corrections, 500 suppression checks, 1,000 timer choices, private-room isolation, interrupted saves and 100 simulated weeks. At 50,000 synthetic turns, save p95 was 514 ms and strict reload was 1,083 ms.
+- The standalone suite ran 143 cases with 142 passes and one expected optional Workshop skip. All six setup cases passed. The image tests covered foreground separation, stripes, a flared dress, two pieces, an empty sample and a uniform background. The two-year replay passed 730 dates, 8,760 turns, 24 checkpoints, source suppression, retention and strict reload. The replay used a simulated account and real local BGE weights.
+
+### Retrieval with 10,000 synthetic turns
+
+The same acceptance test used 22 prompt builds with the first build measured separately. The unchanged target is a warm p95 below 500 ms. All four runs returned 100/100 named matches, 92/100 paraphrases and 4/100 unrelated hits. No text generation is included in those timings.
+
+| Condition on the Linux runner | Cold ms | Warm p95 ms |
+| --- | ---: | ---: |
+| Before tuning, concurrent software rendering | 3,105 | 2,503 |
+| Before tuning, isolated | 2,338 | 1,499 |
+| After reducing CPU thread contention and redundant scoring, isolated | 898 | 555 |
+| Also reusing eligible sentence offsets, isolated | 1,072 | 413 |
+
+The final timing passed in isolation. The original and development code both repeated work in local profiling. Avoid extrapolating these measurements to an owner PC or inferring a pass under simultaneous GPU inference and rendering. Check both loads on the reference machine. The additional tests change an excerpt's eligibility, wording, owner record, visibility and mode between queries. They also check that the previous query vector, sentence offsets and ranking inputs clear with the index.
+
+## Evidence at original 2.5 publication
 
 - The source copy passed 133 tests with one expected Workshop skip in standalone mode. The expanded run passed 134 with zero skips, including six Workshop operations. Optional BGE tests may skip on a machine without weights.
 - All five repository browser cases passed with synthetic model responses. The simulated device browser case observed 57 routed requests and no external requests. Context loss left Chat usable. Generated textured imports exercised both VRM formats and downsizing a 4096-pixel image.
@@ -83,6 +136,6 @@ git status --short
 git diff --stat
 ```
 
-The first command regenerates the reviewed hashes and Windows ZIP. Packaging tests fresh and repeated installations, sentinel profile preservation, refusal to replace changed code, damaged VRM and device assets, and installed avatar and bridge units. The second rebuilds into a temporary folder and compares archive bytes and the SHA-256 receipt. Fixed timestamps and sorted entries reduce variation. Compression libraries can still affect byte equality. The manifest protects installed files. The separate digest covers the downloadable package.
+The first command regenerates the reviewed hashes and Windows ZIP. Packaging tests fresh and repeated installations, sentinel profile preservation, refusal to replace changed code, damaged VRM and device assets, and installed avatar, style and bridge units. The second rebuilds into a temporary folder and compares archive bytes and the SHA-256 receipt. Fixed timestamps and sorted entries reduce variation. Compression libraries can still affect byte equality. The manifest protects installed files. The separate digest covers the downloadable package.
 
 4. Check the archive contents and download links. Never use a recursive ZIP of an installation. Exclude credentials, user models, personal state, device data, exports, logs and browser artifacts. Update [handoff](HANDOFF.md) and [change history](../CHANGELOG.md). Use a focused commit and preserve existing remote changes.

@@ -1,10 +1,16 @@
 # Glimmer Alive
 
-**Companion 2.5 for Windows** · Local AI companion for adults · Evaluation release
+**Companion 2.5 · Atelier preview for Windows** · Local AI companion for adults · Evaluation release
 
 Glimmer Alive gives a local Muse Glimmer model a consistent character, editable memories, a journal and an animated 3D avatar. A user can correct a remembered detail, ask for its source, revisit a shared project or give the character room to develop a personal style. The model runs on the PC. Companion has its own browser interface, storage and scheduler.
 
-**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/main/downloads/Glimmer-Alive-2.5-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/main/downloads/Glimmer-Alive-2.5-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-Atelier-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-Atelier-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+
+## Try the Atelier preview
+
+This branch adds a local clothing designer and evolving appearance on the adult starter Mira. Glimmer can draft a silhouette, invent a repeating pattern, select fabrics using a photo sample, and revisit her look using eligible memories, ratings and her own choices. Skinned imports offer a subset of controls. Start with the [Avatar guide](Companion-2.5/AVATAR.md).
+
+Install into a **new, empty parent folder**. The app and launcher keep their 2.5 names. Keep the [original 2.5 package](https://github.com/RyuNinja00/Glimmer-Alive/tree/main/downloads) intact. This preview has synthetic test coverage. Testing with a real Windows account, private Studio and personal exports remains open.
 
 ## First launch
 
@@ -42,6 +48,6 @@ The ZIP includes the app, a Windows installer, bundled avatar renderer, original
 
 ## Release confidence
 
-The 2.5 build was exercised with Glimmer 1.5 in local Unsloth Studio on a 12 GB RTX 4070 Ti. The browser and model shared the GPU with little headroom. The developer runs used synthetic profiles, a bundled character, generated import fixtures and simulated device endpoints. A real user-created VRoid model, physical device behavior and a month of everyday use still need evaluation. See [test results and limitations](docs/TESTING.md).
+The earlier 2.5 release was exercised with Glimmer 1.5 in local Unsloth Studio on a 12 GB RTX 4070 Ti. The browser and model shared the GPU with little headroom. The developer runs used synthetic profiles, a bundled character, generated import fixtures and simulated device endpoints. A real user-created VRoid model, physical device behavior and a month of everyday use still need evaluation. See [test results and limitations](docs/TESTING.md).
 
 This is the Companion project. [Glimmer Assistant / Workshop](https://github.com/RyuNinja00/Glimmer-Assistant) is an optional separate project. The upstream device engine is [Handy Adaptive](https://github.com/RyuNinja00/handy-adaptive). See [source notices](Companion-2.5/NOTICE.md) and [attribution](Companion-2.5/ATTRIBUTION.md). This repository does not grant a new blanket license for bundled or external work.

@@ -4,6 +4,12 @@
 
 This inventory describes implemented paths. Optional integrations still need their own prerequisites. [Testing](TESTING.md) distinguishes observed results from capabilities awaiting evaluation.
 
+## Atelier preview on this branch
+
+- **Mira** gains six fitted cuts, fabric finishes, sleeves, hems, straps, trim, model-designed contour and stitch data, adjustable body and face proportions and new coloring controls. Imports use explicit fabric, hair and eye mapping, a local compatibility report and the shapes or supported bone chains present in the export.
+- **Style sources** include an optional local fabric or flat-lay sample, eligible Chat preference terms, explicit ratings and separate recurring choices. The model can keep or revise a look and choose its next Chat interval. Previous saved appearances can be previewed after a restart. See [controls and boundaries](../Companion-2.5/AVATAR.md).
+- **Setup** checks GGUF headers before starting either owned backend. The optional CPU encoder supports both the existing tokenizer API and the newer compiled tokenizer API.
+
 ## Conversations and identity
 
 | Area | Implemented behavior | Important boundary |

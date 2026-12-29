@@ -1,4 +1,4 @@
-# Install Glimmer Alive 2.5
+# Install Glimmer Alive 2.5 · Atelier preview
 
 [Home](../README.md) · [Dependency list](DEPENDENCIES.md) · [Troubleshooting](OPERATIONS.md)
 
@@ -7,7 +7,10 @@ These instructions assume a single Windows user and a local browser on the same 
 ## If you already have Companion
 
 1. In the existing app, open **Privacy** and make a portable recovery copy. Retain the generated file and passphrase separately. Read [what a recovery copy excludes](PRIVACY.md). Close with **Quit Companion**.
-2. If you are already using the December 29 standalone 2.5 build, keep that working copy. This GitHub edition packages the same application runtime with revised documentation and setup tools. It can refuse to overwrite an earlier 2.5 with different file hashes. Use a different empty parent folder for a clean comparison. Do not point two running copies at the same data.
+2. Keep the original 2.5 working copy and choose a **new empty parent** for Atelier, for example a dedicated folder in your local application data. The installer refuses to overwrite different code. The app folder and launcher retain their 2.5 names. Look for **2.5 · Atelier** in the running sidebar. Start with Neutral test for disposable data.
+   - On the **same Windows account**, to continue your character, quit both versions first. Copy the protected profile folder into the new parent while its destination is still absent. Keep the original unchanged. Use `GlimmerCompanion-v2` for the main profile or the corresponding `Companion-Profile-<label>` for a separate character. The profile may contain private preferences, backups and device settings. Keep this copy private. Do not merge two profile directories.
+   - For a different account use [portable recovery](PRIVACY.md). The main recovery file excludes the Avatar directory, external Workshop files and separate device files. Reimport original avatars on the destination. There is no automatic cross-account transfer of the closet.
+   - Roll back by quitting the preview and opening the original launcher in the original parent. Work in the copied profile stays separate. Do not replace your old profile or closet with the preview folder.
 3. For RC2, select the existing parent that contains `Companion-2.0-RC2` and `GlimmerCompanion-v2`. Installation adds a sibling `Companion-2.5` folder and launcher. Existing RC2 and 2.5 share conversations and settings. After quitting 2.5, the original RC2 launcher can read the same profile and ignores the separate avatar store.
 4. For version 1.0, install beside the old data. When the new primary state is absent, first launch checks earlier profile folders in the parent and the Windows local and roaming application data folders. One adjacent profile can be copied automatically. If asked, pick the correct source or type `NEW`. The original stays separate. Version 1.0 will not see later edits.
 
@@ -22,15 +25,15 @@ For a blank test, use **Neutral test.cmd** after installation. To keep a new ide
 
 ## 2. Obtain and verify the package
 
-Download the [Windows ZIP](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/main/downloads/Glimmer-Alive-2.5-Windows.zip) and choose **Extract All**. For example, extract to `Downloads\Glimmer-Alive-Setup`. Do not run the launcher from inside a compressed folder.
+Download the [Windows ZIP](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-Atelier-Windows.zip) and choose **Extract All**. For example, extract to `Downloads\Glimmer-Alive-Setup`. Do not run the launcher from inside a compressed folder.
 
-For the dedicated Windows ZIP, compare this PowerShell result with the [published digest](https://github.com/RyuNinja00/Glimmer-Alive/blob/main/downloads/Glimmer-Alive-2.5-Windows.zip.sha256). GitHub’s source archive has different contents and a different hash.
+For the dedicated Windows ZIP, compare this PowerShell result with the [published digest](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-Atelier-Windows.zip.sha256). GitHub’s source archive has different contents and a different hash.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-2.5-Windows.zip"
+Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-Atelier-Windows.zip"
 ```
 
-In the extracted folder, run **Verify.cmd**. Expect `Verified files: 80` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
+In the extracted folder, run **Verify.cmd**. Expect `Verified files: 84` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
 
 ## 3. Set the model
 
@@ -53,7 +56,7 @@ Run **Doctor.cmd** in the extracted setup folder. A mandatory **MISSING** result
 
 Run **Install.cmd**. Press Enter to accept the default `%USERPROFILE%\Documents\ChatGPT\AI Companion` or supply a writable, private folder outside the source checkout and any synced or shared folders. If Documents is synced, consider `%LOCALAPPDATA%\Glimmer Alive`. Paste the expanded absolute path from Explorer at the prompt. Type `INSTALL` to continue.
 
-The installer stages and verifies the 80 listed files, then adds the app and launcher. It leaves existing versions and profiles intact. Repeating installation verifies an identical destination. Keep the extracted setup folder for Doctor, model configuration, the complete documentation and verification. The application itself runs from the destination.
+The installer stages and verifies the 84 listed files, then adds the app and launcher. It leaves existing versions and profiles intact. Repeating installation verifies an identical destination. Keep the extracted setup folder for Doctor, model configuration, the complete documentation and verification. The application itself runs from the destination.
 
 ## 5. Choose a launch mode
 
@@ -70,7 +73,7 @@ Keep the console open. Wait for the browser. If it does not appear, paste the co
 
 ## First-session checklist
 
-1. Confirm **2.5** appears in the sidebar. In **Privacy**, check the active model, inference mode and context. If the profile is unfamiliar, quit before typing anything personal.
+1. Confirm **2.5 · Atelier** appears in the sidebar. In **Privacy**, check the active model, inference mode and context. If the profile is unfamiliar, quit before typing anything personal.
 2. In Chat try “My favorite snack is hazelnuts.” Inspect **Memories**. Start a fresh Chat and ask “What is my favorite snack?” Check the cited memory if offered. Correct or remove the test detail afterward. Clearing the transcript is separate.
 3. In **Avatar**, wait for Mira. Click **Full length**, then **Surprise me**. Save an outfit and enable the checkbox to display it in Chat. The [avatar walkthrough](../Companion-2.5/AVATAR.md) covers VRoid imports, consent settings for changes and rollback.
 4. In **Character**, set the name, personality, interests and limits. Use **Journal** for weekly proposals and callbacks. See [opt-in settings](OPERATIONS.md#initiative-and-quiet-hours).

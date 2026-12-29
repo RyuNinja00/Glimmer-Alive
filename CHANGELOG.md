@@ -2,6 +2,14 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## Atelier preview · dev/evolving-atelier
+
+- Added fitted dresses, separates, lounge clothing, underwear and lingerie on Mira. The planner can draft custom contours and repeat patterns, choose detailed proportions and reference a locally analyzed fabric or approved outline.
+- Added per-model opt-ins, reversible face and body automation, a model-selected Chat interval and an earlier saved look. Style choices use eligible preferences independently of direct ratings and recurring choices.
+- Added compatibility reports, explicit material controls and more prepared import shapes. Fixed early GGUF validation and compatibility with the compiled tokenizer interface.
+- Reduced repeated CPU work in long conversations by reusing numeric search results, query embeddings and excerpt offsets with current-source checks.
+- Preserved standalone operation, profile schema, previous package, original avatar, renderer dependency and simulated-device boundaries. See [testing](docs/TESTING.md) for limitations.
+
 ## 2.5 · December 29, 2026
 
 - Added distinct Glimmer styling history and user feedback, favorite looks, per-field change permissions, appearance prompts, optional initiative and visible outfit context.

@@ -60,7 +60,31 @@ The panel calls a separate authenticated route on the same server. All model gen
 
 Search uses an in-memory SQLite FTS index with fallback word overlap, optional CPU similarity and source labels. Older eligible statements are rebuilt from active sources. Changes affecting eligibility must invalidate the appropriate caches. Hiding a source, pausing learning and removing a memory have different semantics. Test all of them against fresh context, direct queries and recap views.
 
-## Appearance pipeline
+The preview limits OpenBLAS and MKL to one thread for the CPU encoder. The process reuses one query embedding by exact digest. It retains numeric keyword scores and overlap counts for one ordered set of 201–50,000 document digests and its query terms. The excerpt parser keeps offsets and normalized hashes for up to 16,384 source texts. No new raw excerpts are cached. Eligibility, source evidence, identity, epoch, exclusions, suppression and ranking still come from the current records. Current text is sliced only when the original input digest matches. Clearing the in-memory index drops these entries along with the existing embedding backlog. None of these caches are serialized.
+
+## Atelier preview on the development branch
+
+The Windows launchers and application folder retain their 2.5 names. The sidebar identifies this variant. The shared conversation schema remains v4. All new runtime modules use relative, allowlisted URLs on the current server. The GLTF loader, original VRM, vendored renderer and device engine remain unchanged.
+
+| Module | Responsibility |
+| --- | --- |
+| `avatar/tailor.js` | Builds opaque bodices, briefs, skirts, shorts and detailing on Mira’s rig, using a common rest profile. Releases replaced geometries and retains shared materials. |
+| `avatar/portrait.js` | Applies measurements from the cached rest pose. Compensates child scaling on Mira and exposes only available chains on skinned imports. |
+| `avatar/inspiration.js` | Reduces a selected texture or flat lay to a small palette, texture estimate and optional outline. Discards the source bitmap. |
+| `avatar/design.js` | Exposes eligible controls, skips ambiguous materials, maps export shapes and draws repeating textile patterns. |
+| `avatar/studio.js` | Owns field permissions, garment eligibility, reference review, model-scoped ratings, previous saves, visible fields and the Chat schedule. |
+| `atelier.py` | Filters active preference vocabulary, validates sparse choices and drawings and constructs descriptive appearance context. |
+| `avatar/view.js` | Restores transforms every frame, applies pose corrections, frames the current head height and avoids repeated rendering while paused. |
+
+### Styling transaction
+
+1. The browser offers Free fields to automatic planning, adding Preview fields to a manual request. Fixed values can be read in the prior look. An automatic request excludes intimate cuts unless allowed. Full-model swaps still require a separate confirmation. No timer or service is installed.
+2. The server rechecks current, active and permitted notes for each opted-in request. It extracts a small vocabulary from explicit taste statements. The model receives no raw note text, image data or private-room context. Ratings, reference samples and style history are separate inputs. A private reply may see only the current descriptive appearance.
+3. In the sparse protocol `required` contains narrowed choices excluding their current value. Only catalog keys are returned. A four-digit contour specifies bounded extra fullness at four positions. Sixteen lowercase hex digits encode eight rows of eight binary stitches. Both require an offered key and the drawing flag. No generated code, asset URLs or arbitrary geometry descriptors execute. The legacy complete-choice protocol remains available.
+4. The browser checks the pending model, baseline, permissions, selected mode, draft, visibility and decision values again. Inapplicable cut fields stay unchanged. A model can keep its look and choose a 3–12 reply interval in the optional evolving mode. The previous saved look is retained separately from transient undo.
+5. The closet retains per-model `creative`, `samples`, `mappings` and `previous` dictionaries alongside `looks`, `history`, `favorites`, `taste` and `rules`. Missing fields receive defaults. A stale save stops further writes until reload. The main reset and portable backup do not include this folder. Keep versions in separate parents when comparing builds.
+
+## Original appearance pipeline
 
 - `avatar/studio.js` derives choices from the loaded rig and materials. It excludes fixed fields and excludes preview-only fields during automatic styling. It sends a bounded catalog and preference summary to `style_plan`.
 - `atelier.plan` constrains the response to supplied options and a short rationale. It retries invalid structure once. The browser verifies options before applying. The model receives no executable asset path or rendering API.

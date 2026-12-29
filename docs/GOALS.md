@@ -30,6 +30,10 @@ The intended audience is adults using a personal Windows PC. Companion supports 
 5. Ship upgrades beside known working versions. Protect data during migration. Version numbers describe code, not independent copies of a shared profile.
 6. Make regressions reproducible with generated profiles and fixtures. Keep real conversations, model weights and hardware credentials out of public examples.
 
+## Creative direction in the Atelier preview
+
+The character can decide to keep a familiar look, draw a repeat, vary a silhouette or change enabled dimensions after ordinary conversations. A user can inspect which style terms were offered and pin features they want to preserve. Future work should measure identity continuity, unwanted changes, clipping and actual learning from feedback. The mechanism combines inference, editable preferences and saved state. It grants no real-world observation or independent consciousness.
+
 ## Outside the current product
 
 Hosting this loopback app on a LAN, replacing Workshop, cloning a real person, editing arbitrary VRoid project files, predicting physical device safety and promising permanent perfect recall are outside the 2.5 design. The [roadmap](ROADMAP.md) separates proposals from shipped behavior.
