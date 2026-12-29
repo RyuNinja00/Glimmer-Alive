@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handy Adaptive</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="host.css">
+<script src="jquery-3.6.1.min.js"></script><script type="module" src="host.js"></script></head>
+<body>
+<header><div><b>Handy Adaptive</b> <small>0.24.1</small></div><strong id="lock">Locked</strong><button id="brake">STOP</button></header>
+<div id="notice" role="status">Starting controls…</div>
+<main>
+<div id="setup">
+<div id="credentials"></div>
+<details id="options"><summary>Limits, calibration, library &amp; settings</summary><div id="extensions_settings2"></div></details>
+<details id="store"><summary>Keep settings &amp; learning</summary>
+<p>By default, closing the room clears the session. Enable storage to save your limits, calibration, safeword, library, game preferences and learned history in a separate Windows-protected file for this profile. Connection keys and app IDs are never saved. Companion backups exclude this file. Use Adaptive’s profile export for a portable copy of learned preferences. Exports are unencrypted.</p>
+<label><input type="checkbox" id="remember"> Save settings and learning on this PC</label><button id="erase">Erase saved Adaptive data</button><small id="stored"></small>
+</details>
+</div>
+<div id="console">
+<div id="consent">
+<p>Checking or arming connects to Handy over the internet. Only device credentials and control data go to Handy. Script sync also uploads motion files. Switching away from this tab disarms it.</p>
+<label><input id="ready" type="checkbox" autocomplete="off"> I’ve checked the limits and setup, and can reach the physical stop control.</label>
+<div class="row"><button id="manual">Arm manual controls</button><button id="glimmer">Arm Glimmer</button></div>
+<p id="scope">Manual gives you the controls. Glimmer also lets new private replies direct motion and games, including follow-ups triggered by feedback.</p>
+<button id="ack" hidden>I have stopped and checked the device</button>
+</div><div id="panel"></div>
+</div>
+</main>
+</body></html>

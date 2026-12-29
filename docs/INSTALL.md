@@ -1,0 +1,81 @@
+# Install Glimmer Alive 2.5
+
+[Home](../README.md) · [Dependency list](DEPENDENCIES.md) · [Troubleshooting](OPERATIONS.md)
+
+These instructions assume a single Windows user and a local browser on the same PC. Allow time and disk space for the model download and Studio installation. The small application archive contains neither of those.
+
+## If you already have Companion
+
+1. In the existing app, open **Privacy** and make a portable recovery copy. Retain the generated file and passphrase separately. Read [what a recovery copy excludes](PRIVACY.md). Close with **Quit Companion**.
+2. If you are already using the December 29 standalone 2.5 build, keep that working copy. This GitHub edition packages the same application runtime with revised documentation and setup tools. It can refuse to overwrite an earlier 2.5 with different file hashes. Use a different empty parent folder for a clean comparison. Do not point two running copies at the same data.
+3. For RC2, select the existing parent that contains `Companion-2.0-RC2` and `GlimmerCompanion-v2`. Installation adds a sibling `Companion-2.5` folder and launcher. Existing RC2 and 2.5 share conversations and settings. After quitting 2.5, the original RC2 launcher can read the same profile and ignores the separate avatar store.
+4. For version 1.0, install beside the old data. When the new primary state is absent, first launch checks earlier profile folders in the parent and the Windows local and roaming application data folders. One adjacent profile can be copied automatically. If asked, pick the correct source or type `NEW`. The original stays separate. Version 1.0 will not see later edits.
+
+For a blank test, use **Neutral test.cmd** after installation. To keep a new identity permanently separate use **Separate profile.cmd** and reuse its label on every launch.
+
+## 1. Prepare Windows and Glimmer
+
+1. Install [Unsloth for Windows](https://unsloth.ai/download/windows) with the default locations. Open it once and finish its setup. Let it install the local GGUF runtime. Verify a model can load before troubleshooting Companion.
+2. Use a trusted Muse Glimmer 1.5 GGUF you have permission to use. [Model selection](DEPENDENCIES.md#model-selection) covers the tested filename and alternatives. Keep the file outside the program and Git folders. If you intend to use private Studio, close or unload the model in your ordinary Studio session first.
+3. Use a modern Edge or Chrome installation. Enable hardware acceleration for WebGL 2 if you want the avatar. Text chat can run without 3D.
+4. A dedicated NVIDIA GPU is needed for the private and direct GPU launchers on this build. For limited graphics memory use a model already working in shared Studio, or try direct CPU with sufficient system memory. No separate avatar editor is required.
+
+## 2. Obtain and verify the package
+
+Download the [Windows ZIP](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/main/downloads/Glimmer-Alive-2.5-Windows.zip) and choose **Extract All**. For example, extract to `Downloads\Glimmer-Alive-Setup`. Do not run the launcher from inside a compressed folder.
+
+For the dedicated Windows ZIP, compare this PowerShell result with the [published digest](https://github.com/RyuNinja00/Glimmer-Alive/blob/main/downloads/Glimmer-Alive-2.5-Windows.zip.sha256). GitHub’s source archive has different contents and a different hash.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-2.5-Windows.zip"
+```
+
+In the extracted folder, run **Verify.cmd**. Expect `Verified files: 80` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
+
+## 3. Set the model
+
+**Shared Studio users** can skip local file configuration if the desired Glimmer GGUF is already loaded in Studio at `127.0.0.1:8888`.
+
+For other modes, run **Configure model.cmd** from the extracted setup folder. In File Explorer, select the GGUF and choose **Copy as path**. Paste that path at the prompt. Check the displayed filename before typing `SAVE`. The helper checks the GGUF file header and writes only the current Windows user’s `GLIMMER_GGUF` environment variable. Sign out of Windows and back in for other programs to see it. The setting affects every Companion installation that reads this variable. Cancel with Enter to keep the current value.
+
+For a one-session test instead, run these commands after installing, from the destination parent in PowerShell. Substitute your actual file.
+
+```powershell
+$env:GLIMMER_GGUF = 'D:\Models\Your-Muse-Glimmer-1.5.gguf'
+& '.\Start-Companion-2.5.cmd'
+```
+
+The legacy fallback is an R-drive path. You do not need an R drive. Set the variable or use shared Studio. To remove the persistent setting later, open Windows **Edit environment variables for your account**, remove `GLIMMER_GGUF` or restore its previous value, then sign out and back in.
+
+## 4. Check the prerequisites and install
+
+Run **Doctor.cmd** in the extracted setup folder. A mandatory **MISSING** result needs repair. **CHECK** identifies a capability that may be optional for your chosen mode. Shared Studio can work even if Doctor cannot find a private GGUF or there is too little free GPU memory for a second copy. See [dependencies](DEPENDENCIES.md) for the files checked.
+
+Run **Install.cmd**. Press Enter to accept the default `%USERPROFILE%\Documents\ChatGPT\AI Companion` or supply a writable, private folder outside the source checkout and any synced or shared folders. If Documents is synced, consider `%LOCALAPPDATA%\Glimmer Alive`. Paste the expanded absolute path from Explorer at the prompt. Type `INSTALL` to continue.
+
+The installer stages and verifies the 80 listed files, then adds the app and launcher. It leaves existing versions and profiles intact. Repeating installation verifies an identical destination. Keep the extracted setup folder for Doctor, model configuration, the complete documentation and verification. The application itself runs from the destination.
+
+## 5. Choose a launch mode
+
+| Situation | File to open | Expected behavior |
+| --- | --- | --- |
+| First trial with compatible NVIDIA hardware | `Companion-2.5\Neutral test.cmd` | Private Studio and temporary data removed on normal exit. |
+| Regular use with a dedicated Studio process | `Start-Companion-2.5.cmd` in the parent | Private loopback port and temporary Studio account. Saves the main Companion profile. |
+| Glimmer is already running in Studio | `Companion-2.5\Start Studio.cmd` | Shares the authenticated local session and leaves it running on exit. |
+| Studio backend fails but llama.cpp works | `Companion-2.5\Start GPU.cmd` | Starts the installed llama-server directly with the configured file. |
+| GPU unavailable | `Companion-2.5\Start CPU.cmd` | Uses CPU inference, an 8,192-token window and shorter responses. |
+| Second persistent character | `Companion-2.5\Separate profile.cmd` | Uses a separate label and private Studio. Labels allow 1–32 letters, digits, underscores or dashes. |
+
+Keep the console open. Wait for the browser. If it does not appear, paste the complete private link printed in the console into a browser on the same PC. The fragment after the hash grants access. Keep it private. The app has no login service or background task that starts with Windows.
+
+## First-session checklist
+
+1. Confirm **2.5** appears in the sidebar. In **Privacy**, check the active model, inference mode and context. If the profile is unfamiliar, quit before typing anything personal.
+2. In Chat try “My favorite snack is hazelnuts.” Inspect **Memories**. Start a fresh Chat and ask “What is my favorite snack?” Check the cited memory if offered. Correct or remove the test detail afterward. Clearing the transcript is separate.
+3. In **Avatar**, wait for Mira. Click **Full length**, then **Surprise me**. Save an outfit and enable the checkbox to display it in Chat. The [avatar walkthrough](../Companion-2.5/AVATAR.md) covers VRoid imports, consent settings for changes and rollback.
+4. In **Character**, set the name, personality, interests and limits. Use **Journal** for weekly proposals and callbacks. See [opt-in settings](OPERATIONS.md#initiative-and-quiet-hours).
+5. Choose **Quit Companion**. Restart in the same persistent mode to confirm saved preferences. A neutral trial intentionally forgets its data. No device connection or private-room test is needed.
+
+## Uninstall
+
+Quit, retain any wanted recovery files, then remove only the installed `Companion-2.5` directory and its matching parent launcher. Keep `GlimmerCompanion-v2` if you use RC2. Named profiles, recovery files, Studio, browser data, exported PNGs and downloaded model files have separate lifecycles. Removing the program leaves them in place.

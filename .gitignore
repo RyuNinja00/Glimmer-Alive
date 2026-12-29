@@ -44,3 +44,4 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+!/downloads/Glimmer-Alive-2.5-Windows.zip

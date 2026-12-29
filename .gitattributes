@@ -1,0 +1,4 @@
+# Preserve exact bytes used by the Windows installer on every checkout.
+* -text
+*.vrm binary
+*.zip binary

@@ -1,0 +1,58 @@
+# Proposed development after 2.5
+
+[Current handoff](HANDOFF.md) · [Product goals](GOALS.md) · [Testing](TESTING.md)
+
+These are suggested milestones, with no release dates or implicit authorization. Start with the first unresolved dependency relevant to the user. Keep the last verified package usable while developing the next one.
+
+## 2.5.1 Installation and recovery
+
+**First task.** Test the published Windows ZIP under a second Windows account with default Studio, no Workshop, no historical R drive and no optional embedding cache. Record the first missing component and the exact remediation. Use only disposable accounts and synthetic records.
+
+1. Test the blank, shared Studio and direct CPU paths. Verify that the helper handles paths with spaces, a missing file, a wrong header and cancellation. Check that a mismatch gives a useful next action.
+2. Add automated checks for installation and cleanup when the destination already contains different code or a named profile. Test paths redirected by OneDrive and non-ASCII account names.
+3. Restore a synthetic portable recovery copy on another Windows account, including a failed passphrase. Verify that the previous state can be restored. Document which avatar, Workshop and device files remain outside the copy.
+4. Preserve a small, legally distributable compatibility fixture or a local fixture generator for long-term RC2 migration tests. Keep the actual RC2 directory outside distribution.
+
+**Done when** someone using only the ZIP and the published prerequisites can start, recover, upgrade and roll back without editing Python, exposing profile data or relying on another project.
+
+## 2.6 VRoid interoperability and graphics reliability
+
+**Problem.** The original starter and textured test fixtures cover the basic pipeline. Real exporters can combine fabric and skin, use different rig axes or expose no compatible body morphs.
+
+- Build an opt-in import report listing format, bones, missing expressions, shape labels, material names, estimated texture cost and active mappings. Avoid including path or creator data in shareable reports.
+- Exercise at least three independently authored adult avatars, including VRM 1.0 and a legacy export. Record standing, seated, leaning, walking and raised-arm fit at both shape extremes. Only distribute assets with permission.
+- Add explicit mapping for fabric, hair and eyes. Detect shared atlases and leave uncertain materials unchanged. Design detachable wardrobe components only for compatible rigs with tested skin masks and corrective garment shapes.
+- Measure repeated swaps, failed imports, hidden tabs, WebGL loss, VRAM under simultaneous generation and 30-minute idle use. Compare the reference 24,576 context with lower-memory shared configurations before expanding context.
+- Compare the existing adapter with a locally bundled standards-oriented VRM renderer for MToon materials, springs, gaze and expression conflicts. Record bundle size, license, memory and fallback consequences before selecting a dependency.
+
+**Done when** a failed swap preserves a valid prior look or usable conversation fallback, permission settings survive reload, fixed fields cannot drift, and repeat swaps do not cause continuing memory growth.
+
+## 2.7 Memory accuracy and relationship continuity
+
+- Extend the synthetic evaluation set with aliases, changed favorites, ambiguous statements, missing dates, contradictory pins, abandoned plans, consent changes and unrelated prompts containing similar words.
+- Measure correct top-three retrieval, unrelated hits, false assertions, quote fidelity and warm latency separately. Compare with the 2.5 results in [testing](TESTING.md). Include concurrent rendering and indexing.
+- Show why an item was omitted or superseded. Keep an explicit distinction between a quotation, a model suggestion, a stated preference and an accepted conclusion.
+- Evaluate bounded incremental indexing against full eligible-history scans at 10k, 25k and 50k turns. Include deletion, hide, trim, restore, pause and separate-profile invalidation before adopting any persistent cache.
+
+**Done when** accuracy improves on a held-out set without weakening suppression, leaving stale evidence or regressing recovery. A privacy leak blocks release regardless of aggregate performance.
+
+## 2.8 Initiative, voice and creative identity
+
+- Review the opt-in pilot. Count unwanted callbacks, repetition, missed follow-ups, inappropriate advice and successful project resumptions. Summarize aggregate results without publishing journal content.
+- Improve invitation handling for negation, indirect instructions and quotations. Keep a visible explanation of why an outfit or callback was proposed. Compare self-selected style, partner feedback and novelty across multiple sessions.
+- Evaluate more accurate speech timing using existing local audio before considering another synthesis service. Keep dictation editable and preserve immediate audio interruption.
+- Evaluate a portable avatar export that includes owner-selected preferences and mapping data. Keep proprietary source assets and sensitive preferences out by default. Add preview, cancel, verification and non-destructive restore.
+
+**Done when** the user can understand, pause and reverse initiative changes, each data source is distinguishable, and a private or suppressed statement never becomes an unsolicited reminder or appearance request.
+
+## 3.0 Readiness decision
+
+Require a usable clean Windows install, a documented migration and recovery matrix, model and GPU compatibility results, a completed voluntary pilot, reproducible release artifacts, and separate evidence for optional physical integrations. Audit third-party notices, avatar permissions, endpoint changes, exported files and diagnostics. Keep optional capabilities marked experimental if genuine verification is unavailable. Do not infer device safety from simulator timing.
+
+## Release gates for every milestone
+
+1. Check scope and retain a known-good package. Keep a migration reversible until the new reader has verified the saved result.
+2. Add an isolated regression case and update the affected user guide. Compare standalone operation with optional integrations present and absent.
+3. Run the relevant offline and browser suites, then targeted live Glimmer checks. Record model identity and hardware with results.
+4. Run packaging checks against fresh, repeat, changed and damaged destinations. Inspect the exact file list and publish only reviewed content.
+5. Record the new baseline, skipped checks, observed limits, rollback and next smallest task in the handoff.

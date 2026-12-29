@@ -1,0 +1,103 @@
+"""Integration tests using synthetic profiles. The only allowed device transport is a simulator."""
+import argparse, os, sys, time, threading, tempfile, subprocess, json
+from pathlib import Path
+from unittest.mock import patch
+BASE = Path(__file__).resolve().parents[2]
+APP = BASE/'Companion-2.5'
+sys.path.insert(0, str(APP))
+import start, core, handy_bridge, vault
+from private_studio import PrivateStudio
+
+class FakeChat:
+    name='Glimmer test'
+    context=8192
+    truncated=False
+    direct=True
+    def stream(self, messages, **kwargs):
+        yield 'Coffee? '
+        yield '<script>bad()</script>'
+
+# Never instantiate the vendor wire. These credentials are obviously fictional.
+class Simulator:
+    def __init__(self):self.calls=[];self.pts=0
+    def __call__(self,creds,ver,method,path,payload=None,urgent=False):
+        assert creds[0] in ('test-key','fault-key')
+        if creds[0]=='fault-key' and path=='/hsp/stop':raise OSError('synthetic unconfirmed STOP')
+        assert not any(w in str(payload) for w in ['violet-puzzle','test-key','app-test'])
+        self.calls.append((ver,method,path,urgent))
+        if path=='/connected':return dict(result=dict(connected=True)) if ver=='v3' else dict(connected=True)
+        if path=='/info':return dict(fwVersion='4.0.0')
+        if path=='/slider/state':return dict(result=dict(position=.50)) if ver=='v3' else dict(position=50)
+        if path=='/servertime':return dict(serverTime=int(time.time()*1000),server_time=int(time.time()*1000))
+        if path=='/hsp/add':
+            assert len(payload['points'])>0
+            self.pts+=len(payload['points'])
+        if path.startswith('/hsp/'):return {'result':{'play_state':1,'current_time':0,'tail_point_stream_index':self.pts}}
+        if ver=='script':return {'url':'https://example.invalid/test'}
+        return {'result':0}
+class FakeDeviceModel:
+    name='Glimmer test'
+    direct=True;truncated=False;context=24576
+    def stream(self,messages,**opts):
+        assert 'test-key' not in str(messages) and 'app-test' not in str(messages)
+        msg=messages[-1]['content']
+        if 'pattern sample' in msg:
+            yield 'Pattern. <handy pattern=\x22wave\x22 speed=\x2210\x22 duration=\x2210\x22/>'
+            return
+        if 'slow reply' in msg:time.sleep(2)
+        yield 'A little change. <handy act="teasing" intensity="0.18" duration="10"/>'
+class FakeStyleModel:
+    context=24576;name='Glimmer test';direct=True;truncated=False
+    def stream(self,messages,**kw):
+        if 'choices' in messages[-1]['content']:
+            d=json.loads(messages[-1]['content'])
+            yield json.dumps(dict({k:v[-1] for k,v in d['choices'].items()},why='I chose a softer look for a rainy afternoon.'))
+        else:yield 'I like the stars.'
+
+def run(test, live):
+    if live and test not in ('avatar','device'):
+        raise SystemExit('Live mode is only available for avatar or device.')
+    model = PrivateStudio() if live else (FakeDeviceModel() if test=='device' else
+        FakeStyleModel() if test in ('avatar','imports') else FakeChat())
+    # Keep screenshots, uploads and state separate from every real profile.
+    with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
+        work=Path(temp)
+        (work/'scratch').mkdir()
+        try:
+            if live:
+                model.connect()
+            with start.build(model,work/'state.json') as srv:
+                sim=Simulator()
+                srv.handy.wire=sim
+                core.save(core.fresh(),srv.path)
+                before=srv.path.read_bytes()
+                threading.Thread(target=srv.serve_forever,daemon=True).start()
+                try:
+                    argv=['node',str(Path(__file__).with_name(test+'.cjs')),srv.link]
+                    if test in ('avatar','imports'):argv.append('5' if test=='avatar' else '0')
+                    argv.append('live' if live else 'fixture')
+                    run=subprocess.run(argv,cwd=work,env={**os.environ,'APP_UNDER_TEST':str(APP)},timeout=460)
+                    if run.returncode:raise SystemExit('Failed browser case: '+test)
+                    assert not srv.handy.owner
+                    if test=='device':
+                        assert sim.pts>0 and any(x[2]=='/hsp/stop' for x in sim.calls)
+                        if srv.handy.file.exists():
+                            raw=vault.read(srv.handy.file.read_bytes())
+                            assert all(k not in raw for k in (b'test-key',b'fault-key',b'app-test',b'violet-puzzle'))
+                    else:assert not sim.calls
+                    if test=='avatar':
+                        data=core.load(srv.path,strict=True)
+                        assert '_visual' not in data and len(data['history'])==2
+                    if test in ('imports','device'):assert srv.path.read_bytes()==before
+                    print('PASS',test,flush=True)
+                finally:srv.shutdown()
+        finally:
+            if live:model.close()
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','all'])
+    parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
+    options=parser.parse_args()
+    for test in (['navigation','media','avatar','imports','device'] if options.case=='all' else [options.case]):
+        run(test,options.live)

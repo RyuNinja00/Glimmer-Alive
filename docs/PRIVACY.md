@@ -1,0 +1,35 @@
+# Data map and privacy controls
+
+[Home](../README.md) · [Recovery instructions](OPERATIONS.md#profile-maintenance) · [Report a concern](../SECURITY.md)
+
+The server binds to loopback and expects a private per-launch credential. Keep the full browser URL on the machine. Code running as your Windows account, a browser extension or an inference service you choose to run may have access to local data. Do not publish your console output or use a forwarding proxy to expose the service.
+
+## What persists
+
+Paths below are relative to the chosen installation parent. A named profile uses `Companion-Profile-<label>` in place of `GlimmerCompanion-v2`.
+
+| Data | Where it lives | Backup and removal |
+| --- | --- | --- |
+| Character, Chat and Scene transcripts, memories, journal, settings, saved room preferences and pilot records | `GlimmerCompanion-v2/state.json`. Windows-protected binary bytes despite the extension | Included in normal profile copies. Use the app’s edit, forget, history, trim and reset controls for their respective scopes. |
+| Same-account backups | `backup-*.json` beside state | Windows protected. Manage separately from active data. |
+| Portable recovery | `recovery-*.gc4` beside state | Passphrase protected. Store separately from the passphrase. Older copies can retain removed information. |
+| Pre-recovery snapshot | `before-recovery-*.bak` | Preserves prior state on console recovery. Protect it like the active profile. |
+| Imported avatar copies, per-model looks, style settings, favorites, votes and history | `Avatar/` in the active profile | Windows protected separately. Excluded from standard backup and profile reset. Remove imported models and clear preferences in Avatar. Keep source exports for recovery. |
+| Remembered Adaptive settings, preferences and learned history | `handy-adaptive.dat` in the active profile, only when enabled | Separate Windows protection. Excluded from profile backups and resets. Use **Erase saved Adaptive data**. Disabling future saving alone leaves the old copy. |
+| Workshop input and output | `Workshop/Inbox` and `Workshop/Results` in the profile | Ordinary local files, separate from profile recovery. |
+| User exports and originals | Chosen directories, browser downloads or source files | PNGs, scripts, exported settings and source models can be readable files. Remove or secure them separately. |
+
+## What each action changes
+
+- **Fresh start** changes the active context for a mode. It preserves the transcript and saved notes.
+- **Forget a note** affects the active record. Original text can still exist in history, evidence, other notes, exports or backups.
+- **Direct recall only** restricts unsolicited reuse. It allows deliberate recall. Hiding an excerpt also affects later prompts based on that source.
+- **Stop & clear room** clears the on-page private exchange. The room also clears on exit or inactivity. The selected model has processed the text. Companion cannot erase records held by other processes.
+- **Pause learning** changes later learning and reflection. Explicit settings and manual edits still work. Check-ins and appearance initiative have separate switches.
+- **Profile reset** does not delete earlier backups, separate avatar or device data, other profiles, user exports or Workshop files.
+
+## Network boundaries
+
+Chat and avatar decisions use the local inference backend. Three.js and the starter model are local. Imported VRMs must embed their buffers and images. The optional device connection and controls send authentication and request data over HTTPS to Handy services. Script synchronization also uploads motion points to the script service. The offline preview can run without a device. Studio, browsers, OS services, optional tools and model downloads have their own network behavior.
+
+Secrets entered in free-form text can become part of a prompt or transcript. Put connection details only into their dedicated fields. If a credential is exposed, revoke or rotate it with its issuer. Remove any shared copies and consider older backups as well.

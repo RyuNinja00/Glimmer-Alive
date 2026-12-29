@@ -1,0 +1,47 @@
+# Glimmer Alive
+
+**Companion 2.5 for Windows** · Local AI companion for adults · Evaluation release
+
+Glimmer Alive gives a local Muse Glimmer model a consistent character, editable memories, a journal and an animated 3D avatar. A user can correct a remembered detail, ask for its source, revisit a shared project or give the character room to develop a personal style. The model runs on the PC. Companion has its own browser interface, storage and scheduler.
+
+**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/main/downloads/Glimmer-Alive-2.5-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/main/downloads/Glimmer-Alive-2.5-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+
+## First launch
+
+1. Install [Unsloth for Windows](https://unsloth.ai/download/windows) in its usual location. Obtain a compatible local Muse Glimmer 1.5 GGUF separately. See [requirements and model choices](docs/DEPENDENCIES.md).
+2. Extract the entire Windows package into its own folder. The green **Code → Download ZIP** source archive also works. In that case enter the folder containing `Install.cmd`.
+3. Run **Verify.cmd**. Use **Configure model.cmd** to select a local GGUF if needed. Run **Doctor.cmd** to check the installation. Neither verification nor diagnostics starts a model.
+4. Run **Install.cmd**, choose a private, writable destination outside the extracted source, and type `INSTALL`. Open **Start-Companion-2.5.cmd** in the destination. Already running Glimmer on port 8888? Use **Companion-2.5 → Start Studio.cmd** instead.
+5. Try [the first-session checklist](docs/INSTALL.md#first-session-checklist). Choose **Quit Companion** to stop the local session.
+
+The ZIP includes the app, a Windows installer, bundled avatar renderer, original Mira starter model, documentation and tests. It uses the installed Studio environment. It contains no model weights, personal profiles or access keys. Companion runs without Workshop, Marinara, SillyTavern, a paid avatar host or a device. Optional live Handy use communicates with vendor services.
+
+## What works today
+
+| Area | Try this |
+| --- | --- |
+| Chat and memory | Save a preference, start fresh, ask about it, then inspect or correct the supporting note. |
+| Character and relationships | Edit the adult character, tune conversation style, link significant moments and review proposed changes. |
+| Journal and initiative | Track plans separately from outcomes. Opt into weekly suggestions, callbacks or in-app check-ins within quiet hours. |
+| Avatar | Load Mira or import a VRM. Ask for a new outfit, export a fabric pattern, pin eye color or let Glimmer choose some details. |
+| Speech | Listen with a local voice or dictate a draft and review it before sending. |
+| Scene and Intimacy | Keep fiction separate from Chat. The private room uses a temporary exchange. Optional device controls start locked. |
+| Privacy and recovery | Use separate profiles, review stored data, export a passphrase-protected recovery copy or restore a same-account backup. |
+
+## Choose your guide
+
+| I want to… | Start here |
+| --- | --- |
+| Install, upgrade or switch back to RC2 | [Install](docs/INSTALL.md) · [Dependencies](docs/DEPENDENCIES.md) |
+| Learn the controls | [Feature inventory](docs/FEATURES.md) · [Full user guide](Companion-2.5/README.md) · [Avatar](Companion-2.5/AVATAR.md) |
+| Back up, recover or troubleshoot | [Operations](docs/OPERATIONS.md) · [Privacy and data map](docs/PRIVACY.md) |
+| Understand optional device behavior | [Handy Adaptive](Companion-2.5/BEHAVIOR.md) · [Security](SECURITY.md) |
+| Continue development | [Handoff](docs/HANDOFF.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributor instructions](AGENTS.md) |
+| Pick the next task | [Goals](docs/GOALS.md) · [Roadmap](docs/ROADMAP.md) · [History](CHANGELOG.md) |
+| Reproduce checks or package a build | [Testing and release](docs/TESTING.md) |
+
+## Release confidence
+
+The 2.5 build was exercised with Glimmer 1.5 in local Unsloth Studio on a 12 GB RTX 4070 Ti. The browser and model shared the GPU with little headroom. The developer runs used synthetic profiles, a bundled character, generated import fixtures and simulated device endpoints. A real user-created VRoid model, physical device behavior and a month of everyday use still need evaluation. See [test results and limitations](docs/TESTING.md).
+
+This is the Companion project. [Glimmer Assistant / Workshop](https://github.com/RyuNinja00/Glimmer-Assistant) is an optional separate project. The upstream device engine is [Handy Adaptive](https://github.com/RyuNinja00/handy-adaptive). See [source notices](Companion-2.5/NOTICE.md) and [attribution](Companion-2.5/ATTRIBUTION.md). This repository does not grant a new blanket license for bundled or external work.

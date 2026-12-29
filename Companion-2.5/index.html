@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
+<body>
+<aside>
+<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5</span></small></div></header>
+<nav>
+<button data-tab="chat" class="on">Chat</button><button data-tab="scene">Scene</button>
+<button data-tab="memory">Memories <span id="count"></span></button><button data-tab="profile">Character</button>
+<button data-tab="atelier">Avatar</button><button data-tab="close">Intimacy</button><button data-tab="together">Together</button><button data-tab="journal">Journal <span id="due"></span></button><button data-tab="history">History</button><button data-tab="work">Workshop</button><button data-tab="pilot">Pilot</button><button data-tab="data">Privacy</button>
+</nav>
+<footer><b id="lamp">Connecting</b><small id="model"></small><button class="plain" id="stop">Quit Companion</button></footer>
+</aside>
+<main>
+<div class="top"><img id="avatar" alt="" hidden width="52" height="52"><div><small id="eyebrow">LOCAL CONVERSATION</small><h1 id="name">Sarah</h1></div><button class="plain" id="sync">Sync</button><button id="new">Fresh start</button></div>
+<div id="status" role="status"></div>
+<section id="conversation">
+<div id="greeting" hidden></div><div id="feed"></div>
+<div class="bottom">
+<div id="tune"><span>Shape the next reply</span><button data-dial="warmth">Warmer</button><button data-dial="teasing">More playful</button><button data-dial="initiative">Take the lead</button><button data-dial="teasing" data-delta="-1">Less teasing</button></div>
+<div><button id="dictate" class="plain">Hold to dictate</button><button id="stopSound" class="plain">Stop audio</button><small id="micStatus"></small></div>
+<form id="talk"><textarea id="msg" rows="2" aria-label="Message" placeholder="Write a message…" required></textarea><button type="button" id="cancel" hidden>Stop reply</button><button class="primary" id="send">Send ↑</button></form>
+<small id="hint"></small>
+</div></section>
+<section id="atelier" hidden>
+<div id="studioLayout"><div id="stageHome"><div id="vStage">
+ <div id="vSky"></div><div id="vDisplay"></div>
+ <div id="vTools"><button id="vZoom">Full length</button><button id="vPose">Pause</button><button id="vReset">Center</button></div>
+ <span id="vHint">Drag to turn</span></div></div>
+ <div id="vSettings">
+ <small class="vKicker">APPEARANCE</small><h2 id="vName">My look</h2>
+ <p id="vInfo" role="status">Opening the local studio…</p>
+ <label class="check"><input type="checkbox" id="vEnable"> Show in Chat, Scene and Intimacy</label>
+ <div class="vCard"><h3>Character</h3><div class="vRow"><select id="vModels" aria-label="Avatar file"></select><button id="vRemove">Remove</button></div>
+ <label class="vFile">Import VRM<input id="vFile" type="file" accept=".vrm,.glb"></label>
+ <small>Use a self-contained VRM up to 64 MiB. Large textures are reduced for display. Keep your editable .vroid project. Copies are protected separately on this PC.</small>
+ </div>
+ <div class="vCard"><h3>Let Glimmer choose</h3>
+ <textarea rows="2" id="vBrief" maxlength="380" placeholder="An occasion, a mood or a request…" aria-label="Styling request"></textarea>
+ <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button></div>
+ <p id="vWhy" aria-live="polite"></p></div>
+ <label class="vRow">Fit preview <select id="vFit"><option value="stand">Stand</option><option value="sit">Sit</option><option value="lean">Lean forward</option><option value="walk">Walk in place</option><option value="reach">Raise arms</option></select></label>
+ <small>Free lets Glimmer choose. Preview lets Glimmer suggest changes when asked here. Fixed keeps your choice. You can always edit a field yourself.</small>
+ <div id="vFields"></div>
+ <details class="vCard" id="vMemory" open><summary>Personal style</summary>
+ <p><small>Glimmer can make a new choice when the avatar is visible. Automatic changes only use Free fields. They wait for Chat, skip drafts and never run in the private room.</small></p>
+ <label class="vRow">Initiative <select id="vInitiative"><option value="manual">Only when asked here</option><option value="visit">On opening Chat</option><option value="invite">When invited in Chat</option><option value="often">Every 3 Chat replies</option></select></label>
+ <label class="vRow">Creative direction <select id="vStyle"><option value="balanced">Balance both tastes</option><option value="signature">Follow her own style</option><option value="explore">Try something new</option><option value="please">Favor my likes</option></select></label>
+ <small id="vSignature"></small>
+ <div class="vRow"><select id="vTarget" aria-label="Feature to rate"></select><button id="vLike">Like</button><button id="vLess">Less often</button></div>
+ <small id="vRatings"></small>
+ <div class="vRow"><button id="vClearVotes">Reset ratings</button><button id="vClearPicks">Forget style history</button></div>
+ </details>
+ <details class="vCard" id="vAlbum"><summary>Saved outfits &amp; recent choices</summary>
+ <div class="vRow"><input id="vTitle" placeholder="Name this look" maxlength="40" aria-label="Name this look"><button id="vStar">Favorite</button></div>
+ <div id="vShelf"></div><h3>Glimmer’s choices</h3><div id="vLog"></div>
+ <small>Restore any look as a preview. Save look makes it the default for this model.</small></details>
+ <details class="vCard" id="vWardrobe"><summary>Complete VRoid outfits</summary>
+ <p><small>For several exports of the same person, give each model a unique outfit name. Glimmer can then pick from the named files when you ask here. This changes the entire model, including fixed features. You confirm the swap. File paths stay local.</small></p>
+ <div class="vRow"><input id="vAlias" maxlength="32" placeholder="e.g. Dinner jacket" aria-label="Outfit name"><button id="vRegister">Set name</button></div>
+ <p id="vCatalog"></p><button id="vSwitch">Let Glimmer pick a model</button><button id="vBack" hidden>Previous model</button>
+ </details>
+
+ <details class="vCard"><summary>Storage and privacy</summary><p>Avatar preferences, saved looks and imported models use a separate Windows-protected folder in this profile. Profile backups and Reset exclude this folder. Remove imported files here.</p><button id="vForget">Clear avatar preferences</button></details>
+ </div></div></section>
+<section id="memory"  hidden>
+<p>Keep a shared moment, correct a guess or decide what belongs in the next conversation. Editing or forgetting starts a fresh context. Past chats stay visible until cleared.</p>
+<div class="panel" id="timeline">
+<div class="titleline"><h2>Looking back</h2><label class="check"><input id="recaps" type="checkbox"> Use recaps</label></div>
+<small>Saved details and excerpts from the current Chat. Weeks start on Monday. Months use calendar dates.</small>
+<div class="actions" id="periods"><button data-period="days">Days</button><button data-period="weeks">Weeks</button><button data-period="months">Months</button></div>
+<div id="periodlist"></div><div class="actions"><button hidden id="recent">Newer</button><button hidden id="past">Older</button></div></div>
+<div class="panel" id="finder"><h2>Explore memories</h2>
+<form id="explore"><label>Find a thought or a topic<input id="meaning" placeholder="Try a different way of saying it" required></label><button>Search memories</button></form>
+<label class="check"><input type="checkbox" id="semantic"> Use local semantic search</label><small id="engine"></small>
+<div id="results"></div></div>
+<form id="identity"  class="panel"><label>Your name in Chat<input id="nickname" placeholder="What should I call you?" maxlength="32"></label><button>Save name</button><small>Leave blank to retire your saved name. Changes start a fresh Chat and leave Scene alone.</small></form>
+<form id="pin"><input aria-label="Memory" id="note" placeholder="Something worth remembering…" required><button class="primary">Pin memory</button></form>
+<button id="reflect">Reflect on recent chat</button><p class="sub">Uses Glimmer to suggest a quote from up to six recent messages. Review it before use.</p>
+<label>Find a memory<input id="filter" type="search" placeholder="Search stored quotes and notes"></label><small id="review"></small><div id="notes"></div></section>
+<section id="profile" hidden><p>Editing here changes the same character and keeps your history. For another character, quit and use Separate profile.cmd to open a different store.</p><details><summary>Portrait</summary><p>Choose a local image. A small square copy is saved with this profile.</p><input id="portrait" type="file" accept="image/jpeg,image/png,image/webp"><button id="removePic">Remove portrait</button></details>
+<details class="panel" id="writer"><summary>Draft a character with Glimmer</summary>
+<p class="sub">Set the name and adult age below first. Your description and those two fields go to the local model. You can edit its draft before saving.</p>
+<textarea rows="3" id="brief" placeholder="An opinionated radio host who fixes bikes and can't resist a midnight drive…"></textarea>
+<button id="compose">Draft locally</button><button id="discard" hidden>Discard draft</button></details>
+<details><summary>Compare five replies before saving</summary><p>Compare the current voice with your draft on success, listening, interests, disagreement and affection. Uses no chat history.</p><button id="compare">Generate samples</button><div class="grid"><div><h3>Current</h3><p id="originalVoice"></p></div><div><h3>Draft</h3><p id="draftVoice"></p></div></div></details>
+<form id="character">
+<div class="grid"><label>Name<input name="name" required></label><label>Adult age<input name="age" type="number" min="18" max="999" required></label></div>
+<label>Voice, values &amp; quirks<textarea name="voice" rows="5" required></textarea></label>
+<label>Background &amp; ambitions<textarea name="story" rows="3" placeholder="Where are they from? What do they want to do next?"></textarea></label>
+<label>Relationship &amp; pace<textarea name="relationship" rows="3" placeholder="Shared history, romance style, how to handle conflict…"></textarea></label>
+<label>Personal tastes &amp; hobbies<textarea name="interests" rows="4" placeholder="One interest per line"></textarea><small>One detail at a time, when the topic fits. Adjust these separately after drafting a new character.</small></label>
+<label>Boundaries<textarea name="limits" rows="3" placeholder="Personal boundaries for Chat and Scene"></textarea></label>
+<div id="dials"></div>
+<label class="check"><input name="learn" type="checkbox"> Learn from Chat, including mood and small dial adjustments after repeated feedback on separate days</label>
+<label class="check"><input name="idle" type="checkbox"> Suggest a memory after four Chat turns and 90 seconds of inactivity</label>
+<label class="check"><input name="reach" type="checkbox"> Invite a check-in after 30 minutes away</label>
+<small>In this tab only. One automatic check-in per day. Pauses after three unanswered messages. Equal quiet hours mute the whole day.</small>
+<div class="grid"><label>Quiet from (0–23)<input name="quietStart" type="number" min="0" max="23" required></label><label>Until (0–23)<input name="quietEnd" type="number" min="0" max="23" required></label></div>
+<button class="primary">Save character</button></form>
+<div id="rollbackarea"><h2>Earlier character</h2><small id="before"></small><button id="rollback">Restore previous identity</button></div><h2>Personality history</h2><div id="changes"></div><button id="undo">Undo last dial change</button></section>
+<section id="close" hidden>
+<h2>Between us</h2>
+<p>Explore desire, affection and sexual needs with your companion. Their voice, relationship and boundaries carry over. This room uses the last six exchanges only. No Workshop or Chat learning. Live motion is optional and starts locked.</p>
+<label class="check"><input type="checkbox" id="welcome"> Welcome sexual topics when I invite them in ordinary Chat</label>
+<p>This setting is saved. Ordinary Chat keeps its usual history. Use this room for private conversation.</p>
+<div id="gate"><label class="check"><input type="checkbox" id="adult" autocomplete="off"> I am 18 or older and this session involves consenting adults only.</label><button id="enter">Open private room</button></div>
+<div id="room" hidden>
+<div class="brake"><button id="leaveRoom">Stop &amp; clear room</button><button type="button" id="deviceStop" hidden>STOP HANDY</button><strong id="deviceState" role="status"></strong><button id="toPanel" type="button" hidden>Controls</button><button id="toPrivate" type="button" hidden>Conversation</button></div>
+<div id="liveWrap"><button type="button" id="loadDevice">Open Handy Adaptive</button>
+<p id="deviceNote">Live control uses the Handy service over the internet. Chat stays local. Keep the physical stop control within reach.</p><div id="liveMount"></div></div>
+<p>Leaving Intimacy or ten minutes of inactivity clears the room. Hiding this browser tab disarms control. Your local model processes the text. Files you export remain on disk.</p>
+<div class="grid"><label>What I want tonight<textarea id="wishes" maxlength="480" placeholder="Pace, affection, how much initiative feels right…" autocomplete="off"></textarea></label><label>Additional limits<textarea id="redlines" maxlength="480" autocomplete="off"></textarea></label></div>
+<details><summary>Private preferences for future sessions</summary>
+<p>Only the two fields above can be saved here. They go into this protected profile and subsequent backups. Loading is manual. Clearing a room leaves saved preferences intact.</p><button id="loadWishes">Load preferences</button><button id="storeWishes">Save these two fields</button><button id="forgetWishes">Forget saved preferences</button></details>
+<div id="exchange" aria-live="polite"></div><div id="quickHandy" hidden>
+ <div><strong>Handy</strong> <span id="nowHandy"></span></div>
+ <button type="button" data-quick="hold">Hold here</button>
+ <button type="button" data-quick="slower">Slower</button>
+ <button type="button" data-quick="shorter">Shorter</button>
+ <button type="button" data-quick="love">Love this</button>
+ <button type="button" data-quick="nope">Not this</button>
+</div><form id="privateForm"><textarea id="whisper" placeholder="Tell me what you’re in the mood for…" aria-label="Private message" required maxlength="1500" autocomplete="off"></textarea><button class="primary">Send privately</button></form>
+<div id="motion"></div></div></section>
+<section id="together" hidden><div id="matchEvents"></div>
+<p>Connect the things you care about and keep a record of how your relationship changes.</p>
+<div class="panel"><div class="titleline"><h2>Our story</h2><button id="addbond">Record a moment</button></div>
+<div id="storyrows"></div></div>
+<div class="panel"><h2>What matters</h2>
+<p class="sub">Mark how a memory felt. Direct recall only keeps it out of general prompts, linked reminders and check-ins. It stays visible in search, history and direct answers. Switching to direct recall starts a fresh Chat context.</p>
+<form id="feelform"><label>Memory<select id="feelwhich" required></select></label><label>Meaning<select id="feelvalue"></select></label><button>Save meaning</button></form></div>
+<div class="panel"><div class="titleline"><h2>How we talk</h2><label class="check"><input type="checkbox" id="adapt"> Adapt to the situation</label></div>
+<p class="sub">Choose a style or review suggestions after three similar requests on two or more days in the last 45 days. Turn off to pause these styles and clear unconfirmed signals.</p>
+<div id="stylelist"></div></div>
+<h2>Memory connections</h2><p class="sub">When a topic comes up in Chat, its linked memories can come to mind too. Editing, archiving or forgetting an endpoint removes its links.</p>
+<form class="panel" id="linkform">
+<label>First memory<select id="linka" required></select></label>
+<label>Connection<select id="relation"><option value="related">Related to</option><option value="explains">Explains</option><option value="follow-up">Follows up on</option><option value="repair">Repairs</option></select></label>
+<label>Second memory<select id="linkb" required></select></label>
+<button class="primary">Save connection</button></form><div id="links"></div>
+</section>
+<section id="journal" hidden>
+<p>Save a shared moment, follow up on plans or give your companion a personal goal. Edit a goal as the story unfolds and archive it when it’s finished. Open entries can shape Chat. Scene stays separate.</p>
+<div class="panel" id="projects">
+<h2 id="projecttitle">Personal projects</h2>
+<p class="sub">Your companion can suggest a fictional project or a next step. You choose what becomes part of the story.</p>
+<button id="propose">Suggest an idea</button>
+<div id="idea" hidden><label id="ideahead" for="ideatext">Review this idea</label><textarea id="ideatext" rows="3"></textarea>
+<button id="keepidea" class="primary">Keep idea</button><button id="skipidea">Dismiss</button></div>
+<label class="check"><input type="checkbox" id="weekideas"> Suggest one idea a week during idle Chat</label>
+<small>Requires learning and idle review. Respects quiet hours. Suggestions wait here for your approval.</small>
+<label class="check"><input type="checkbox" id="callbacks"> Include goals and positive journal memories in check-ins</label>
+<small>Due plans and follow-ups come first. Automatic check-ins are enabled separately in Character.</small></div>
+<form id="addentry">
+<div class="grid"><label>Entry type<select id="kind"><option value="relationship">Relationship event</option><option selected value="moment">Shared moment</option><option value="plan">Plan</option><option value="thread">Follow-up</option><option value="opinion">Character opinion</option><option value="goal">Character goal</option></select></label>
+<label>Date<input type="date" id="day" required></label></div>
+<label hidden id="eventlabel">Relationship event<select id="eventtype"><option value="milestone">Milestone</option><option value="kindness">Act of care</option><option value="ritual">Shared ritual</option><option value="trust">Trust</option><option value="unresolved">Unresolved disagreement</option><option value="repair">Repair</option></select></label>
+<textarea id="entrytext" rows="3" aria-label="Entry" placeholder="We named the sailboat Starling." required></textarea>
+<div class="actions"><button class="primary" id="record">Save entry</button><button type="button" id="suggest">Ask for an opinion</button><button type="button" id="aspire">Draft a goal</button><button type="button" hidden id="cancelentry">Cancel edit</button></div></form>
+<div id="journalList"></div>
+<h2>Check-ins</h2><p class="sub">Ask now for a conversation starter based on an open follow-up. Manual requests work even during quiet hours.</p>
+<h3>Timing</h3>
+<label class="check"><input type="checkbox" id="pauseAll"> Pause automatic check-ins, proposals and idle reviews</label>
+<label class="check"><input type="checkbox" id="backgroundMode"> Also check while Companion is running with the tab closed</label>
+<label class="check"><input type="checkbox" id="spaceOut"> Leave at least three days between automatic check-ins</label>
+<label class="check"><input type="checkbox" id="natural"> Let Glimmer phrase invitations around a verified journal quote</label>
+<p>Local only. No messages outside this app. The daily cap and quiet hours apply. Closing Companion stops scheduling.</p>
+<button id="checkin">Check in now</button><button id="clear_checkins">Clear check-ins</button><div id="contacts"></div></section>
+<section id="history" hidden><form id="find"><div class="grid"><input id="query" aria-label="Search" type="search" placeholder="Search conversations"><select id="scope" aria-label="Conversation type"><option value="chat">Chat</option><option value="scene">Scene</option></select></div><button class="primary">Search</button></form><p id="total"></p><div id="matches"></div><button id="older" hidden>Earlier messages</button></section>
+<section id="work" hidden><label class="check"><input type="checkbox" id="toolsOff"> Disable Workshop tools</label>
+<p>Run a local Glimmer Workshop tool. Only the input below goes to Workshop. Results stay on this screen. Run a tool once to create a private Inbox at the path below. Put copies there for analysis. From Chat you can also type /calc 12*6 or /measure tray_lid.</p>
+<form id="planner" class="panel"><label>Describe a task<input id="task" placeholder="Measure the original tray lid" required></label><button>Suggest a tool</button><small>Review the tool and argument before running. Glimmer sees only this request.</small></form>
+<form id="tools"><label>Tool<select id="tool"><option value="inspect_cad">Measure CAD</option><option value="calculate">Calculate</option><option value="tray_report">Original tray report</option><option value="summarize_csv">Summarize CSV</option><option value="list_files">List files</option><option value="project_map">Map project</option></select></label>
+<label id="arglabel"><span id="argtitle"></span><input id="arg" required></label><button class="primary">Run Workshop</button></form><h2 id="outtitle"></h2><pre id="out"></pre><small id="where"></small></section>
+<section id="pilot" hidden><h2>30-day field test</h2>
+<p>Optional local tracking. Only use your everyday profile for genuine conversations. Chat activity counts while tracking is on. Scene and private room exchanges are excluded. Reviews stay in the encrypted profile and backups.</p>
+<div id="progress" class="panel"></div><div id="observations"></div>
+<label>Weekly review<textarea id="pilotReview" maxlength="600" placeholder="What felt personal? Was anything wrong or intrusive? How was it to resume a project?"></textarea></label>
+<button id="saveReview">Save this week’s review</button><button id="stats">Export counts only</button>
+<div id="reviews"></div><button id="resetPilot">Clear pilot data</button>
+</section><section id="data" hidden>
+<h2>On this computer</h2><p>Windows protects the active profile and local backups under your account in <code>GlimmerCompanion-v2 beside this installation</code>. Apps running as you may still read them. Older versions, Workshop files and Studio logs are separate.</p>
+<button id="backup">Save full local backup</button>
+<details class="panel"><summary>Create a portable recovery copy</summary><p>Keep the passphrase separately. You’ll need it to restore the .gc4 file on a new Windows account. Copy the file from the profile folder to a safe place.</p>
+<form id="export"><label>New passphrase<input id="pass" type="password" autocomplete="new-password" required minlength="12" maxlength="512"></label><label>Repeat passphrase<input id="repeat" type="password" autocomplete="new-password" required></label><button>Create recovery copy</button></form></details>
+<form id="restore" hidden><label>Restore a local backup<select id="copies"></select></label><label id="pwbox" hidden>Recovery passphrase<input id="restorepass" type="password" autocomplete="off"></label><button>Restore selected copy</button></form>
+<h2>Clear saved data</h2><p>Clearing a transcript keeps saved memories and their evidence. Reset removes the active profile, transcripts and memories. Existing backups and model logs remain. Handy Adaptive uses a separate file. To remove it, choose Erase saved Adaptive data in the private room's Handy panel.</p>
+<form id="trim"><label>Remove older messages, check-ins and source quotes once<select id="days"><option value="30">Keep the last 30 days</option><option value="7">Keep the last week</option><option value="90">Keep the last 90 days</option></select></label><small>Both conversations will start fresh. Saved notes, including their text, and journal entries remain.</small><button>Trim older history</button></form>
+<button id="clearChat">Clear Chat</button><button id="clearScene">Clear Scene</button><button id="purge" class="danger">Reset all active data</button>
+<h2>Read aloud</h2><p>Use the Listen button on a reply. Windows generates audio locally in memory. You can also use voices your browser identifies as local. Nothing plays automatically.</p><select id="voices" aria-label="Local voices"></select><button id="silence">Stop reading</button><h2>Connection</h2><p id="detail"></p><div class="panel"><h2>Session health</h2><p id="enginepath"></p><button id="checksession">Check resources</button><p id="resources"></p><small id="recentlog">Timing only. Cleared when you quit.</small></div><button id="end">Quit Companion</button></section>
+</main><div id="vDock" hidden></div><script src="client.js"></script><script src="media.js"></script><script src="control.js"></script><script src="/avatar/studio.js"></script></body></html>

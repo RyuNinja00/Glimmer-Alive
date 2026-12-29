@@ -1,0 +1,36 @@
+#studioLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(288px,1fr);gap:24px;align-items:start}#stageHome{position:sticky;top:8px}
+#vStage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #5d4654;border-radius:22px;height:clamp(350px,72vh,850px);background:radial-gradient(ellipse at 54% 36%,#b08880,#6b475d 45%,#34273b 78%,#251d30);margin-top:12px}
+#vSky{position:absolute;inset:6% 6% -20%;z-index:-1;border:1px solid #ebc3ac52;border-radius:999px 999px 0 0;background:linear-gradient(135deg,#ffe2bc20,transparent 60%)}
+#vDisplay,#vDisplay canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#vDisplay canvas:active{cursor:grabbing}
+#vTools{position:absolute;bottom:13px;left:0;right:0;display:flex;gap:5px;justify-content:center}
+#vTools button,#vHint{background:#211821dc;color:#ffeee6;padding:7px 11px;border:1px solid #ffceac38;font-size:12px;border-radius:18px}#vHint{position:absolute;top:12px;left:12px;pointer-events:none}
+#vSettings{min-width:0;padding:22px 0 0}#vSettings h2{margin:4px 0}#vSettings h3{font-size:21px;margin-bottom:12px}
+.vKicker{letter-spacing:.17em;font-size:11px;color:var(--rose)}
+.vCard{background:#211e29;border:1px solid #423646;padding:16px;border-radius:16px;margin:14px 0}
+.vRow{display:flex;gap:6px;align-items:center;margin:10px 0;flex-wrap:wrap}
+#vSettings button,#vSettings select,#vSettings input:not([type=checkbox]){font-size:14px;padding:8px 11px;max-width:100%;min-width:0}#vSettings select{flex:1}
+#vSettings textarea{width:100%;font-size:15px}
+.vFile{display:block}#vFile{display:block;width:100%;margin:6px 0}
+#vWhy:empty{display:none}#vWhy{font:italic 18px/1.45 Georgia;color:#f2cfbe}
+#vInfo{color:var(--muted);font-size:14px}#vInfo.error{color:#ff9696}#vDock{padding:20px 20px 20px 0}
+#vDock #vStage{height:calc(100dvh - 52px)}.withAvatar{grid-template-columns:212px minmax(0,1fr) min(32vw,490px)}
+.withAvatar main{padding:0 24px}aside{overflow-y:auto}aside nav button{padding:9px 12px}
+@media(max-width:1100px){#studioLayout{gap:15px;grid-template-columns:minmax(0,1fr) minmax(268px,1fr)}main{padding:0 18px}}
+@media(max-width:965px){#studioLayout{display:block}#stageHome{position:relative}#vStage{height:440px}body.withAvatar{grid-template-columns:186px minmax(0,1fr)}.withAvatar #vDock{grid-column:2;grid-row:1;padding:0}body.withAvatar{grid-template-rows:24vh minmax(0,1fr)}.withAvatar aside{grid-row:1/3}.withAvatar main{grid-column:2;grid-row:2;padding:0 12px}.withAvatar #vDock #vStage{height:23vh;margin:0 8px}.withAvatar #vTools,.withAvatar #vHint{display:none}}
+@media(max-width:740px){body.withAvatar{grid-template-columns:1fr;grid-template-rows:auto 21vh minmax(0,1fr)}.withAvatar aside{grid-row:1}.withAvatar #vDock{grid-column:1;grid-row:2}.withAvatar main{grid-column:1;grid-row:3}.withAvatar #vDock #vStage{height:21vh}aside nav button{padding:4px 1px}#vStage{height:370px}}
+
+#vSwatch{display:block;width:100%;height:116px;object-fit:cover;border-radius:10px;margin:12px 0}#vExportTile{margin:0 0 8px}
+
+#vFields .vRow{display:grid;grid-template-columns:minmax(64px,1fr) minmax(80px,1.4fr) minmax(76px,1fr)}
+#vFields .vRow span{font-size:14px;overflow-wrap:anywhere}
+#vFields .vRow select{width:100%;padding:7px 3px;font-size:13px}
+#vFields select.vRule{font-size:12px;color:#e9bbb1}
+@media(max-width:450px){#vFields .vRow{grid-template-columns:1fr 1fr}#vFields .vRow span{grid-column:span 2}}
+
+#vSettings summary{cursor:pointer;font-size:17px;font-weight:600}
+#vSettings details small,.vEntry strong{display:block;overflow-wrap:anywhere}
+#vSettings .vEntry{border-top:1px solid #423646;margin:12px 0;padding-top:12px}
+#vSettings .vEntry p{font:italic 16px/1.45 Georgia;color:#f2cfbe}
+#vSettings .vEntry button{font-size:13px}#vCatalog{overflow-wrap:anywhere}
+#vSettings #vStyle,#vSettings #vInitiative{flex-basis:155px}
