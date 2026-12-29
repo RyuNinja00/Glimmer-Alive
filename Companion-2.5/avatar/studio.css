@@ -57,3 +57,17 @@
 .vShortcuts button{font-size:13px;background:transparent;color:#f1c9bb;border:1px solid #5d4654;padding:6px 10px}
 .vShortcuts button:hover,.vShortcuts button:focus-visible{background:#3b2a37}
 #vSettings :is(details,textarea){scroll-margin-top:12px}
+#vPattern summary{color:#ffd4be}
+#vPatternName{font-size:14px;margin:8px 0}
+#vPaper{margin:12px auto 6px;display:block;width:100%;max-width:455px;touch-action:none;background:#f6ebda;border-radius:14px;cursor:crosshair}
+#vPattern .vCoordinates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+#vPattern .vCoordinates label{font-size:12px;color:var(--muted)}
+#vPattern .vCoordinates input{display:block;width:100%;padding:6px;margin-top:5px}
+#vPattern #vInk{width:48px;height:38px;padding:3px}
+#vPattern #vPatternData{font:12px/1.5 ui-monospace,monospace}
+#vPattern .check{font-size:14px;margin:12px 0}
+#vPattern #vData summary{font-size:14px;margin:10px 0}
+#vPattern #vDraftStatus{color:#f3ceac}
+#vPattern #vDraftStatus.error{color:#ffafb9}
+#vPattern #vDye,#vPattern #vSurface{flex-basis:110px}
+@media(max-width:430px){#vPattern .vCoordinates{grid-template-columns:repeat(2,minmax(0,1fr))}}

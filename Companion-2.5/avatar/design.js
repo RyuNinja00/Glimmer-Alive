@@ -1,4 +1,7 @@
 import * as T from './three.js';
+import {fitPattern,charts,valid} from './panels.js';
+export {charts,describe} from './panels.js';
+export {editor} from './workbench.js';
 import {prepare,tailor,cuts,patternFields,activeKeys} from './tailor.js';
 import {addAnatomy,anatomy} from './portrait.js';
 import {tone,swatch as isSwatch} from './inspiration.js';
@@ -7,6 +10,7 @@ export {isSwatch};
 export {sample} from './inspiration.js';
 export const drawing={contour:/^[0-9]{4}$/,stitches:/^[0-9a-f]{16}$/};
 export function accepts(key,values,value){
+ if(key==='panels')return valid(value,['body','arms','legs','leftarm','rightarm','leftleg','rightleg']);
  return Object.hasOwn(drawing,key)?typeof value==='string'&&drawing[key].test(value):values.includes(value)
 }
 const colorOf=v=>tone(v)||shades[v];
@@ -68,6 +72,11 @@ export function fields(m,material,mappings={},palette=[]){
  }
  m.materials=[...new Set(m.parts.map(o=>o.material).filter(x=>x.color))];
  if(!m.starter){
+  for(const k of ['eyes','spacing','mouth','depth']){
+   const v=mappings.alignment?.[k];
+   m.rig.calibration[k]=Number.isInteger(v)&&Math.abs(v)<=20?v:0
+  }
+  m.rig.regions={hair:mappings.hair==='region',eyes:mappings.eyes==='region'};
   const sets=[m.fabrics,m.strands,m.eyeMats],manual=[material,mappings.hair,mappings.eyes];
   for(const mat of m.materials){
    const labels=m.parts.filter(o=>o.material===mat).map(o=>o.name+' '+mat.name);
@@ -80,7 +89,7 @@ export function fields(m,material,mappings={},palette=[]){
   }
   manual.forEach((value,i)=>{if(value)sets[i].clear()});
   manual.forEach((value,i)=>{
-   if(!value||value==='off')return;
+   if(!value||value==='off'||value==='region'||value==='panels')return;
    const chosen=m.materials[Number(value)];
    if(!chosen)return;
    if(manual.indexOf(value)!==i)throw Error('Use a different material for each channel.');
@@ -88,27 +97,35 @@ export function fields(m,material,mappings={},palette=[]){
    sets[i].add(chosen)
   })
  }
- if(m.starter)Object.assign(base,{garment:['sweater','wrap_dress','jacket',...cuts],hairstyle:['waves','bun','bob'],jewelry:['moon_pin','pearls','scarf','none']});
- if(m.fabrics.size)base.fabric=[...(!m.starter?['original']:[]),...Object.keys(shades),...palette.filter(isSwatch)];
- if(m.strands.size)base.hairTint=[...(!m.starter?['original']:[]),...Object.keys(tints)];
- if(m.fabrics.size)Object.assign(base,{motif:['plain','stars','fern','flowers','diamonds','crescent','lace','dots','vertical_stripes','horizontal_stripes','checks','custom'],stitches:['183c7effff7e3c18','183c7edb187e2418'],thread:Object.keys(thread),placement:['scattered','hem','front','all_over'],scale:['medium','delicate','bold'],border:['none','stitched','double_band'],variant:['1','2','3','4','5','6','7','8']});
+ if(m.starter)Object.assign(base,{garment:['sweater','wrap_dress','jacket','base_layer',...cuts],hairstyle:['waves','bun','bob'],jewelry:['moon_pin','pearls','scarf','none']});
+ m.panelFabric=!m.starter&&material==='panels';
+ if(m.fabrics.size||m.panelFabric)base.fabric=[...(!m.starter&&!m.panelFabric?['original']:[]),...Object.keys(shades),...palette.filter(isSwatch)];
+ if(m.strands.size||m.rig.regions?.hair)base.hairTint=[...(!m.starter?['original']:[]),...Object.keys(tints)];
+ if(base.fabric)Object.assign(base,{motif:['plain','stars','fern','flowers','diamonds','crescent','lace','dots','vertical_stripes','horizontal_stripes','checks','custom'],stitches:['183c7effff7e3c18','183c7edb187e2418'],thread:Object.keys(thread),placement:['scattered','hem','front','all_over'],scale:['medium','delicate','bold'],border:['none','stitched','double_band'],variant:['1','2','3','4','5','6','7','8']});
  if(m.starter)Object.assign(base,patternFields);
- shapeControls(m,base);addAnatomy(m,base);return base
+ shapeControls(m,base);addAnatomy(m,base);
+ base.panels=['[]'];return base
 }
 export function dress(m,x,ui=true){
  if(m.starter)tailor(m,x);
- shape(m,x);anatomy(m,x);
+ shape(m,x);
+ if(m.rig.regions){
+  m.rig.eyeColor=m.rig.regions.eyes&&eyeColors[x.eyes]?new C(eyeColors[x.eyes]):null;
+  m.rig.hairColor=m.rig.regions.hair&&tints[x.hairTint]?new C(tints[x.hairTint]):null
+ }
+ anatomy(m,x);
  if(m.starter){
   const visible={moon:x.jewelry==='moon_pin',stud:x.jewelry==='moon_pin',pearls:x.jewelry==='pearls',scarf:x.jewelry==='scarf',dress:x.garment==='wrap_dress',jacket:x.garment==='jacket',trouser:true,length:x.hairstyle==='waves',wave:x.hairstyle==='waves',bun:x.hairstyle==='bun',bob:x.hairstyle==='bob'};
   for(const o of m.shell.original){
    const group=o.name.split('_')[0];if(Object.hasOwn(visible,group))o.visible=visible[group];
-   if(group==='trouser'&&!cuts.includes(x.garment))o.material.color.set(x.garment==='wrap_dress'?'#372336':'#2e3149');
+   if(group==='trouser'&&x.garment!=='base_layer'&&!cuts.includes(x.garment))o.material.color.set(x.garment==='wrap_dress'?'#372336':'#2e3149');
    if(o.material.name==='trim')o.material.color.set(colorOf(x.fabric)).multiplyScalar(.53)
   }
  }
  if(m.starter&&x.accent==='matching')m.shell.accent.color.set(colorOf(x.fabric)).multiplyScalar(.65);
  textile(m,x);if(ui)fabricUI(m);
  for(const mat of m.fabrics)mat.color.copy(x.fabric==='original'?mat.userData.baseColor:(m.starter&&mat.map?new C('#ffffff'):new C(colorOf(x.fabric))));
+ fitPattern(m,x,thread[x.thread]);
  for(const mat of m.strands)mat.color.copy(x.hairTint==='original'?mat.userData.baseColor:new C(tints[x.hairTint])).multiplyScalar(mat.name==='sheen'?1.38:mat.name==='gloss'?1.75:1)
 }
 
@@ -219,13 +236,11 @@ export function fabricUI(m){
 const eyeColors={hazel:'#608475',amber:'#ad6c35',ocean:'#4376a1',umber:'#6f4030',violet:'#78518b'};
 function shapeControls(m,fields){
  m.labels={};m.shapeMap={};
- if(m.eyeMats.size)fields.eyes=['original',...Object.keys(eyeColors)];
+ if(m.eyeMats.size||m.rig.regions?.eyes)fields.eyes=['original',...Object.keys(eyeColors)];
  for(const mat of m.eyeMats)mat.userData.baseColor??=mat.color.clone();
  fields.headShape=['original','narrow','soft','wide'];
- if(m.starter){
-  Object.assign(fields,{jaw:['original','soft','broad'],shoulders:['original','slim','broad'],waist:['original','fitted','relaxed'],hips:['original','slim','full']});
-  return
- }
+ Object.assign(fields,{jaw:['original','soft','broad'],shoulders:['original','slim','broad'],waist:['original','fitted','relaxed'],hips:['original','slim','full']});
+ if(m.starter)return;
  // Preserve the existing shape1...shapeN identifiers across an upgrade.
  const names=Object.keys(m.exp).filter(k=>!['happy','relaxed','sad','surprised','angry'].includes(k));
  const original=/jaw|chin|cheek|nose|shoulder|waist|hip|shape|muscl|body|width|height|earsize|eyesize|hair|bangs/i;

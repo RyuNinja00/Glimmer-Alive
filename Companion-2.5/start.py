@@ -24,7 +24,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         if self.headers.get('Host')!=self.server.addr:return self.send(403)
-        avatar={'/avatar/'+x for x in ('studio.js','studio.css','view.js','three.js','loader.js','geometry.js','mira.vrm','design.js','tailor.js','portrait.js','inspiration.js')}
+        avatar={'/avatar/'+x for x in ('studio.js','studio.css','view.js','three.js','loader.js','geometry.js','mira.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
         if self.path in avatar:
             path=ROOT/self.path[1:]
             if not path.is_file():return self.send(404)

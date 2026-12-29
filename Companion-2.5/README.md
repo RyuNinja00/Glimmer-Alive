@@ -1,6 +1,6 @@
-# Glimmer Companion 2.5 Atelier preview for Windows
+# Glimmer Companion 2.5 Freeform preview for Windows
 
-See **AVATAR.md** for the evolving wardrobe, fitting and style permissions. Use a new installation parent. The preview retains the original folder and launcher names. Quit before copying a profile. To roll back, open the original launcher in the original parent.
+See **AVATAR.md** for original panel drafting, editable imported bodies and faces, the evolving wardrobe and style permissions. Use a new installation parent. The preview retains the original folder and launcher names. Quit before copying a profile. To roll back, open the original launcher in the original parent.
 
 This is a release candidate for local evaluation. Run one copy at a time. The 30-day owner pilot is pending. No service starts at login. 2.5 uses the current 2.0 profile if present. The previous 2.0 launcher shares that profile. Quit before switching. Version 1.0 keeps separate data. See BEHAVIOR.md for the device setup, validation and limitations.
 

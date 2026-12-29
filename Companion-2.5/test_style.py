@@ -96,6 +96,101 @@ class Style(unittest.TestCase):
         with self.assertRaises(Problem):
             self.plan(dict(motif='custom'))
 
+    def drafting(self):
+        self.data.update(choices=dict(panels=['[]'],waist=['original','fitted']),surfaces=['body','arms'],
+                         prior=dict(panels='[]',waist='original'),originate=True)
+        return [['body','fabric',8,[[0,4,1],[50,13,1],[100,7,1],[100,73,15],[48,50,6],[0,73,15]]],
+                ['arms','#37a691',0,[[0,2,0],[100,2,0],[100,30,4],[0,50,9]]]]
+
+    def test_drawing_without_presets(self):
+        panels=self.drafting()
+        result=self.plan(dict(panels=panels,waist='fitted',why='An asymmetric hem.'))
+        self.assertEqual(json.loads(result['look']['panels']),panels)
+        self.assertEqual(self.prompt['required'],['panels'])
+        self.assertNotIn('garment',self.prompt['choices'])
+        self.assertEqual(self.prompt['patternSurfaces'],['body','arms'])
+        self.assertEqual(result['look']['waist'],'fitted')
+        self.data['prior']['panels']=result['look']['panels']
+        with self.assertRaises(Problem):self.plan(dict(panels=panels))
+        second=self.plan(dict(panels=panels[:1]))
+        self.assertNotEqual(second['look'],result['look'])
+        self.assertNotIn('existingPattern',self.prompt)
+
+    def test_new_design_requires_a_different_outline(self):
+        panels=self.drafting()
+        self.data['prior']['panels']=atelier.pattern(panels,atelier.SURFACES)
+        # Color, pleat count, layer order, winding and the starting corner
+        # alone cannot turn the fitted outlines into a new drawing.
+        copy=[[place,'#001122',1,list(reversed(pts[1:]+pts[:1]))]
+              for place,_,_,pts in reversed(panels)]
+        with self.assertRaises(Problem):self.plan(dict(panels=copy))
+        self.assertEqual(json.loads(self.plan(dict(panels=copy),originate=False)['look']['panels']),copy)
+        copy[0][3][2]=[90,29,3]
+        self.assertEqual(json.loads(self.plan(dict(panels=copy))['look']['panels']),copy)
+
+    def test_unavailable_and_empty_patterns(self):
+        panels=self.drafting()
+        for data in [dict(drawing=False),dict(surfaces=[]),dict(surfaces=['body']),dict(surfaces=['bad']),
+                     dict(choices={'waist':['original','fitted']}),dict(partial=False)]:
+            with self.assertRaises(Problem):self.plan(dict(panels=panels),**data)
+        for reply in [dict(keep=True,revisit=6),{},dict(panels=[]),dict(waist='fitted')]:
+            with self.assertRaises(Problem):self.plan(reply,evolve=True)
+        self.assertEqual(self.plan(dict(waist='fitted'),originate=False)['look'],dict(waist='fitted'))
+        self.assertTrue(self.plan(dict(keep=True,revisit=9),evolve=True,originate=False)['keep'])
+
+    def test_impossible_or_oversize_panels(self):
+        a,b=self.drafting()
+        points=a[3]
+        for value in [['body','red',3,points],['body','thread',True,points],['arms','fabric',21,points],
+                      ['arms','fabric',0,points+[points[0]]],['body','fabric',2,points[:2]],
+                      ['body','#abc001',2,[[0,0,1],[100,100,1],[80,0,1],[0,80,0]]],
+                      ['body','#abc001',2,[[0,0,1],[15,0,1],[9,0,0],[9,50,2]]],
+                      ['body','thread',0,points+[[50,70,37]]],['body','fabric',2,points+[[101,70,7]]]]:
+            with self.assertRaises(ValueError):atelier.pattern([value],['body','arms'])
+        for bad in ['x'*4096,[b]*13,[a[:3]+[points*4]],42,False]:
+            with self.assertRaises(ValueError):atelier.pattern(bad,['body','arms'])
+
+    def test_retry_keeps_exact_pattern_data(self):
+        panels=self.drafting()
+        with patch('life.generate',side_effect=['{"panels":false}',json.dumps(dict(panels=panels))]) as model:
+            reply=atelier.plan(self.state,None,self.data)
+        self.assertEqual(model.call_count,2)
+        self.assertEqual(json.loads(reply['look']['panels']),panels)
+        look=atelier.description(dict(appearance=dict(panels=reply['look']['panels'],construction='2 original panels',drape='body arms')))
+        self.assertIn('2 original panels',look)
+        self.assertNotIn('37a691',look)
+        self.assertNotIn('[',look)
+
+    def test_incomplete_drawing_restarts_with_smaller_scope(self):
+        panels=self.drafting()
+        class Local:
+            direct=True
+            calls=0
+            def stream(self,messages,**options):
+                self.calls+=1
+                self.truncated=self.calls==1
+                if not self.truncated:
+                    self.retry=messages[0]['content']
+                yield '{"panels":[[' if self.truncated else json.dumps(dict(panels=panels))
+        model=Local()
+        result=atelier.plan(self.state,model,self.data)
+        self.assertEqual(model.calls,2)
+        self.assertIn('shorter',model.retry)
+        self.assertEqual(json.loads(result['look']['panels']),panels)
+
+    def test_full_closet_drawing_budget(self):
+        # Reproduce a collection of large favorites and history entries without
+        # increasing the accepted size of arbitrary application settings.
+        pts=[[i*10,i%2+10,3] for i in range(11)]+[[100,80,4],[0,80,4]]
+        raw=atelier.pattern([['body','#AA1177',8,pts]]*8,atelier.SURFACES)
+        entry=dict(look=dict(panels=raw),why='A'*200)
+        data=dict(favorites=[entry]*36,history=[entry]*24,looks={str(i):entry['look'] for i in range(25)})
+        data['other']='a'*80000
+        self.assertGreater(len(json.dumps(data)),160000)
+        self.assertEqual(json.loads(atelier.closet_payload(data)),data)
+        data['other']='a'*170000
+        with self.assertRaises(Problem):atelier.closet_payload(data)
+
     def test_restricted_appearance_context(self):
         body=atelier.description(dict(appearance=dict(garment='lingerie',fabric='swatch_127786',
             finish='satin',nose='larger',contour='7788',stitches='secret',eyes='original')))

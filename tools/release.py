@@ -18,7 +18,7 @@ EXTRA = ('SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Con
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',
          'docs/PRIVACY.md','docs/DEPENDENCIES.md','docs/GOALS.md','docs/ROADMAP.md','docs/HANDOFF.md',
          'docs/ARCHITECTURE.md','docs/TESTING.md','CHANGELOG.md','SECURITY.md','AGENTS.md')
-OUT = ROOT / 'downloads' / 'Glimmer-Alive-Atelier-Windows.zip'
+OUT = ROOT / 'downloads' / 'Glimmer-Alive-Freeform-Windows.zip'
 
 
 def checksum(b):

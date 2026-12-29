@@ -79,6 +79,19 @@ function stitch(m,x){
   const points=Array.from({length:segments+1},(_,i)=>new T.Vector3(...fn(i/segments)));
   add(name,mat,new T.TubeGeometry(new T.CatmullRomCurve3(points),segments,r,6,false))
  }
+ if(x.garment==='base_layer'){
+  // Permanent opaque lining for freehand garments. It carries no old outfit,
+  // sleeve, trim or surface motif. Keep all body geometry underneath.
+  add('top',skin,panel((a,v)=>surface(a,mix(.828,1.38,v)),48));
+  add('top',m.shell.lining,panel((a,v)=>{
+   const y=mix(.773+.062*sin(a)**2,1.275+.022*sin(a)**2,v);
+   const [w,d,z]=section(Math.max(.855,y));
+   const ease=.006+.025*(1-v)**6;
+   return [(w+ease)*sin(a),y-1.20,z+(d+ease)*cos(a)]
+  },42));
+  add('top',m.shell.lining,new T.SphereGeometry(1,32,16).scale(.093,.055,.10).translate(0,-.394,0));
+  return pieces
+ }
  const dress=['day_dress','slip_dress'].includes(x.garment);
  const bra=x.garment==='underwear',bustier=x.garment==='lingerie',shorts=x.garment==='lounge_set';
  const skirt=dress||x.garment==='skirt_set';
@@ -190,18 +203,18 @@ function stitch(m,x){
 export function prepare(m){
  const find=group=>m.parts.find(o=>o.name.startsWith(group+'_')).material;
  m.shell={skin:find('face'),fabric:find('top'),accent:new T.MeshStandardMaterial({side:T.DoubleSide}),
-  original:m.parts.slice(),pieces:[]};
+  lining:new T.MeshStandardMaterial({color:0x352d43,side:T.DoubleSide}),original:m.parts.slice(),pieces:[]};
  for(const o of m.parts)o.userData.originalMaterial=o.material;
  m.releaseCut=()=>{
   // The original trouser material may be detached while a new cut is on.
   // Restore the original bindings so the normal scene cleanup visits it too.
   for(const o of m.shell.original)o.material=o.userData.originalMaterial;
-  m.shell.accent.dispose()
+  m.shell.accent.dispose();m.shell.lining.dispose()
  }
 }
 
 export function tailor(m,x){
- const custom=cuts.includes(x.garment),s=m.shell;
+ const custom=x.garment==='base_layer'||cuts.includes(x.garment),s=m.shell;
  const signature=JSON.stringify([x.garment,...Object.keys(patternFields).map(k=>x[k])]);
  if(s.key!==signature){
   const next=custom?stitch(m,x):[];

@@ -1,6 +1,7 @@
 // Bone scales are relative to the loaded rest pose. Child compensation keeps hands,
 // head and feet independent of limb length. Mesh landmarks are specific to Mira.
 import * as T from './three.js';
+import {reshape} from './form.js';
 const three=(a,b)=>['original',a,b];
 const length=three('shorter','longer'),size=three('smaller','larger'),build=three('slim','full');
 const skin={original:'#efad89',porcelain:'#ffdbbe',honey:'#d89560',bronze:'#aa6445',umber:'#79462e',espresso:'#523025'};
@@ -15,17 +16,16 @@ const scale=(k,x,range)=>1+([0,-1,1][k.indexOf(x)]||0)*range;
 export function addAnatomy(m,fields){
  const b=m.bones;
  fields.headSize=size;
- if(m.starter)Object.assign(fields,{bust:build,...scales,...face,shoeTint:Object.keys(shoes)});
- else{
-  // Offer only complete chains on skinned imports. Rigid attachments are not
-  // assumed to be compatible with the starter's topology or local axes.
-  const skinned=new Set(m.parts.flatMap(o=>o.skeleton?.bones||[]));
-  for(const [key,chain] of Object.entries({arms:['UpperArm','LowerArm','Hand'],legs:['UpperLeg','LowerLeg','Foot'],
-   hands:['Hand'],feet:['Foot']})){
-   if(['left','right'].every(side=>chain.every(k=>skinned.has(b[side+k]))))fields[key]=scales[key]
-  }
-  if(skinned.has(b.spine)&&skinned.has(b.chest))fields.torso=length;
-  if(skinned.has(b.hips))fields.stature=length
+ Object.assign(fields,{bust:build,...scales,...face,shoeTint:Object.keys(shoes)});
+ if(!m.starter){
+  const r=m.rig;
+  for(const mat of m.strands)r.rank.set(mat,'hair');
+  for(const mat of m.fabrics)r.rank.set(mat,'cloth');
+  for(const mat of m.eyeMats)r.rank.set(mat,'eye');
+  if(!r.limbs.leftarm&&!r.limbs.rightarm)for(const k of ['arms','armBuild','hands'])delete fields[k];
+  if(!r.limbs.leftleg&&!r.limbs.rightleg)for(const k of ['thighs','calves','feet'])delete fields[k];
+  if(!r.regions?.hair&&!r.parts.some(e=>e.type==='hair'||m.strands.has(e.mat)))for(const k of ['hairLength','hairVolume'])delete fields[k];
+  if(!r.parts.some(e=>e.type==='foot'))delete fields.shoeTint
  }
  m.restScale=new Map([...m.cache.keys()].map(bone=>[bone,bone.scale.clone()]));
  m.baseHeight=m.stage.scale.y;
@@ -33,6 +33,10 @@ export function addAnatomy(m,fields){
 }
 export function anatomy(m,x){
  const b=m.bones;
+ if(!m.starter){
+  m.stage.scale.setScalar(m.baseHeight*scale(scales.stature,x.stature,.064));
+  reshape(m,x);return
+ }
  for(const [bone,base] of m.restScale)bone.scale.copy(base);
  const amount=(k,n)=>scale(scales[k]||face[k],x[k],n);
  const height=amount('stature',.064),leg=amount('legs',.092),arm=amount('arms',.095),torso=amount('torso',.075);
@@ -52,7 +56,6 @@ export function anatomy(m,x){
   const bone=k=>b[side+k];
   bone('Hand')?.scale.multiplyScalar(hand);
   bone('Foot')?.scale.multiplyScalar(foot);
-  if(!m.starter)continue;
   bone('Shoulder').scale.y/=torso;
   bone('UpperArm').scale.multiply(new T.Vector3(arm,width,width));
   bone('Hand').scale.divide(new T.Vector3(arm,width,width));
@@ -71,16 +74,8 @@ export function anatomy(m,x){
     b[side+'Eye'].position.x+=dir*.046*(amount('eyeSpacing',.1)-1);
     b[side+'Eye'].position.z-=.021*(amount('eyeSpacing',.1)-1)
    }
-  }else{
-   for(const side of ['left','right']){
-    for(const k of ['LowerArm','Hand'])b[side+k]?.position.multiplyScalar(arm);
-    for(const k of ['LowerLeg','Foot'])b[side+k]?.position.multiplyScalar(leg)
-   }
-   if(b.chest)b.chest.position.multiplyScalar(torso);
-   if(x.legs)b.hips.position.y+=.76*(leg-1)/m.baseHeight
   }
  };
- if(!m.starter)return;
  b.head.scale.y*=amount('faceLength',.048);
  const eye=amount('eyeSize',.105),spacing=amount('eyeSpacing',.1),chin=amount('chin',.09);
  for(const o of m.shell.original){

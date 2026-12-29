@@ -1,4 +1,6 @@
 import * as T from './three.js';
+import {capture,releaseForm} from './form.js';
+import {seatPattern} from './panels.js';
 import {GLTFLoader} from './loader.js';
 const clamp=T.MathUtils.clamp;
 const aliases={joy:'happy',sorrow:'sad',fun:'relaxed',a:'aa',o:'oh'};
@@ -85,6 +87,7 @@ export async function parse(buf,starter){
  const stage=new T.Group();stage.add(root);stage.scale.setScalar(1.72/height);root.position.y-=box.min.y;
  stage.updateMatrixWorld(true);
  const head=bones.head.getWorldPosition(new T.Vector3()).y;
+ const rig=capture(stage,bones,parts,starter);
  // Rotate arms in world space, allowing for different local bone axes.
  for(const side of ['left','right']){
   const b=bones[side+'UpperArm'],c=bones[side+'LowerArm'];if(!b||!c)continue;
@@ -95,7 +98,12 @@ export async function parse(buf,starter){
   b.quaternion.premultiply(inv.multiply(delta).multiply(b.parent.getWorldQuaternion(new T.Quaternion())));
   cache.get(b).q.copy(b.quaternion)
  }
- return {stage,parts,bones,cache,exp,head,starter,textures:fitTextures(parts),version:e.VRMC_vrm?'1.0':'0.x',extra:{},name:String(v.meta?.name||v.meta?.title||'Imported character').slice(0,60)}
+ // Exported joints need not use the same local axes as the stage.
+ for(const [bone,c] of cache){
+  const inv=bone.getWorldQuaternion(new T.Quaternion()).invert();
+  c.axes=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,0,1)].map(v=>starter?v:v.applyQuaternion(inv))
+ }
+ return {stage,parts,bones,cache,exp,head,starter,rig,textures:fitTextures(parts),version:e.VRMC_vrm?'1.0':'0.x',extra:{},name:String(v.meta?.name||v.meta?.title||'Imported character').slice(0,60)}
 }
 function release(node){
  const seen=new Set();
@@ -104,7 +112,7 @@ function release(node){
   m.dispose()
  }})
 }
-export function dispose(m){if(m){m.cleanup?.();m.releaseCut?.();release(m.stage)}}
+export function dispose(m){if(m){m.releasePattern?.();releaseForm(m);m.cleanup?.();m.releaseCut?.();release(m.stage)}}
 export function viewer(host,fail){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:false});
  const canvas=renderer.domElement;host.replaceChildren(canvas);
@@ -126,19 +134,22 @@ export function viewer(host,fail){
   const {bones,cache,exp,stage}=m;
   for(const [b,c] of cache){b.quaternion.copy(c.q);b.position.copy(c.p)}
   m.pose?.();
+  const rotate=(bone,axis,angle)=>{if(bone)bone.rotateOnAxis(cache.get(bone).axes[axis],angle)};
   const stance=check;
   const wave=held?.82:Math.sin(t*3.1);
   const seated=stance==='sit',walking=stance==='walk';
-  if(stance==='lean'&&bones.spine){bones.spine.rotateX(.15);if(m.starter)bones.spine.position.z+=.024}
+  if(stance==='lean'&&bones.spine){rotate(bones.spine,0,.15);if(m.starter)bones.spine.position.z+=.024}
   if(seated)bones.hips.position.y-=.355/stage.scale.y;
   for(const side of ['left','right']){
-   const dir=side==='left'?1:-1,step=wave*dir;
+   const dir=Math.sign((m.rig.loc[side+'UpperArm']?.x??0)-m.rig.hip.x)||(side==='left'?1:-1),step=wave*dir;
    const arm=bones[side+'UpperArm'],thigh=bones[side+'UpperLeg'],knee=bones[side+'LowerLeg'];
-   if(m.starter&&['day_dress','slip_dress','skirt_set','lounge_set','underwear','lingerie'].includes(look.garment))bones[side+'Hand'].rotateX(-dir*.74);
-   if(stance==='reach')arm?.rotateZ(dir*2.02);
-   if(walking){thigh?.rotateX(.25*step);knee?.rotateX(.25*Math.max(0,step));arm?.rotateY(.25*wave)}
-   if(seated){thigh?.rotateX(-1.48);knee?.rotateX(1.51);arm?.rotateY(-dir*.42)}
+   if(m.starter&&['base_layer','day_dress','slip_dress','skirt_set','lounge_set','underwear','lingerie'].includes(look.garment))bones[side+'Hand'].rotateX(-dir*.74);
+   if(stance==='reach')rotate(arm,2,dir*2.02);
+   else if(m.draft?.meshes.length&&arm)rotate(arm,2,dir*(seated?.41:.105));
+   if(walking){rotate(thigh,0,.25*step);rotate(knee,0,.25*Math.max(0,step));rotate(arm,1,.25*wave)}
+   if(seated){rotate(thigh,0,-1.48);rotate(knee,0,1.51);rotate(arm,1,-dir*.42)}
   }
+  seatPattern(m,seated);
   if(m.starter&&m.lastSit!==seated){
    m.lastSit=seated;
    for(const o of m.parts){
@@ -164,9 +175,9 @@ export function viewer(host,fail){
 
   if(bones.chest)bones.chest.position.y+=.003*Math.sin(2.09*t);
   const tilt=look.pose==='inquisitive'?.095:look.pose==='gentle'?-.066:0;
-  bones.head.rotateY(.045*Math.sin(t*.72)+gaze);bones.head.rotateZ(.027*Math.sin(t*.87)+tilt);
-  bones.head.rotateX(.017*Math.sin(t*1.61)+(look.pose==='gentle'?.05:0));
-  for(const k of ['leftEye','rightEye'])if(bones[k])bones[k].rotateY(gaze*.75);
+  rotate(bones.head,1,.045*Math.sin(t*.72)+gaze);rotate(bones.head,2,.027*Math.sin(t*.87)+tilt);
+  rotate(bones.head,0,.017*Math.sin(t*1.61)+(look.pose==='gentle'?.05:0));
+  for(const k of ['leftEye','rightEye'])if(bones[k])rotate(bones[k],1,gaze*.75);
   const mood=look.expression==='auto'?words[tone]:look.expression;
   let mouth=0;
   if(sound&&!held){const {an,arr}=sound;an.getByteTimeDomainData(arr);let q=0;for(const x of arr)q+=(x-128)**2;mouth=clamp(Math.sqrt(q/arr.length)/18,0,1)}

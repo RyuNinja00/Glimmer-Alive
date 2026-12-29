@@ -3,7 +3,7 @@
 <title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
 <body>
 <aside>
-<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5 · Atelier</span></small></div></header>
+<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5 · Freeform</span></small></div></header>
 <nav>
 <button data-tab="chat" class="on">Chat</button><button data-tab="scene">Scene</button>
 <button data-tab="memory">Memories <span id="count"></span></button><button data-tab="profile">Character</button>
@@ -29,7 +29,7 @@
  <span id="vHint">Drag to turn</span></div>
  <div class="vShortcuts" aria-label="Avatar sections">
  <button data-avatar-jump="vBrief">Design</button><button data-avatar-jump="vMemory">Personal style</button>
- <button data-avatar-jump="vFields">Wardrobe</button><button data-avatar-jump="field-headShape">Face &amp; body</button>
+ <button data-avatar-jump="vFields">Wardrobe</button><button data-avatar-jump="vPattern">Pattern studio</button><button data-avatar-jump="field-headShape">Face &amp; body</button>
  <button data-avatar-jump="vAlbum">Saved looks</button></div></div>
  <div id="vSettings">
  <small class="vKicker">APPEARANCE</small><h2 id="vName">My look</h2>
@@ -42,8 +42,32 @@
  </div>
  <div class="vCard"><h3>Let Glimmer choose</h3>
  <textarea rows="2" id="vBrief" maxlength="380" placeholder="An occasion, a mood or a request…" aria-label="Styling request"></textarea>
- <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button><button id="vPrevious" hidden>Try previous save</button></div>
+ <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vDraft">Design from scratch</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button><button id="vPrevious" hidden>Try previous save</button></div>
  <p id="vWhy" aria-live="polite"></p></div>
+ <details class="vCard" id="vPattern">
+ <summary>Freehand pattern studio</summary>
+ <p id="vPatternName"></p>
+ <div class="vRow"><label for="rule-panels">Original panels</label><select id="rule-panels"><option value="free">Free</option><option value="preview">Preview</option><option value="pin">Fixed</option></select></div>
+ <label class="check"><input type="checkbox" id="vAutomaticPatterns"> Let Glimmer invent and replace panels on her own</label>
+ <small id="vSurfaceHint"></small>
+ <div class="vRow"><select id="vPieces" aria-label="Choose a panel"></select><button id="vNewPanel">New panel</button><button id="vDeletePanel">Delete</button></div>
+ <div class="vRow"><select id="vSurface" aria-label="Wrap around"></select><select id="vDye" aria-label="Panel color"><option value="fabric">Fabric</option><option value="thread">Thread</option><option value="custom">Custom color</option></select><input id="vInk" aria-label="Custom color" type="color" value="#418878"></div>
+ <small>Tap to place corners in order. Drag a corner to move it. The two back edges meet when the panel wraps around the body.</small>
+ <canvas id="vPaper" width="640" height="610" aria-label="Flat pattern with back seam at both sides and front in the middle"></canvas>
+ <div class="vRow"><select aria-label="Corner" id="vCorner"></select><button id="vAddPoint">Add corner</button><button id="vDropPoint">Remove corner</button></div>
+ <div class="vCoordinates">
+ <label>Around<input id="vAcross" type="number" min="0" max="100" value="50"></label>
+ <label>Down<input id="vDown" type="number" min="0" max="100" value="15"></label>
+ <label>Lift (cm)<input id="vLift" type="number" min="0" max="36" value="2"></label>
+ <label>Pleats<input id="vFolds" type="number" min="0" max="20" value="0"></label>
+ </div>
+ <small id="vDraftStatus" role="status"></small>
+ <div class="vRow"><button class="primary" id="vWearPanel">Fit panel</button><button id="vRevertPanel">Discard edits</button><button id="vRemovePanels">Clear panels</button></div>
+ <details id="vData"><summary>Pattern data</summary>
+ <small>Copy an entire design to another rig or edit its coordinates. Only numeric outlines and colors are accepted. Use Save look to keep it.</small>
+ <textarea id="vPatternData" rows="5" spellcheck="false" maxlength="5400" aria-label="Pattern JSON"></textarea>
+ <div class="vRow"><button id="vApplyData">Fit pattern</button><button id="vExportPattern">Export JSON</button></div></details>
+ </details>
  <details class="vCard" id="vCreative" open>
  <summary>Creative freedom</summary>
  <small>Set the scope for this avatar. Choose a Chat schedule in Personal style below. Fixed features stay fixed.</small>

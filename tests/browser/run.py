@@ -84,10 +84,44 @@ class DrawingModel(FakeStyleModel):
             out.update(legs='shorter',nose='smaller',revisit=4)
         yield json.dumps(out)
 
+
+class PatternModel(FakeStyleModel):
+    """Only polygons. Reject any dependence on a named garment for a fresh design."""
+    def stream(self,messages,**kw):
+        if 'choices' not in messages[-1]['content']:
+            yield 'I like the contrast.'
+            return
+        context=json.loads(messages[-1]['content'])
+        allowed=context['choices']
+        assert 'eyes' not in allowed and 'waist' in allowed and 'nose' in allowed
+        assert 'body' in context['patternSurfaces'] and 'leftarm' in context['patternSurfaces']
+        if 'revisit' in messages[0]['content']:
+            assert context['existingPattern'][1][3][2][1]==83
+            assert 'panels' not in context['required'] and 'panels' in allowed
+            # A spontaneous decision can replace the entire drawing and
+            # reshape the imported face and body in the same transaction.
+            yield json.dumps(dict(panels=[
+                ['body','fabric',0,[[0,5,4],[100,5,4],[100,26,3],[50,47,9],[0,26,3]]],
+                ['legs','thread',5,[[0,15,2],[100,15,2],[100,72,6],[0,72,6]]]],
+                fabric='forest',nose='larger',waist='relaxed',revisit=7,why='I made a pointed tunic.'))
+            return
+        assert 'garment' not in allowed and 'panels' in context['required']
+        assert 'existingPattern' not in context and 'file-name-test' not in str(context)
+        if 'invalid test' in context['occasion']:
+            yield '{"panels":[["body","fabric",1,[[0,0,4],[91,31,1],[70,0,2],[0,20,1]]]]}'
+            return
+        edge=83 if 'longer' in context['occasion'] else 58
+        panels=[['body','fabric',0,[[0,10,1],[24,9,1],[39,2,1],[60,15,2],[100,4,1],[100,37,3],[0,37,3]]],
+                ['body','#0a5455',8,[[0,31,5],[100,31,5],[100,edge,16],[63,edge-12,11],[0,edge,16]]],
+                ['leftarm','thread',2,[[0,4,2],[100,3,2],[100,48,5],[53,39,3],[0,48,5]]]]
+        yield json.dumps(dict(panels=panels,waist='fitted',nose='smaller',lipTint='berry',
+                              garment='lingerie',eyes='violet',why='I drew a long, asymmetric outline.'))
+
+
 def run(test, live):
-    if live and test not in ('avatar','device'):
-        raise SystemExit('Live mode is only available for avatar or device.')
-    model = PrivateStudio() if live else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
+    if live and test not in ('avatar','device','freeform'):
+        raise SystemExit('Live mode is only available for avatar, device or freeform.')
+    model = PrivateStudio() if live else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
     with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
@@ -110,7 +144,11 @@ def run(test, live):
                     argv=['node',str(Path(__file__).with_name(test+'.cjs')),srv.link]
                     if test in ('avatar','imports'):argv.append('5' if test=='avatar' else '0')
                     argv.append('live' if live else 'fixture')
-                    run=subprocess.run(argv,cwd=work,env={**os.environ,'APP_UNDER_TEST':str(APP)},timeout=460)
+                    try:
+                        run=subprocess.run(argv,cwd=work,env={**os.environ,'APP_UNDER_TEST':str(APP)},
+                                           timeout=2000 if live and test=='freeform' else 460)
+                    except subprocess.TimeoutExpired:
+                        raise SystemExit('Timed out in browser case '+test) from None
                     if run.returncode:raise SystemExit('Failed browser case: '+test)
                     assert not srv.handy.owner
                     if test=='device':
@@ -123,13 +161,24 @@ def run(test, live):
                     if test=='avatar':
                         data=core.load(srv.path,strict=True)
                         assert '_visual' not in data and len(data['history'])==2
-                    if test in ('imports','device','evolution'):assert srv.path.read_bytes()==before
+                    if test in ('imports','device','evolution','freeform'):assert srv.path.read_bytes()==before
                     if test=='evolution':
                         closet=srv.closet.read()
                         assert 'secret-test-file' not in str(closet) and 'data:image' not in str(closet)
                         assert not closet['samples']
                         assert closet['looks']['mira']['stitches']=='183c664242663c18'
                         assert closet['creative']['mira']['next']==9
+                    if test=='freeform':
+                        closet=srv.closet.read()
+                        assert len(closet['looks'])==2 and closet['looks']['mira']['garment']=='base_layer'
+                        ident=closet['id']
+                        count=len(json.loads(closet['looks'][ident]['panels']))
+                        assert 1<=count<=12 and closet['fabrics'][ident]=='panels'
+                        assert closet['looks'][ident]['eyes']=='amber' and closet['rules'][ident]['eyes']=='pin'
+                        if not live:
+                            assert count==2 and closet['creative'][ident]['next']==7
+                            assert closet['looks'][ident]['nose']=='larger'
+                            assert closet['mappings'][ident]['alignment']['mouth']==4
                     print('PASS',test,flush=True)
                 finally:srv.shutdown()
         finally:
@@ -137,8 +186,8 @@ def run(test, live):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','imports','device','evolution'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','imports','device','evolution','freeform'] if options.case=='all' else [options.case]):
         run(test,options.live)
