@@ -28,7 +28,7 @@ Check each result before continuing. The command file pauses on completion and s
 | `check.py` | 25 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
-| `test_style.py` | 7 | Personal style, note eligibility, drawing formats, evolving and legacy responses |
+| `test_style.py` | 14 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
 
 To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` for the synthetic two-year replay. Inspect `Learning checks.cmd` and `Scene checks.cmd` before running because they load a real model.
 
@@ -42,7 +42,7 @@ npx playwright install chromium
 & $py -I -B -X utf8 .\tests\browser\run.py all
 ```
 
-Select `navigation`, `media`, `avatar`, `imports`, `device` or `evolution` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
+Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution` or `freeform` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
 
 | Case | Important assertions |
 | --- | --- |
@@ -52,15 +52,29 @@ Select `navigation`, `media`, `avatar`, `imports`, `device` or `evolution` inste
 | imports | Generated textured VRM 0.x and 1.0, linked media rejection, material mapping, large-texture reduction, whole model selection, initiative and graphics failure |
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
 | evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
+| freeform | Blank designs, rejection, hand editing, pattern transfer, skinned import, pins, fitted appearance, alignment, an invitation, automatic redraw, reload and mobile width |
 
 ### Optional live inference
 
-Quit Companion and unload competing GPU workloads first. Run one command at a time. Each loads a temporary private Studio session. The second uses a real model and simulated transport only. Do not enter actual device credentials. Model choices vary, so record the response fields on failure before attributing a regression.
+Quit Companion and unload competing GPU workloads first. Run one command at a time. Each loads a temporary private Studio session. The device case uses a real model and simulated transport only. Do not enter actual device credentials. Model choices vary, so record the response fields on failure before attributing a regression.
 
 ```powershell
 & $py -I -B -X utf8 .\tests\browser\run.py avatar --live
 & $py -I -B -X utf8 .\tests\browser\run.py device --live
+& $py -I -B -X utf8 .\tests\browser\run.py freeform --live
 ```
+
+The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+
+## Freeform preview evidence
+
+Use the same isolated environment and commands below. The current branch additionally runs `node tests/freeform.mjs` and includes `freeform` in the browser suite.
+
+- The standalone suite exercised 150 cases with 149 passes and one expected optional Workshop skip. Six setup tests and the image reference tests passed. A deliberately interrupted response exercises recovery with a shorter second drawing. A reordered or recolored copy of the same outlines fails the fresh-design check.
+- Seven browser cases passed individually or in groups with synthetic model replies. The device case counted 59 simulated requests and zero external requests. The import case retained ordinary Chat after graphics loss. Evolution recorded 330 generated and 330 disposed geometries across 36 refits. The DOM test at 390 pixels checked horizontal overflow.
+- The new browser case drew an extra panel by hand, rejected a crossed pattern and protected a fixed drawing. It exported a pattern from Mira, transferred it to an imported skinned rig, used an independent fabric, calibrated the face, saved, reloaded and exercised a Chat invitation, previous save and undo. On the third eligible ordinary reply a scripted model replaced the design and reshaped the waist and nose together while preserving the pinned eye color. The next interval and new look survived reload.
+- `tests/rig.mjs` generates a modern humanoid, a wider variant and a legacy version in memory. Each has a blink binding and no authored body or face controls. `tests/freeform.mjs` measured vertex or color changes for each of 34 channels per rig. It checked original file bytes, exact neutral restoration, expression binding, optional shared texture approximations, concave panels, sleeve motion, seat restoration, geometry replacement and failed fitting. These three fixtures share a generator. They cannot establish compatibility with three independent exporters.
+- These checks used a simulated Windows account, CPU embeddings and Chromium software rendering. The new live Freeform test, personal or independently authored VRoid exports, target GPU, native Windows install, DPAPI, physical device and real Studio inference remain unverified. Fit quality and the model's ability to draw valid designs need separate evaluation. Test a close-fitting export before trying an already layered outfit.
 
 ## Atelier preview evidence
 
@@ -69,6 +83,7 @@ Use the branch source for development tests. From the repository root, run the s
 ```powershell
 & $py -I -B -X utf8 .\tests\test_install.py
 node tests/reference.mjs
+node tests/freeform.mjs
 ```
 
 The six setup tests cover a blank profile, configuration and header checks, mocked shared Studio and direct CPU modes, a failed launcher rename and portable recovery with two disposable account keys. The mock process test skips on Windows. The synthetic v4 profile generator preserves project and callback fixtures. Confirm the second account cannot read the first account's protected state. A bad passphrase must leave the destination unchanged. Check that restoring the previous file reverses a successful recovery.
@@ -82,6 +97,7 @@ export GLIMMER_TEST_CHROMIUM=/path/to/chromium
 export COMPANION_BGE=/path/to/bge-small-en-v1.5/snapshot
 python3 -I -B -X utf8 tests/test_install.py
 node tests/reference.mjs
+node tests/freeform.mjs
 for test in test_release test_life test_roadmap check test_handy test_avatar test_style; do
   python3 -I -B -X utf8 tests/isolated.py "Companion-2.5/$test.py" || exit 1
 done
@@ -92,6 +108,8 @@ python3 -I -B -X utf8 tools/release.py --check --simulate-account
 ```
 
 The rendering scale is for software graphics. The evolution test uses its own 0.75 scale. Test the normal scale on the target GPU. Run timing checks separately from browser work.
+
+### Earlier Atelier results at d383e9e
 
 - All six browser cases passed individually or in sequence with synthetic model responses. The evolving case used a real browser file input, a synthetic two-color stripe sample, a corrected flat lay, a learned preference, a fixed iris, changes to face and legs, a custom repeat, automatic intervals, a keep decision, reload and undo. The source file name and bytes stayed outside the saved closet. Across 36 refits 330 generated geometries were disposed and the mesh count returned to 122. This counts disposal events and does not measure VRAM.
 - The initial software-rendered device run failed the delayed-reply assertion and another attempt timed out taking a screenshot. For non-Windows simulation the animation is paused with the avatar enabled. The fake model now waits for cancellation and the test requires all three delayed replies to see it. The repeat passed with 57 simulated requests, zero external requests and no styling event. No physical device was used.

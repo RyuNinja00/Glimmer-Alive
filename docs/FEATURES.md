@@ -4,7 +4,10 @@
 
 This inventory describes implemented paths. Optional integrations still need their own prerequisites. [Testing](TESTING.md) distinguishes observed results from capabilities awaiting evaluation.
 
-## Atelier preview on this branch
+## Freeform preview on this branch
+
+- **Pattern studio** supports new layered pieces on Mira and imported rigs, direct drawing, Chat initiative, validation, reversible fitting and JSON exchange. Panels fit over the existing import. Check high lifts, deep bends and dense layers for clipping.
+- **Imported geometry** uses the rest mesh, weighted joints and calibrated landmarks for body proportions, facial sculpting, hair dimensions and coloring alongside authored shape keys. Available fields depend on the bones, surfaces and mapping. A generated full rig exercised all 34 tested measurements and color channels.
 
 - **Mira** gains six fitted cuts, fabric finishes, sleeves, hems, straps, trim, model-designed contour and stitch data, adjustable body and face proportions and new coloring controls. Imports use explicit fabric, hair and eye mapping, a local compatibility report and the shapes or supported bone chains present in the export.
 - **Style sources** include an optional local fabric or flat-lay sample, eligible Chat preference terms, explicit ratings and separate recurring choices. The model can keep or revise a look and choose its next Chat interval. Previous saved appearances can be previewed after a restart. See [controls and boundaries](../Companion-2.5/AVATAR.md).

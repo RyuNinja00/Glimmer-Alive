@@ -28,7 +28,11 @@ Paths below are relative to the chosen installation parent. A named profile uses
 - **Pause learning** changes later learning and reflection. Explicit settings and manual edits still work. Check-ins and appearance initiative have separate switches.
 - **Profile reset** does not delete earlier backups, separate avatar or device data, other profiles, user exports or Workshop files.
 
-## Atelier data
+## Avatar and pattern data
+
+The protected closet keeps fitted drawings with saved looks, history, favorites and previous saves. It also keeps the automatic drawing permission, material selections and facial alignment per avatar. The application works on a local copy of the import. It leaves the source file untouched.
+
+**Export JSON** writes an ordinary unencrypted file containing panel surfaces, color choices, pleats and drawing coordinates. Keep that download private if the design is personal. It contains no model, image, preferences or conversation. Clear avatar preferences does not remove downloads. A local style request can include existing panel geometry for revision. A fresh request omits the previous drawing. Chat receives a short appearance description without the corner arrays.
 
 A chosen reference is decoded in the browser. Only the dominant colors, pattern estimate and optional confirmed outline are saved with that model. Remove inspiration clears this source. A chosen color, saved rationale, rating or history entry can persist after the reference or memory that inspired it is removed. Remove the corresponding look, reset the ratings or clear avatar preferences separately. The original file remains wherever you stored it.
 

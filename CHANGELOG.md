@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## Freeform preview · dev/evolving-atelier
+
+- Added blank polygon drafting for Glimmer and a manual editor with panel layering, per-corner lift, mirrored limbs, independent fabric and colors, transferable JSON and pose checks. A fresh request requires new outlines and retries a truncated drawing once.
+- Added rest-mesh body and face edits to VRM 0.x and 1.0 imports, facial alignment, optional regional coloring and bone-axis-aware posing. The protected source model remains unchanged.
+- Retained the earlier installer, source model, catalog, privacy controls and standalone launcher. Use a separate destination for the new preview.
+
 ## Atelier preview · dev/evolving-atelier
 
 - Added fitted dresses, separates, lounge clothing, underwear and lingerie on Mira. The planner can draft custom contours and repeat patterns, choose detailed proportions and reference a locally analyzed fabric or approved outline.

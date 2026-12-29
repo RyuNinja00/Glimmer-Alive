@@ -11,9 +11,9 @@ This branch starts with installation and recovery checks, then implements the pa
 | Area | Implemented here | Still to verify |
 | --- | --- | --- |
 | 2.5.1 | Preflight for both owned backends, disposable shared Studio and bad path cases, rollback on launcher failure, simulated redirected Unicode destinations and a generated v4 fixture with simulated account recovery | Clean Windows PC, actual second Windows account, real DPAPI and Studio startup, genuine RC2 reader |
-| 2.6 | Compatibility report, channel mapping, conservative atlas handling, skinned rig checks, parametric Mira garments and anatomy, repeated fit and resource disposal exercises | Three licensed independent adult exports in the full pose matrix, alternate renderer comparison, long-run VRAM with inference |
+| 2.6 | Compatibility report, channel mapping, conservative atlas handling, skinned rig checks, original polygon panels on both avatar types, calibrated face and body deformation without custom morphs, repeated fit and disposal checks | Three licensed independent adult exports in the full pose matrix, alternate renderer comparison, long-run VRAM with inference |
 | 2.7 | Existing memory eligibility reused for style preferences, explicit corrections and suppression covered, optional encoder compatibility and bounded in-memory lookup reuse | Larger held-out accuracy study and comparative indexing benchmarks |
-| 2.8 | Opt-in styling decisions, keep decisions, persistence, explicit reference and rating sources, more conservative invitations | Owner pilot, voice study and portable avatar export |
+| 2.8 | Opt-in drawing, complete redrafts, keep decisions, per-model fitting, portable pattern JSON, explicit reference and rating sources, more conservative invitations | Owner pilot, voice study and portable avatar export |
 
 ## 2.5.1 Installation and recovery
 
@@ -30,9 +30,9 @@ This branch starts with installation and recovery checks, then implements the pa
 
 **Problem.** The original starter and textured test fixtures cover the basic pipeline. Real exporters can combine fabric and skin, use different rig axes or expose no compatible body morphs.
 
-- Build an opt-in import report listing format, bones, missing expressions, shape labels, material names, estimated texture cost and active mappings. Avoid including path or creator data in shareable reports.
+- Verify the import report against each exporter. Check format, bones, missing expressions, shape labels, material names, estimated texture cost and active mappings. Avoid including path or creator data in shareable reports.
 - Exercise at least three independently authored adult avatars, including VRM 1.0 and a legacy export. Record standing, seated, leaning, walking and raised-arm fit at both shape extremes. Only distribute assets with permission.
-- Add explicit mapping for fabric, hair and eyes. Detect shared atlases and leave uncertain materials unchanged. Design detachable wardrobe components only for compatible rigs with tested skin masks and corrective garment shapes.
+- Test explicit mappings and the positional fallback with combined hair, skin and iris textures. Check asymmetric sleeves, trouser legs, a pleated skirt and overlapping panels on a narrow and wide body. Measure clipping before considering removal of original clothing on exports that may omit underlying body geometry.
 - Measure repeated swaps, failed imports, hidden tabs, WebGL loss, VRAM under simultaneous generation and 30-minute idle use. Compare the reference 24,576 context with lower-memory shared configurations before expanding context.
 - Compare the existing adapter with a locally bundled standards-oriented VRM renderer for MToon materials, springs, gaze and expression conflicts. Record bundle size, license, memory and fallback consequences before selecting a dependency.
 
@@ -50,7 +50,7 @@ This branch starts with installation and recovery checks, then implements the pa
 ## 2.8 Initiative, voice and creative identity
 
 - Review the opt-in pilot. Count unwanted callbacks, repetition, missed follow-ups, inappropriate advice and successful project resumptions. Summarize aggregate results without publishing journal content.
-- Improve invitation handling for negation, indirect instructions and quotations. Keep a visible explanation of why an outfit or callback was proposed. Compare self-selected style, partner feedback and novelty across multiple sessions.
+- Measure valid drawings, new outlines, user corrections and time to a visible change with a live local model. Improve invitation handling for negation, indirect instructions and quotations. Keep a visible explanation of why an outfit or callback was proposed. Compare self-selected style, partner feedback and novelty across multiple sessions.
 - Evaluate more accurate speech timing using existing local audio before considering another synthesis service. Keep dictation editable and preserve immediate audio interruption.
 - Evaluate a portable avatar export that includes owner-selected preferences and mapping data. Keep proprietary source assets and sensitive preferences out by default. Add preview, cancel, verification and non-destructive restore.
 
