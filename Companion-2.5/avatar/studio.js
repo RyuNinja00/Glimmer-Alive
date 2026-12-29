@@ -1,6 +1,6 @@
 'use strict';
 window.atelier=(()=>{
- const $v=id=>document.getElementById('v'+id),blank=()=>({id:'mira',list:{},active:false,looks:{},history:[],rules:{},fabrics:{},aliases:{},reasons:{},favorites:[],taste:{},style:'',initiative:'manual'});
+ const $v=id=>document.getElementById('v'+id),blank=()=>({id:'mira',list:{},active:false,looks:{},previous:{},history:[],rules:{},fabrics:{},mappings:{},samples:{},creative:{},aliases:{},reasons:{},favorites:[],taste:{},style:'',initiative:'manual'});
  let store=blank(),revision=0,initialized=false,mod,design,viewer,model,info={},request=null,loaded='',opening=false,dead=false;
  let current={},prior=[],serial=Promise.resolve();
  const tell=(s,bad=false)=>{$v('Info').textContent=s;$v('Info').className=bad?'error':''};
@@ -25,10 +25,10 @@ window.atelier=(()=>{
   $v('Enable').checked=store.active
  }
  function normalize(x){return normalizeFor(info,x)}
- function normalizeFor(fields,x){return Object.fromEntries(Object.entries(fields).map(([k,values])=>[k,values.includes(x?.[k])?x[k]:values[0]]))}
+ function normalizeFor(fields,x){return Object.fromEntries(Object.entries(fields).map(([k,values])=>[k,design.accepts(k,values,x?.[k])?x[k]:values[0]]))}
  const nice=k=>k.replace(/([A-Z])/g,' $1').replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
  const rules=()=>store.rules[loaded]??={};
- const permission=k=>rules()[k]||(/^(jaw|eyes|headShape|shoulders|hips|waist|shape\d+)$/.test(k)?'preview':'free');
+ const permission=k=>rules()[k]||(anatomyKey(k)?'preview':'free');
  function policy(row,k){
   const select=add(row,'select','','vRule');select.id='rule-'+k;
   select.setAttribute('aria-label',nice(k)+' change permission');
@@ -36,43 +36,185 @@ window.atelier=(()=>{
   select.value=permission(k);
   select.onchange=()=>{rules()[k]=select.value;write();tell(nice(k)+' · '+select.selectedOptions[0].textContent)}
  }
- function controls(){
-  const box=$v('Fields');box.replaceChildren();
-  if(!model.starter){
-   const card=add(box,'div','','vCard');add(card,'h3','Fabric material');
-   add(card,'small','Select a clothing material if detection misses it. Switching the material reloads the saved look.');
-   const menu=add(card,'select');menu.id='vMaterial';menu.setAttribute('aria-label','Fabric material');
+ for(const btn of document.querySelectorAll('[data-avatar-jump]'))btn.onclick=()=>{
+  const target=document.getElementById(btn.dataset.avatarJump);
+  if(!target)return;
+  const section=target.closest('details');
+  if(section)section.open=true;
+  (section||target).scrollIntoView({block:'start'});
+  (section?.querySelector('summary')||target.querySelector('summary')||target).focus({preventScroll:true})
+ };
+ const anatomyKey=k=>/^(jaw|eyes|headShape|shoulders|hips|waist|bust|stature|headSize|torso|arms|armBuild|hands|legs|thighs|calves|feet|neck|skin|faceLength|eyeSize|eyeSpacing|brows|nose|cheeks|chin|lips|lipTint|ears|freckles|hairLength|hairVolume|shape\d+)$/.test(k);
+ const pref=()=>store.creative[loaded]??={};
+ const allowedSwatches=id=>[...new Set([...(store.samples[id]?.palette||[]),store.looks[id]?.fabric,
+  ...[...store.history,...store.favorites].filter(x=>x.id===id).map(x=>x.look.fabric)].filter(v=>design.isSwatch(v)))].slice(0,14);
+ function mappingControls(box){
+  const card=add(box,'details','','vCard');card.open=true;
+  add(card,'summary','Imported materials');
+  add(card,'small','Automatic mapping skips shared or ambiguous surfaces. Manual selections tint the entire material and reload the saved look.');
+  for(const [key,label,id] of [['fabric','Fabric','vMaterial'],['hair','Hair','vHairMaterial'],['eyes','Eyes','vEyeMaterial']]){
+   const row=add(card,'label',label,'vRow'),menu=add(row,'select');menu.id=id;
+   const record=key==='fabric'?store.fabrics:(store.mappings[loaded]??={}),slot=key==='fabric'?loaded:key;
    add(menu,'option','Detect automatically').value='';
-   add(menu,'option','Leave fabric alone').value='off';
-   model.materials.forEach((mat,i)=>add(menu,'option',(i+1)+' · '+(mat.name||'Unnamed')).value=String(i));
-   menu.value=store.fabrics[loaded]||'';
+   add(menu,'option','Leave alone').value='off';
+   model.materials.forEach((mat,i)=>add(menu,'option',(i+1)+' · '+(mat.name||'Unnamed')+(model.uncertain.has(mat)?' · check atlas':'')).value=String(i));
+   menu.value=record[slot]||'';
    menu.onchange=async()=>{
     if(opening)return;
-    const prev=store.fabrics[loaded];store.fabrics[loaded]=menu.value;
-    if(await open(loaded))write();else{menu.value=prev||'';store.fabrics[loaded]=prev}
+    const prev=record[slot];record[slot]=menu.value;
+    if(await open(loaded))write();else{menu.value=prev||'';record[slot]=prev}
    }
   }
-  let card=add(box,'div','','vCard');add(card,'h3','Expression & pose');
+ }
+ function compatibility(){
+  const showName=name=>String(name).replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,58)||'Unnamed';
+  const missing=['blink','aa','happy','sad','surprised','angry','relaxed'].filter(k=>!model.exp[k]);
+  const mapped=set=>[...set].map(mat=>1+model.materials.indexOf(mat)).join(', ')||'none';
+  const names=model.materials.map((m,i)=>(i+1)+' · '+showName(m.name)+(model.uncertain.has(m)?' (check atlas)':''));
+  const expressions=Object.keys(model.exp).slice(0,64).map(showName);
+  $v('ReportText').textContent=[
+   'VRM '+model.version+' · '+model.textures.mib+' MiB estimated textures after sizing',
+   'Bones · '+Object.keys(model.bones).map(showName).join(', '),
+   'Missing expressions · '+(missing.join(', ')||'none'),
+   'Expressions and shapes · '+(expressions.join(', ')||'none'),
+   'Fabric · '+mapped(model.fabrics)+'   Hair · '+mapped(model.strands)+'   Eyes · '+mapped(model.eyeMats),
+   model.starter?'Mira supports procedural cuts and body fitting.':'Imported cuts come from the export. Check shapes and material assignments in each pose.',
+   ...names].join('\n')
+ }
+ function paletteUI(){
+  const s=store.samples[loaded],box=$v('Palette');box.replaceChildren();
+  $v('ClearSample').hidden=!s;
+  if(!s)return;
+  add(box,'small',(s.outline?nice(s.outline.garment)+' · ':'')+nice(s.pattern)+' · '+(info.fabric?'Choose a colour to try it.':'Map a fabric to use these colours.'));
+  for(const v of s.palette.filter(design.isSwatch)){
+   const btn=button(box,'#'+v.slice(7),()=>{if(info.fabric)apply({...current,fabric:v})});
+   const c=add(btn,'canvas');c.width=c.height=18;const ctx=c.getContext('2d');ctx.fillStyle='#'+v.slice(7);ctx.fillRect(0,0,18,18)
+  }
+ }
+ function creativeUI(){
+  $v('Intimates').checked=!!pref().intimates;$v('IntimateRow').hidden=!model.starter;
+  $v('UseNotes').checked=!!pref().useNotes;
+  $v('Learned').textContent='';
+  $v('Outline').hidden=true;$v('Report').open=false;$v('ReportText').textContent='';
+  $v('Report').ontoggle=()=>{if($v('Report').open)compatibility()};
+  paletteUI()
+ }
+ function controls(){
+  const box=$v('Fields');box.replaceChildren();
+  if(!model.starter)mappingControls(box);
+  let card;
+  function group(title,open=true){
+   card=add(box,'details','','vCard');card.open=open;add(card,'summary',title)
+  }
+  group('Expression & pose');
   for(const [k,values] of Object.entries(info)){
-   if(k==='garment'||k==='fabric'&&!info.garment||k==='hairTint'&&!info.fabric&&!info.garment){card=add(box,'div','','vCard');add(card,'h3','Wardrobe')}
+   if(k==='garment'||k==='fabric'&&!info.garment||k==='hairTint'&&!info.fabric&&!info.garment)group('Wardrobe');
    if(k==='motif'){
-    card=add(box,'div','','vCard');add(card,'h3','Fabric designer');
+    group('Fabric designer');
     const canvas=add(card,'canvas');canvas.id='vSwatch';canvas.width=canvas.height=240;
     const btn=button(card,'Export fabric PNG',()=>{});btn.id='vExportTile';
-    add(card,'small','A new 1024 × 1024 tile made locally. Imported outfits use the detected fabric material and its own UV layout.')
+    add(card,'small','A 1024 × 1024 tile made locally. Imported outfits use the mapped material and its own UV layout.')
+   }
+   if(k==='contour'){
+    group('Pattern cutting');
+    add(card,'small','Choose a new garment in Wardrobe to adjust its cut. Dimmed settings apply to other designs.')
    }
    if(k==='eyes'||k==='headShape'&&!info.eyes){
-    card=add(box,'div','','vCard');add(card,'h3','Face & fit');
-    add(card,'small',model.starter?'Proportions adjust the clothing at the same time.':'Imported models offer head width and any compatible eye materials or named shape expressions. Check the fit in full length.')
+    group('Face & fit');
+    add(card,'small',model.starter?'Clothes follow the body in each pose.':'Check mapped shapes on your export before enabling automatic changes.')
    }
+   if(k==='headSize')group('Body proportions',false);
+   if(k==='skin')group('Facial features & coloring',false);
    const row=add(card,'div','','vRow');add(row,'span',model.labels?.[k]||nice(k));
+   if(k==='stitches'||k==='contour'){
+    const widget=add(row,'input');widget.id='field-'+k;widget.setAttribute('aria-label',nice(k));
+    widget.readOnly=true;widget.title=k==='contour'?'Chest, waist, hip and hem fullness':'Eight rows of stitches';
+    policy(row,k);drawingControls(card,k);continue
+   }
    const widget=add(row,'select');widget.id='field-'+k;widget.setAttribute('aria-label',nice(k));policy(row,k);
-   for(const x of values)add(widget,'option',nice(x)).value=x;
+   for(const x of values)add(widget,'option',design.isSwatch(x)?'#'+x.slice(7):nice(x)).value=x;
    widget.value=current[k];widget.onchange=()=>apply({...current,[k]:widget.value},'')
   }
  }
+ function drawingControls(card,k){
+  const editor=add(card,'details','','vDrawing');editor.id='vDraw-'+k;
+  add(editor,'summary',k==='contour'?'Adjust the silhouette':'Draw an original repeat');
+  if(k==='contour'){
+   for(const [i,label] of ['Chest','Waist','Hip','Hem'].entries()){
+    const line=add(editor,'label',label,'vRow'),slider=add(line,'input');
+    slider.type='range';slider.min=0;slider.max=9;slider.id='vEase'+i;
+    slider.onchange=()=>apply({...current,contour:current.contour.slice(0,i)+slider.value+current.contour.slice(i+1)})
+   }
+  }else{
+   const grid=add(editor,'div','','vStitches');
+   for(let i=0;i<64;i++){
+    const btn=button(grid,'',()=>{
+     const digits=current.stitches.split(''),index=Math.floor(i/4);
+     digits[index]=(parseInt(digits[index],16)^(8>>(i%4))).toString(16);
+     apply({...current,motif:'custom',stitches:digits.join('')})
+    });
+    btn.setAttribute('aria-label','Stitch '+(1+Math.floor(i/8))+', '+(1+i%8))
+   }
+  }
+ }
+ function refreshCut(){
+  if(current.stitches)document.querySelectorAll('.vStitches button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',!!(parseInt(current.stitches[Math.floor(i/4)],16)&(8>>(i%4))))
+  });
+  if(!model.starter)return;
+  for(let i=0;i<4;i++)document.getElementById('vEase'+i).value=current.contour[i];
+  const visible=design.activeKeys(current);
+  for(const key of Object.keys(design.patternFields)){
+   document.getElementById('field-'+key)?.parentElement.classList.toggle('vDormant',!visible.has(key))
+  }
+ }
+ function refreshPalette(){
+  if(info.fabric){
+   info.fabric=[...new Set([...info.fabric.filter(v=>!design.isSwatch(v)),...allowedSwatches(loaded),current.fabric])];
+   controls();design.fabricUI(model);refreshCut()
+  }
+  paletteUI()
+ }
+ $v('Sample').onchange=async e=>{
+  const f=e.target.files[0],origin=model;e.target.value='';
+  if(!f||!origin||opening||locked()||dead)return;
+  try{
+   const {sample,guess,outline}=await design.sample(f,$v('SampleType').value==='flat');
+   if(origin!==model||locked()||opening||dead)return;
+   store.samples[loaded]=sample;refreshPalette();write();
+   $v('Outline').hidden=!guess;
+   if(guess){
+    const menu=$v('Guess');menu.replaceChildren();
+    for(const cut of ['sweater','wrap_dress','jacket',...design.cuts])add(menu,'option',nice(cut)).value=cut;
+    menu.value=guess;
+    $v('OutlineInfo').textContent='Estimated outline · '+[outline.pieces+' piece',outline.hem,outline.top].join(' · ')+'. Check or change the cut.';
+    $v('AcceptCut').onclick=()=>{
+     if(origin!==model||store.samples[loaded]!==sample)return;
+     sample.outline=menu.value===guess?{...outline,garment:guess}:{garment:menu.value};
+     $v('Outline').hidden=true;paletteUI();write();tell('Added this cut as inspiration.')
+    };
+    $v('IgnoreCut').onclick=()=>{$v('Outline').hidden=true}
+   }
+   tell('Saved colours and a pattern estimate. Glimmer can use them on the next design.')
+  }catch(err){tell('Sample unavailable. '+err.message,true)}
+ };
+ $v('ClearSample').onclick=()=>{$v('Outline').hidden=true;delete store.samples[loaded];refreshPalette();write();tell('Reference removed. Existing looks keep their colours.')};
+ $v('UseNotes').onchange=e=>{pref().useNotes=e.target.checked;$v('Learned').textContent='';write()};
+ $v('Intimates').onchange=e=>{pref().intimates=e.target.checked;write()};
+ function setAnatomy(value){
+  if(!model)return;
+  for(const k of Object.keys(info))if(anatomyKey(k)&&permission(k)!=='pin'){
+   rules()[k]=value;document.getElementById('rule-'+k).value=value
+  }
+  write();tell(value==='free'?'Unpinned proportions and features are Free. Choose an initiative for automatic changes.':'Unpinned proportions and features are now Preview only.')
+ }
+ $v('Evolve').onclick=()=>setAnatomy('free');
+ $v('PreviewOnly').onclick=()=>setAnatomy('preview');
  function apply(x,why='',remember=true){
   if(!model)return;
+  if(info.fabric&&design.isSwatch(x.fabric)&&!info.fabric.includes(x.fabric)){
+   info.fabric.push(x.fabric);controls()
+  }
   const next=normalize(x);
   try{design.dress(model,next)}catch(err){
    model.lastKey=null;design.dress(model,current);tell('Unable to fit that design. Previous look retained.',true);
@@ -80,7 +222,7 @@ window.atelier=(()=>{
    return false
   }
   if(remember){prior.unshift({look:current,why:$v('Why').textContent});prior=prior.slice(0,20)}
-  current=next;viewer.look(current,meta?.tone);
+  current=next;refreshCut();viewer.look(current,meta?.tone);
   for(const [k,v] of Object.entries(current)){const e=document.getElementById('field-'+k);if(e)e.value=v}
   $v('Why').textContent=why;return true
  }
@@ -96,7 +238,7 @@ window.atelier=(()=>{
     const hash=await crypto.subtle.digest('SHA-256',buf);
     id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
    }
-   const choices=design.fields(candidate,store.fabrics[id]);
+   const choices=design.fields(candidate,store.fabrics[id],store.mappings[id],allowedSwatches(id));
    const first=!loaded;
    const previous=store.looks[id]||{};
    const outfit=normalizeFor(choices,{...previous,...(!first&&id!==loaded?{expression:current.expression,pose:current.pose}:{})});
@@ -109,7 +251,7 @@ window.atelier=(()=>{
    viewer.put(candidate);model=candidate;candidate=null;
    store.id=loaded=id;info=choices;prior=[];current=outfit;
    if(!first&&matchMedia('(prefers-reduced-motion: no-preference)').matches)$v('Display').animate([{opacity:.25},{opacity:1}],{duration:240});
-   controls();apply(current,store.reasons[id]||'',false);updateList();memoryUI();sync();
+   controls();creativeUI();apply(current,store.reasons[id]||'',false);updateList();memoryUI();sync();
    tell('VRM '+model.version+' · '+model.parts.length+' meshes · '+Object.keys(model.exp).length+' expression controls'+(model.textures.mib?' · approx. '+model.textures.mib+' MiB textures'+(model.textures.resized?' (preview reduced)':''):''));
    return true
   }catch(e){
@@ -120,6 +262,7 @@ window.atelier=(()=>{
  }
  function sync(){
   if(!initialized||!state||!$v('Stage'))return;
+  if($v('Learned').dataset.rev!==String(state.rev))$v('Learned').textContent='';
   const studio=tab==='atelier',dock=store.active&&['chat','scene','close'].includes(tab);
   if((studio||dock)&&!model&&!opening&&!dead){open(store.id);return}
   $v('Name').textContent=state.profile.name;
@@ -131,7 +274,7 @@ window.atelier=(()=>{
   viewer?.look(current,meta.tone);viewer?.show(studio||dock);visit()
  }
  let turns=0,welcomed=false,lastModel='',pendingSwap=null;
- const desc=x=>[x.fabric,x.motif,x.garment,x.hairstyle,x.jewelry].filter(Boolean).join(' · ').replaceAll('_',' ')||'Custom look';
+ const desc=x=>[x.fabric,x.motif,x.garment,design?.cuts.includes(x.garment)?x.neckline:'',x.hairstyle,x.jewelry].filter(Boolean).join(' · ').replaceAll('_',' ')||'Custom look';
  const entry=()=>({id:loaded,look:{...current},why:$v('Why').textContent,at:Date.now()});
  const ours=list=>list.filter(x=>x.id===loaded);
  const localVotes=()=>store.taste[loaded]||{};
@@ -140,13 +283,13 @@ window.atelier=(()=>{
   const likes=[],less=[],repeated={},counts={};
   for(const [k,n] of Object.entries(localVotes()))if(n)(n>0?likes:less).push(k);
   for(const x of ours(store.history).slice(0,12))for(const [k,v] of Object.entries(x.look)){
-   if(!x.keys.includes(k)||['auto','original','plain','none','natural'].includes(v)||/^shape\d+$|^variant$/.test(k))continue;
+   if(!x.keys.includes(k)||['auto','original','plain','none','natural'].includes(v)||/^shape\d+$|^(variant|stitches|contour)$/.test(k))continue;
    const key=k+'='+v;
    counts[key]=(counts[key]||0)+1;
    if(counts[key]>=2)repeated[key]=counts[key]
   }
   const signatures=Object.keys(repeated).sort((a,b)=>repeated[b]-repeated[a]).slice(0,6);
-  return {yourOwnRecurringChoices:signatures,partnerLikes:likes.slice(-10),partnerDislikes:less.slice(-10),direction:store.style||'balanced',lastThree:ours(store.history).slice(0,3).map(x=>desc(x.look)),controls:model?.labels}
+  return {yourOwnRecurringChoices:signatures,partnerLikes:likes.slice(-10),partnerDislikes:less.slice(-10),direction:store.style||'balanced',sample:store.samples[loaded],lastThree:ours(store.history).slice(0,3).map(x=>desc(x.look)),controls:model?.labels}
  }
  function shelf(){
   const t=summary(),fmt=l=>l.map(v=>v.replace('=',' ').replaceAll('_',' ')).join(', ');
@@ -169,7 +312,12 @@ window.atelier=(()=>{
   $v('Catalog').textContent=Object.values(store.aliases).join(' · ')||'No named models yet.';
   $v('Back').hidden=!lastModel||!defaultModels()[lastModel]||loaded===lastModel
  }
+ function cadence(){
+  $v('Cadence').textContent=store.initiative==='evolve'?'Starts after 3 eligible Chat replies. Glimmer can keep this look or redesign it, then wait 3–12 replies. Next check in '+Math.max(1,(pref().next||3)-turns)+'.':''
+ }
  function memoryUI(){
+  $v('Previous').hidden=!store.previous[loaded];
+  turns=0;cadence();
   const sel=$v('Target');sel.replaceChildren();add(sel,'option','Whole look').value='*';
   for(const k of Object.keys(info))add(sel,'option',model.labels[k]||nice(k)).value=k;
   $v('Initiative').value=store.initiative;$v('Style').value=store.style||'balanced';shelf()
@@ -177,7 +325,7 @@ window.atelier=(()=>{
  function vote(n){
   if(!loaded)return;
   const key=$v('Target').value,ratings=store.taste[loaded]??={};
-  const fields=key==='*'?['garment','fabric','hairstyle','hairTint','jewelry','motif','thread','eyes'].filter(k=>current[k]):[key];
+  const fields=key==='*'?['garment','fabric','hairstyle','hairTint','jewelry','motif','thread','eyes',...design.activeKeys(current)].filter(k=>current[k]):[key];
   for(const k of fields){
    const tag=k+'='+current[k],v=Math.max(-4,Math.min(4,(ratings[tag]||0)+n));delete ratings[tag];if(v)ratings[tag]=v
   }
@@ -189,7 +337,7 @@ window.atelier=(()=>{
  $v('ClearPicks').onclick=()=>{store.history=store.history.filter(x=>x.id!==loaded);delete store.reasons[loaded];$v('Why').textContent='';prior=[];shelf();write()};
  $v('Star').onclick=()=>{if(!loaded)return;store.favorites.unshift({...entry(),title:$v('Title').value.trim()||desc(current)});store.favorites.length=Math.min(store.favorites.length,36);$v('Title').value='';shelf();write()};
  $v('Style').onchange=e=>{store.style=e.target.value;write()};
- $v('Initiative').onchange=e=>{store.initiative=e.target.value;turns=0;welcomed=true;write()};
+ $v('Initiative').onchange=e=>{store.initiative=e.target.value;turns=0;welcomed=true;cadence();write()};
  $v('Register').onclick=()=>{
   if(!loaded)return;
   const name=$v('Alias').value.trim();
@@ -207,22 +355,41 @@ window.atelier=(()=>{
  }
  $v('Back').onclick=()=>switchTo(lastModel);
  $v('Switch').onclick=()=>ask(false,'',true);
+ $v('Previous').onclick=()=>{
+  const previous=store.previous[loaded];
+  if(previous&&apply(previous.look,previous.why))tell('Previous save previewed. Save look to restore it.')
+ };
  function saveLook(){
+  const saved=normalize(store.looks[loaded]);
+  if(JSON.stringify(saved)!==JSON.stringify(current)){
+   store.previous[loaded]={look:saved,why:store.reasons[loaded]||''};$v('Previous').hidden=false
+  }
   store.looks[loaded]={...current};store.reasons[loaded]=$v('Why').textContent;write()
  }
  function canAuto(){
-  return model&&store.active&&!dead&&!busy&&!opening&&!request&&tab==='chat'&&mode==='chat'&&!document.hidden&&!locked()&&!$('#msg').value.trim()&&
+  return !state?.pauseAll&&model&&store.active&&!dead&&!busy&&!opening&&!request&&tab==='chat'&&mode==='chat'&&!document.hidden&&!locked()&&!$('#msg').value.trim()&&
    JSON.stringify(normalize(store.looks[loaded]))===JSON.stringify(current)
  }
  function visit(){
   if(welcomed||store.initiative!=='visit'||!store.active||tab!=='chat'||!model)return;
   welcomed=true;setTimeout(()=>{if(canAuto()&&store.initiative==='visit')ask(true,'Pick your own look for the start of this visit.')},1100)
  }
+ function shortBrief(text){
+  let out='',n=0;
+  const enc=new TextEncoder();
+  for(const character of text){n+=enc.encode(character).length;if(n>380)break;out+=character}
+  return out
+ }
  function after(d){
-  if(d.mode!=='chat'||!store.active||!model||locked())return;
+  if(d.mode!=='chat'||tab!=='chat'||!store.active||!model||locked()||state?.pauseAll)return;
+  if(/["“”<>`]|\b(?:don.t|do not|do n.t|not|no|stop|never|avoid|wouldn.t|can.t|won.t|said|quote|asked|pretend|imagine|hypothetically|if|unless|cancel|keep wearing|leave it)\b/i.test(d.text))return;
   let brief='';
+  if(store.initiative==='evolve'&&canAuto()){
+   turns++;cadence();
+   if(turns>=(pref().next||3))brief='Decide whether to keep this look or evolve it in your own direction.'
+  }
   if(store.initiative==='often'&&++turns>=3)brief='We have been chatting for a while. Pick a look that suits your current mood.';
-  if(store.initiative==='invite'&&!/\b(?:don.t|do not|no need|stop|never|avoid|please no)\b/i.test(d.text)&&/\b(?:change (?:your |the )?(?:look|clothes|outfit|hair|dress)|dress up|pick (?:an? |your )?(?:outfit|look)|try on|surprise me with (?:a |your )?(?:look|outfit))\b/i.test(d.text))brief=d.text.slice(0,370);
+  if(store.initiative==='invite'&&/\b(?:change (?:your |the )?(?:look|clothes|outfit|hair|dress|appearance|face|body|proportions)|dress up|(?:pick|choose|design|make|create) (?:an? |your |your own |some )?(?:outfit|look|clothes|dress|underwear|lingerie)|try on|surprise me with (?:a |your )?(?:look|outfit))\b/i.test(d.text))brief=shortBrief(d.text);
   if(brief&&canAuto()){turns=0;ask(true,brief)}
  }
  async function ask(auto=false,occasion='',swap=false){
@@ -231,15 +398,19 @@ window.atelier=(()=>{
   if(swap&&choices.outfit.length<2){tell('Name at least two models first.');return}
   if(!Object.keys(choices).length){tell('No features available to change.');return}
   const prompt=occasion||$v('Brief').value;
-  if(!swap&&(auto&&store.initiative==='invite'||!prompt.trim()||store.style==='explore')){
-   const keys=/\bhair\b/i.test(prompt)?['hairstyle','hairTint']:/\bcolou?r\b/i.test(prompt)?['fabric','hairTint']:['garment','fabric','motif','jewelry','hairstyle'];
+  if(!swap&&choices.garment&&!pref().intimates&&(auto||!/\b(?:underwear|lingerie|bra|bralette|briefs|bustier)\b/i.test(prompt))){
+   choices.garment=choices.garment.filter(k=>!design.intimate.includes(k))
+  }
+  const evolve=auto&&store.initiative==='evolve';
+  if(!swap&&!evolve&&(auto&&store.initiative==='invite'||!prompt.trim()||store.style==='explore')){
+   const keys=/\b(?:body|face|proportions)\b/i.test(prompt)?Object.keys(choices).filter(anatomyKey):/\bhair\b/i.test(prompt)?['hairstyle','hairTint']:/\bcolou?r\b/i.test(prompt)?['fabric','hairTint']:['garment','fabric','motif','jewelry','hairstyle'];
    const visible=keys.find(k=>choices[k]?.length>1&&!prompt.toLowerCase().includes(current[k].replaceAll('_',' ')));
    if(visible)choices[visible]=choices[visible].filter(x=>x!==current[visible]);
   }
-  const ticket=request={model,choices,auto,swap};
+  const ticket=request={model,choices,auto,swap,initiative:store.initiative,baseline:JSON.stringify(current)};
   tell('Glimmer is considering a look.');
   if(auto)$v('Hint').textContent='Choosing a look…';
-  const ok=await run({op:'style_plan',brief:occasion||$v('Brief').value,choices,prior:current,taste:summary()});
+  const ok=await run({op:'style_plan',brief:shortBrief(prompt),choices,prior:current,taste:summary(),partial:!swap,drawing:!swap,evolve,useNotes:!swap&&!!pref().useNotes});
   if(!ok&&request===ticket){tell('No change. See the message above.',true);$v('Hint').textContent='Previous look kept'}
   if(request===ticket)request=null;
   if(pendingSwap){const [id,why]=pendingSwap;pendingSwap=null;await switchTo(id,why)}
@@ -247,25 +418,50 @@ window.atelier=(()=>{
  function receive(result){
   if(request?.model!==model||!model||locked())return;
   const {auto,swap,choices}=request;
-  if(!Object.entries(choices).every(([k,v])=>v.includes(result.look?.[k])))return;
+  if(!result.look||request.baseline!==JSON.stringify(current)||dead||opening||
+   !Object.entries(result.look).every(([k,v])=>Object.hasOwn(choices,k)&&design.accepts(k,choices[k],v)&&
+   (swap||permission(k)==='free'||!auto&&permission(k)==='preview')))return;
+  if(!Object.entries(choices).every(([k,v])=>Object.hasOwn(result.look,k)||design.accepts(k,v,current[k])))return;
   if(swap){
    const id=Object.keys(store.aliases).find(k=>store.aliases[k]===result.look.outfit);
    if(id===loaded){tell('Glimmer picked the current model.');$v('Why').textContent=result.why}
    else if(id&&confirm('Switch the whole avatar to '+store.aliases[id]+'? '+result.why))pendingSwap=[id,result.why];
    return
   }
-  if(auto&&(tab!=='chat'||document.hidden||!store.active)){$v('Hint').textContent='Previous look kept';return}
-  const changes=Object.fromEntries(Object.keys(choices).map(k=>[k,result.look[k]]));
+  if(auto&&(tab!=='chat'||mode!=='chat'||document.hidden||!store.active||state.pauseAll||$('#msg').value.trim()||request.initiative!==store.initiative)){$v('Hint').textContent='Previous look kept';return}
+  if(auto&&store.initiative==='evolve'){
+   pref().next=Number.isInteger(result.revisit)&&result.revisit>=3&&result.revisit<=12?result.revisit:6;
+   cadence();
+   if(result.keep){
+    $v('Hint').textContent='Kept this look';$v('Why').textContent=result.why;
+    tell('Glimmer decided to keep this look.');write();return
+   }
+  }
+  const changes={...result.look};
+  if(model.starter){
+   const visible=design.activeKeys({...current,...changes});
+   for(const k of Object.keys(design.patternFields))if(!visible.has(k))delete changes[k]
+  }
+  $v('Learned').dataset.rev=String(state.rev);
+  $v('Learned').textContent=pref().useNotes?(result.preferences?.length?'From Chat memories · '+result.preferences.join(' · '):'No eligible style preferences for this choice.'):'';
+
+  if((changes.motif||current.motif)!=='custom')delete changes.stitches;
   const changed=Object.entries(changes).some(([k,v])=>v!==current[k]);
   if(!apply({...current,...changes},result.why,changed))return;
   if(state.profile.learn!==false){
    store.history.unshift({...entry(),keys:Object.keys(changes)});store.history=store.history.slice(0,24);shelf();if(!auto)write()
   }
-  if(auto&&!changed){$v('Hint').textContent='Kept this look';tell('Glimmer kept this look.');return}
+  if(auto&&!changed){write();$v('Hint').textContent='Kept this look';tell('Glimmer kept this look.');return}
   if(auto){saveLook();$v('Hint').textContent='New look · Avatar to undo';tell('Glimmer chose this look. Undo and save to restore the previous one.')}
   else tell('Preview · Save look to keep it.')
  }
- function appearance(){return store.active&&model?{...current,outfit:store.aliases[loaded]}:undefined}
+ function appearance(){
+  if(!store.active||!model)return;
+  const look={...current,outfit:store.aliases[loaded]},visible=design.activeKeys(look);
+  for(const k of Object.keys(design.patternFields))if(!visible.has(k))delete look[k];
+  delete look.stitches;delete look.contour;
+  return look
+ }
 
  $v('Ask').onclick=()=>ask();
  $v('Keep').onclick=()=>{if(!model||opening||dead)return;saveLook();tell('Saved for this model.')};
@@ -280,7 +476,7 @@ window.atelier=(()=>{
  $v('Remove').onclick=async()=>{
   const id=store.id;if(id==='mira'||!confirm('Remove this imported model and its saved look from this profile? The source file is untouched.'))return;
   if(!await open('mira'))return;
-  for(const k of ['looks','list','rules','taste','aliases','reasons','fabrics'])delete store[k][id];
+  for(const k of ['looks','previous','list','rules','taste','aliases','reasons','fabrics','creative','mappings','samples'])delete store[k][id];
   for(const k of ['history','favorites'])store[k]=store[k].filter(x=>x.id!==id);
   lastModel='';updateList();shelf();await write();await write('remove',id)
  };

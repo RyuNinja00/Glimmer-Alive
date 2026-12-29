@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
+const assert=require('assert'),fs=require('fs');
 const u=process.argv[2];let largeTexture,smallTexture;
 function fixture(legacy,untrusted){
  const buf=fs.readFileSync(process.env.APP_UNDER_TEST+'/avatar/mira.vrm'),n=buf.readUInt32LE(12),j=JSON.parse(buf.subarray(20,20+n)),bin=buf.subarray(n+28),v=j.extensions.VRMC_vrm;
@@ -6,6 +6,7 @@ function fixture(legacy,untrusted){
  j.images=[untrusted?{uri:'https://example.invalid/pic.png'}:{mimeType:'image/png',bufferView:j.bufferViews.length}];
  j.bufferViews.push({buffer:0,byteOffset:bin.length,byteLength:png.length});j.textures=[{source:0}];
  j.buffers[0].byteLength=bin.length+img.length;
+ if(legacy)j.materials.find(m=>m.name==='hair').name='Hair_Skin_Atlas';
  const mat=j.materials.find(m=>m.name==='fabric');mat.name='Tops_Shirt_01';mat.pbrMetallicRoughness.baseColorTexture={index:0};
  if(legacy){
   j.extensionsUsed=['VRM'];j.extensions={VRM:{meta:{title:'Retro test'},humanoid:{humanBones:Object.entries(v.humanoid.humanBones).map(([bone,x])=>({bone,node:x.node}))},blendShapeMaster:{blendShapeGroups:Object.entries(v.expressions.preset).map(([k,x])=>({presetName:k==='happy'?'joy':k,binds:x.morphTargetBinds.map(b=>({mesh:j.nodes[b.node].mesh,index:b.index,weight:100}))}))}}};j.nodes[0].rotation=[0,1,0,0]
@@ -16,7 +17,7 @@ function fixture(legacy,untrusted){
 }
 (async()=>{
  const b=await require('./launch.cjs')();try{
- const p=await b.newPage({viewport:{width:1380,height:960}}),issues=[];
+ const p=await b.newPage({deviceScaleFactor:process.env.GLIMMER_TEST_DPR?Number(process.env.GLIMMER_TEST_DPR):1,viewport:{width:1380,height:960}}),issues=[];
  p.on('dialog',d=>d.accept());p.on('pageerror',e=>issues.push(e.message));p.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))issues.push(r.url().split(':')[0])});
  p.setDefaultTimeout(10000);
  await p.goto(u);await p.waitForFunction(()=>!!state&&!busy);await p.click('[data-tab=atelier]');await p.waitForSelector('#field-headShape');
@@ -36,6 +37,18 @@ function fixture(legacy,untrusted){
   console.log('Textured',await p.textContent('#vInfo'));
   if(!old)assert((await p.textContent('#vInfo')).includes('preview reduced'));
   assert((await p.locator('#field-expression option').allTextContents()).includes('Happy'));
+  await p.click('#vReport summary');
+  await p.waitForFunction(()=>document.querySelector('#vReportText').textContent.includes('Tops_Shirt_01'));
+  assert(!(await p.textContent('#vReportText')).includes('Retro test'));
+  if(old){
+   assert.match(await p.textContent('#vReportText'),/Hair_Skin_Atlas \(check atlas\)/);
+   const hair=await p.locator('#vHairMaterial option').evaluateAll(opts=>opts.find(x=>x.textContent.includes('Hair_Skin_Atlas')).value);
+   await p.selectOption('#vHairMaterial',hair);await p.waitForSelector('#field-hairTint')
+  }else{
+   await p.selectOption('#vEyeMaterial','off');await p.waitForFunction(()=>!document.getElementById('field-eyes'));
+   const eyes=await p.locator('#vEyeMaterial option').evaluateAll(opts=>opts.find(x=>x.textContent.includes('iris')).value);
+   await p.selectOption('#vEyeMaterial',eyes);await p.waitForSelector('#field-eyes')
+  }
   await p.selectOption('#field-motif','stars');await p.waitForTimeout(120);
   await p.selectOption('#vMaterial','off');await p.waitForFunction(()=>!document.getElementById('field-fabric'));
   const id=await p.locator('#vMaterial option').evaluateAll(opts=>opts.find(x=>x.textContent.includes('Tops_Shirt_01')).value);
@@ -46,7 +59,7 @@ function fixture(legacy,untrusted){
   await p.click('#vKeep');await p.waitForTimeout(250)
  }
  await p.selectOption('#vModels','mira');await p.waitForSelector('#field-garment');await p.click('#vSwitch');await p.waitForFunction(()=>!busy&&document.getElementById('vAlias').value==='Raincoat');
- assert.equal(await p.inputValue('#field-shape1'),'0.75');await p.click('#vBack');await p.waitForSelector('#field-garment');console.log('model picker & reversal OK');
+ assert.equal(await p.inputValue('#field-shape1'),'0.75');assert.match(await p.inputValue('#vEyeMaterial'),/^\d+$/);await p.click('#vBack');await p.waitForSelector('#field-garment');console.log('model picker & reversal OK');
  await p.selectOption('#vInitiative','visit');await p.check('#vEnable');await p.waitForTimeout(300);
  await p.reload();await p.waitForFunction(()=>!!state&&!busy);await p.waitForFunction(()=>document.getElementById('vHint').textContent.includes('New look'));console.log('visit triggered');
  await p.click('[data-tab=atelier]');await p.selectOption('#vInitiative','often');await p.click('[data-tab=chat]');

@@ -3,7 +3,7 @@
 <title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
 <body>
 <aside>
-<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5</span></small></div></header>
+<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5 · Atelier</span></small></div></header>
 <nav>
 <button data-tab="chat" class="on">Chat</button><button data-tab="scene">Scene</button>
 <button data-tab="memory">Memories <span id="count"></span></button><button data-tab="profile">Character</button>
@@ -26,7 +26,11 @@
 <div id="studioLayout"><div id="stageHome"><div id="vStage">
  <div id="vSky"></div><div id="vDisplay"></div>
  <div id="vTools"><button id="vZoom">Full length</button><button id="vPose">Pause</button><button id="vReset">Center</button></div>
- <span id="vHint">Drag to turn</span></div></div>
+ <span id="vHint">Drag to turn</span></div>
+ <div class="vShortcuts" aria-label="Avatar sections">
+ <button data-avatar-jump="vBrief">Design</button><button data-avatar-jump="vMemory">Personal style</button>
+ <button data-avatar-jump="vFields">Wardrobe</button><button data-avatar-jump="field-headShape">Face &amp; body</button>
+ <button data-avatar-jump="vAlbum">Saved looks</button></div></div>
  <div id="vSettings">
  <small class="vKicker">APPEARANCE</small><h2 id="vName">My look</h2>
  <p id="vInfo" role="status">Opening the local studio…</p>
@@ -34,23 +38,38 @@
  <div class="vCard"><h3>Character</h3><div class="vRow"><select id="vModels" aria-label="Avatar file"></select><button id="vRemove">Remove</button></div>
  <label class="vFile">Import VRM<input id="vFile" type="file" accept=".vrm,.glb"></label>
  <small>Use a self-contained VRM up to 64 MiB. Large textures are reduced for display. Keep your editable .vroid project. Copies are protected separately on this PC.</small>
+ <details id="vReport"><summary>Model compatibility</summary><pre id="vReportText"></pre></details>
  </div>
  <div class="vCard"><h3>Let Glimmer choose</h3>
  <textarea rows="2" id="vBrief" maxlength="380" placeholder="An occasion, a mood or a request…" aria-label="Styling request"></textarea>
- <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button></div>
+ <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button><button id="vPrevious" hidden>Try previous save</button></div>
  <p id="vWhy" aria-live="polite"></p></div>
- <label class="vRow">Fit preview <select id="vFit"><option value="stand">Stand</option><option value="sit">Sit</option><option value="lean">Lean forward</option><option value="walk">Walk in place</option><option value="reach">Raise arms</option></select></label>
- <small>Free lets Glimmer choose. Preview lets Glimmer suggest changes when asked here. Fixed keeps your choice. You can always edit a field yourself.</small>
- <div id="vFields"></div>
+ <details class="vCard" id="vCreative" open>
+ <summary>Creative freedom</summary>
+ <small>Set the scope for this avatar. Choose a Chat schedule in Personal style below. Fixed features stay fixed.</small>
+ <label class="check"><input type="checkbox" id="vUseNotes"> Use clothing and color preferences from Chat memories</label>
+ <small id="vLearned"></small>
+ <label class="check" id="vIntimateRow"><input type="checkbox" id="vIntimates"> Allow Glimmer to choose underwear and lingerie on her own</label>
+ <div class="vRow"><button id="vEvolve">Free face &amp; body</button><button id="vPreviewOnly">Preview only</button></div>
+ <label class="vRow">Inspiration <select id="vSampleType"><option value="cloth">Fabric close-up</option><option value="flat">Flat-lay outfit</option></select></label>
+ <label class="vFile">Choose a photo<input type="file" id="vSample" accept="image/png,image/jpeg,image/webp"></label>
+ <small>Use a fabric detail or a whole outfit laid flat against a plain background. The image stays in this tab. Colors and estimated pattern are saved. Confirm any cut before Glimmer uses it.</small>
+ <div id="vOutline" hidden><small id="vOutlineInfo"></small><div class="vRow"><select id="vGuess" aria-label="Check estimated cut"></select><button id="vAcceptCut">Use cut</button><button id="vIgnoreCut">Colors only</button></div></div>
+ <div id="vPalette"></div><button id="vClearSample" hidden>Remove inspiration</button>
+ </details>
  <details class="vCard" id="vMemory" open><summary>Personal style</summary>
  <p><small>Glimmer can make a new choice when the avatar is visible. Automatic changes only use Free fields. They wait for Chat, skip drafts and never run in the private room.</small></p>
- <label class="vRow">Initiative <select id="vInitiative"><option value="manual">Only when asked here</option><option value="visit">On opening Chat</option><option value="invite">When invited in Chat</option><option value="often">Every 3 Chat replies</option></select></label>
+ <label class="vRow">Initiative <select id="vInitiative"><option value="manual">Only when asked here</option><option value="visit">On opening Chat</option><option value="invite">When invited in Chat</option><option value="often">Every 3 Chat replies</option><option value="evolve">Let Glimmer decide when</option></select></label>
+ <small id="vCadence"></small>
  <label class="vRow">Creative direction <select id="vStyle"><option value="balanced">Balance both tastes</option><option value="signature">Follow her own style</option><option value="explore">Try something new</option><option value="please">Favor my likes</option></select></label>
  <small id="vSignature"></small>
  <div class="vRow"><select id="vTarget" aria-label="Feature to rate"></select><button id="vLike">Like</button><button id="vLess">Less often</button></div>
  <small id="vRatings"></small>
  <div class="vRow"><button id="vClearVotes">Reset ratings</button><button id="vClearPicks">Forget style history</button></div>
  </details>
+ <label class="vRow">Fit preview <select id="vFit"><option value="stand">Stand</option><option value="sit">Sit</option><option value="lean">Lean forward</option><option value="walk">Walk in place</option><option value="reach">Raise arms</option></select></label>
+ <small>Free lets Glimmer choose. Preview lets Glimmer suggest changes when asked here. Fixed keeps your choice. You can always edit a field yourself.</small>
+ <div id="vFields"></div>
  <details class="vCard" id="vAlbum"><summary>Saved outfits &amp; recent choices</summary>
  <div class="vRow"><input id="vTitle" placeholder="Name this look" maxlength="40" aria-label="Name this look"><button id="vStar">Favorite</button></div>
  <div id="vShelf"></div><h3>Glimmer’s choices</h3><div id="vLog"></div>

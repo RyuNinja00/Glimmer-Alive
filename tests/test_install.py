@@ -57,6 +57,29 @@ class Setup(unittest.TestCase):
             client.connect()
             self.assertEqual(client.name,'Muse Glimmer')
 
+    def test_blank_profile_no_migration(self):
+        dest=self.base/'GlimmerCompanion-v2'/'state.json'
+        with patch('pathlib.Path.home',return_value=self.base):
+            start.migrate_primary(dest)
+        self.assertFalse(dest.exists())
+        self.assertEqual(core.load(dest)['history'],[])
+
+    @unittest.skipIf(os.name=='nt','Use an isolated non-Windows runner for the simulated process test')
+    def test_cpu_command_and_cleanup(self):
+        client=model.Local(cpu=True)
+        with patch.object(model,'WEIGHTS',self.file),patch.object(model,'SERVER',self.file), \
+                patch('subprocess.Popen') as child,patch.object(client,'get',side_effect=[dict(status='ok'),{}]), \
+                patch('http.client.HTTPConnection') as conn:
+            child.return_value.poll.return_value=None
+            conn.return_value.getresponse.return_value.status=401
+            client.connect()
+            cmd=child.call_args.args[0]
+            self.assertEqual(cmd[cmd.index('-m')+1],self.file)
+            self.assertEqual(cmd[cmd.index('--device')+1],'none')
+            self.assertEqual(cmd[cmd.index('--host')+1],'127.0.0.1')
+            client.close()
+            child.return_value.terminate.assert_called_once()
+
     def test_rollback_at_launcher(self):
         saved=self.base/'Companion-Profile-example'/'state.json'
         saved.parent.mkdir()

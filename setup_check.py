@@ -47,7 +47,7 @@ def doctor():
             missing.append(label)
         return ok
 
-    print('Glimmer Alive 2.5 | Read-only local setup check')
+    print('Glimmer Alive 2.5 Atelier preview | Read-only local setup check')
     print('No models will be loaded. No conversations, keys or devices will be opened.')
     check('Windows', os.name == 'nt', True)
     check('Default Studio Python', model.STUDIO.is_file() and

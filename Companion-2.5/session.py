@@ -2,7 +2,7 @@
 from collections import deque
 import subprocess,time,re
 from model import Problem
-VERSION='2.5'
+VERSION='2.5 · Atelier'
 def init(srv):
     srv.session_log=deque(maxlen=64)
     srv.opened=time.monotonic()

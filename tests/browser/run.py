@@ -38,13 +38,20 @@ class Simulator:
 class FakeDeviceModel:
     name='Glimmer test'
     direct=True;truncated=False;context=24576
+    cancelled=None
+    delayed=0
     def stream(self,messages,**opts):
         assert 'test-key' not in str(messages) and 'app-test' not in str(messages)
         msg=messages[-1]['content']
         if 'pattern sample' in msg:
             yield 'Pattern. <handy pattern=\x22wave\x22 speed=\x2210\x22 duration=\x2210\x22/>'
             return
-        if 'slow reply' in msg:time.sleep(2)
+        if 'slow reply' in msg:
+            # Prove the fixture yields *after* the request is cancelled, even
+            # on slow graphics hardware. A missing cancellation fails the case.
+            if not self.cancelled.wait(7):
+                raise AssertionError('Private request did not receive cancellation')
+            self.delayed+=1
         yield 'A little change. <handy act="teasing" intensity="0.18" duration="10"/>'
 class FakeStyleModel:
     context=24576;name='Glimmer test';direct=True;truncated=False
@@ -54,10 +61,33 @@ class FakeStyleModel:
             yield json.dumps(dict({k:v[-1] for k,v in d['choices'].items()},why='I chose a softer look for a rainy afternoon.'))
         else:yield 'I like the stars.'
 
+class DrawingModel(FakeStyleModel):
+    """Make two different decisions from live, sanitized preferences and palette."""
+    def stream(self,messages,**kw):
+        if 'choices' not in messages[-1]['content']:
+            yield 'I will remember that.'
+            return
+        d=json.loads(messages[-1]['content'])
+        assert 'secret-test-file' not in str(d)
+        palette=d['taste']['sample']['palette']
+        assert d['taste']['sample']['pattern']=='vertical_stripes'
+        assert 'like forest green dresses' in d['activePartnerPreferences']
+        assert 'eyes' not in d['choices']
+        if 'revisit' in messages[0]['content'] and d['prior']['garment']=='underwear':
+            yield json.dumps(dict(keep=True,revisit=9,why='I still like this set.'))
+            return
+        garment='underwear' if 'underwear' in d['choices']['garment'] else 'day_dress'
+        out=dict(garment=garment,contour='3268',motif='custom',stitches='183c664242663c18',
+                 fabric=palette[0],neckline='sweetheart',trim='lace',finish='satin',
+                 legs='longer',nose='larger',waist='fitted',why='I drew a little leaf in your colors.')
+        if 'revisit' in messages[0]['content']:
+            out.update(legs='shorter',nose='smaller',revisit=4)
+        yield json.dumps(out)
+
 def run(test, live):
     if live and test not in ('avatar','device'):
         raise SystemExit('Live mode is only available for avatar or device.')
-    model = PrivateStudio() if live else (FakeDeviceModel() if test=='device' else
+    model = PrivateStudio() if live else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
     with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
@@ -67,9 +97,13 @@ def run(test, live):
             if live:
                 model.connect()
             with start.build(model,work/'state.json') as srv:
+                if isinstance(model,FakeDeviceModel):model.cancelled=srv.cancelled
                 sim=Simulator()
                 srv.handy.wire=sim
-                core.save(core.fresh(),srv.path)
+                initial=core.fresh()
+                if test=='evolution':
+                    core.learn(initial,dict(user='I love forest green dresses.',mode='chat',id=core.uid(),at=core.now()))
+                core.save(initial,srv.path)
                 before=srv.path.read_bytes()
                 threading.Thread(target=srv.serve_forever,daemon=True).start()
                 try:
@@ -80,6 +114,7 @@ def run(test, live):
                     if run.returncode:raise SystemExit('Failed browser case: '+test)
                     assert not srv.handy.owner
                     if test=='device':
+                        if not live:assert model.delayed==3, 'Not all delayed replies observed cancellation'
                         assert sim.pts>0 and any(x[2]=='/hsp/stop' for x in sim.calls)
                         if srv.handy.file.exists():
                             raw=vault.read(srv.handy.file.read_bytes())
@@ -88,7 +123,13 @@ def run(test, live):
                     if test=='avatar':
                         data=core.load(srv.path,strict=True)
                         assert '_visual' not in data and len(data['history'])==2
-                    if test in ('imports','device'):assert srv.path.read_bytes()==before
+                    if test in ('imports','device','evolution'):assert srv.path.read_bytes()==before
+                    if test=='evolution':
+                        closet=srv.closet.read()
+                        assert 'secret-test-file' not in str(closet) and 'data:image' not in str(closet)
+                        assert not closet['samples']
+                        assert closet['looks']['mira']['stitches']=='183c664242663c18'
+                        assert closet['creative']['mira']['next']==9
                     print('PASS',test,flush=True)
                 finally:srv.shutdown()
         finally:
@@ -96,8 +137,8 @@ def run(test, live):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','imports','device'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','imports','device','evolution'] if options.case=='all' else [options.case]):
         run(test,options.live)

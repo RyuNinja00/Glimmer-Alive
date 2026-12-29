@@ -121,7 +121,7 @@ class Avatar(unittest.TestCase):
                     return r.status
                 finally:conn.close()
             try:
-                for asset in ('studio.js','view.js','design.js','mira.vrm','studio.css','loader.js','geometry.js','three.js'):
+                for asset in ('studio.js','view.js','design.js','portrait.js','tailor.js','inspiration.js','mira.vrm','studio.css','loader.js','geometry.js','three.js'):
                     self.assertEqual(send('GET','/avatar/'+asset),200)
                 for name in ('../state.json','looks.dat','make-mira.mjs','../core.py'):
                     self.assertEqual(send('GET','/avatar/'+name),404)

@@ -1,6 +1,17 @@
 import * as T from './three.js';
-const shades={plum:'#783e63',forest:'#255f55',midnight:'#29375c',ivory:'#f4e1c4',rose:'#a85665',saffron:'#c58739',sky:'#557ba3',charcoal:'#393545'};
-const tints={espresso:'#45212a',auburn:'#843f2a',black:'#211d29',honey:'#ad7041',silver:'#9c9097'};
+import {prepare,tailor,cuts,patternFields,activeKeys} from './tailor.js';
+import {addAnatomy,anatomy} from './portrait.js';
+import {tone,swatch as isSwatch} from './inspiration.js';
+export {cuts,patternFields,activeKeys,intimate} from './tailor.js';
+export {isSwatch};
+export {sample} from './inspiration.js';
+export const drawing={contour:/^[0-9]{4}$/,stitches:/^[0-9a-f]{16}$/};
+export function accepts(key,values,value){
+ return Object.hasOwn(drawing,key)?typeof value==='string'&&drawing[key].test(value):values.includes(value)
+}
+const colorOf=v=>tone(v)||shades[v];
+const shades={plum:'#783e63',forest:'#255f55',midnight:'#29375c',ivory:'#f4e1c4',rose:'#a85665',saffron:'#c58739',sky:'#557ba3',charcoal:'#393545',onyx:'#1b1823',ruby:'#a42749',lavender:'#a99acf',teal:'#207984',blush:'#edafbf',cobalt:'#3256ad',wine:'#6e223c'};
+const tints={espresso:'#45212a',auburn:'#843f2a',black:'#211d29',honey:'#ad7041',silver:'#9c9097',copper:'#ad5237',flax:'#e4c890',plum:'#6a3669',ink:'#172439'};
 const C=T.Color;
 function extras(m){
  const {bones:b,parts}=m;
@@ -42,42 +53,62 @@ function extras(m){
  cloth('scarf',[[1.328,.141,.124],[1.35,.146,.117],[1.389,.088,.095],[1.406,.081,.085]],'#d89078');
  line('scarf','#df987d',[[.094,.151,.082],[.068,.083,.147],[.063,.016,.167],[.102,-.054,.118]],.029);
 }
-export function fields(m,material){
+export function fields(m,material,mappings={},palette=[]){
  const base={expression:['auto','neutral',...['happy','relaxed','surprised','sad','angry'].filter(k=>m.exp[k])],pose:['natural','gentle','inquisitive']};
- if(m.starter)extras(m);
- m.fabrics=new Set();m.strands=new Set();
+ if(m.starter){extras(m);prepare(m)}
+ m.fabrics=new Set();m.strands=new Set();m.eyeMats=new Set();m.uncertain=new Set();
  for(const o of m.parts){
   const mat=o.material;
   if(!mat.color)continue;
   mat.userData.baseColor??=mat.color.clone();
   const label=mat.name+' '+o.name;
+  if(m.starter?mat.name==='iris':/iris/i.test(mat.name))m.eyeMats.add(mat);
   if(m.starter?mat.name==='fabric':/cloth|outfit|tops?|bottom|skirt|dress|shirts?|jacket|hoodie|pants|costume|sweater|onepiece|tshirt/i.test(label))m.fabrics.add(mat);
   if(m.starter?['hair','sheen','gloss'].includes(mat.name):/hair|bangs|fringe/i.test(label))m.strands.add(mat)
  }
  m.materials=[...new Set(m.parts.map(o=>o.material).filter(x=>x.color))];
- if(!m.starter&&material){
-  m.fabrics.clear();
-  const chosen=m.materials[Number(material)];
-  if(chosen){m.fabrics.add(chosen);m.strands.delete(chosen)}
+ if(!m.starter){
+  const sets=[m.fabrics,m.strands,m.eyeMats],manual=[material,mappings.hair,mappings.eyes];
+  for(const mat of m.materials){
+   const labels=m.parts.filter(o=>o.material===mat).map(o=>o.name+' '+mat.name);
+   const shared=mat.map&&m.materials.some(other=>other!==mat&&other.map?.source===mat.map.source);
+   const ambiguous=sets.filter(set=>set.has(mat)).length>1||labels.some(l=>/skin|body|face|atlas/i.test(l));
+   if(shared||ambiguous){
+    m.uncertain.add(mat);
+    for(const set of sets)set.delete(mat)
+   }
+  }
+  manual.forEach((value,i)=>{if(value)sets[i].clear()});
+  manual.forEach((value,i)=>{
+   if(!value||value==='off')return;
+   const chosen=m.materials[Number(value)];
+   if(!chosen)return;
+   if(manual.indexOf(value)!==i)throw Error('Use a different material for each channel.');
+   for(const set of sets)set.delete(chosen);
+   sets[i].add(chosen)
+  })
  }
- if(m.starter)Object.assign(base,{garment:['sweater','wrap_dress','jacket'],hairstyle:['waves','bun','bob'],jewelry:['moon_pin','pearls','scarf','none']});
- if(m.fabrics.size)base.fabric=[...(!m.starter?['original']:[]),...Object.keys(shades)];
+ if(m.starter)Object.assign(base,{garment:['sweater','wrap_dress','jacket',...cuts],hairstyle:['waves','bun','bob'],jewelry:['moon_pin','pearls','scarf','none']});
+ if(m.fabrics.size)base.fabric=[...(!m.starter?['original']:[]),...Object.keys(shades),...palette.filter(isSwatch)];
  if(m.strands.size)base.hairTint=[...(!m.starter?['original']:[]),...Object.keys(tints)];
- if(m.fabrics.size)Object.assign(base,{motif:['plain','stars','fern','flowers','diamonds','crescent'],thread:Object.keys(thread),placement:['scattered','hem','front','all_over'],scale:['medium','delicate','bold'],border:['none','stitched','double_band'],variant:['1','2','3','4','5','6','7','8']});
- shapeControls(m,base);return base
+ if(m.fabrics.size)Object.assign(base,{motif:['plain','stars','fern','flowers','diamonds','crescent','lace','dots','vertical_stripes','horizontal_stripes','checks','custom'],stitches:['183c7effff7e3c18','183c7edb187e2418'],thread:Object.keys(thread),placement:['scattered','hem','front','all_over'],scale:['medium','delicate','bold'],border:['none','stitched','double_band'],variant:['1','2','3','4','5','6','7','8']});
+ if(m.starter)Object.assign(base,patternFields);
+ shapeControls(m,base);addAnatomy(m,base);return base
 }
 export function dress(m,x,ui=true){
- shape(m,x);
+ if(m.starter)tailor(m,x);
+ shape(m,x);anatomy(m,x);
  if(m.starter){
   const visible={moon:x.jewelry==='moon_pin',stud:x.jewelry==='moon_pin',pearls:x.jewelry==='pearls',scarf:x.jewelry==='scarf',dress:x.garment==='wrap_dress',jacket:x.garment==='jacket',trouser:true,length:x.hairstyle==='waves',wave:x.hairstyle==='waves',bun:x.hairstyle==='bun',bob:x.hairstyle==='bob'};
-  for(const o of m.parts){
+  for(const o of m.shell.original){
    const group=o.name.split('_')[0];if(Object.hasOwn(visible,group))o.visible=visible[group];
-   if(group==='trouser')o.material.color.set(x.garment==='wrap_dress'?'#372336':'#2e3149');
-   if(o.material.name==='trim')o.material.color.set(shades[x.fabric]).multiplyScalar(.53)
+   if(group==='trouser'&&!cuts.includes(x.garment))o.material.color.set(x.garment==='wrap_dress'?'#372336':'#2e3149');
+   if(o.material.name==='trim')o.material.color.set(colorOf(x.fabric)).multiplyScalar(.53)
   }
  }
+ if(m.starter&&x.accent==='matching')m.shell.accent.color.set(colorOf(x.fabric)).multiplyScalar(.65);
  textile(m,x);if(ui)fabricUI(m);
- for(const mat of m.fabrics)mat.color.copy(x.fabric==='original'?mat.userData.baseColor:(m.starter&&mat.map?new C('#ffffff'):new C(shades[x.fabric])));
+ for(const mat of m.fabrics)mat.color.copy(x.fabric==='original'?mat.userData.baseColor:(m.starter&&mat.map?new C('#ffffff'):new C(colorOf(x.fabric))));
  for(const mat of m.strands)mat.color.copy(x.hairTint==='original'?mat.userData.baseColor:new C(tints[x.hairTint])).multiplyScalar(mat.name==='sheen'?1.38:mat.name==='gloss'?1.75:1)
 }
 
@@ -85,7 +116,7 @@ const thread={champagne:'#f8d484',silver:'#e9e5fa',copper:'#f29d71',ink:'#231b38
 function swatch(x,solid,seed=1){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
  const c=canvas.getContext('2d'),fg=thread[x.thread];
- if(solid){c.fillStyle=shades[x.fabric]||'#ffffff';c.fillRect(0,0,1024,1024)}
+ if(solid){c.fillStyle=colorOf(x.fabric)||'#ffffff';c.fillRect(0,0,1024,1024)}
  c.fillStyle=c.strokeStyle=fg;c.lineCap='round';c.lineWidth=2.1;
  function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  function motif(xy,y,a,scale){
@@ -103,13 +134,38 @@ function swatch(x,solid,seed=1){
    c.beginPath();c.arc(0,0,3,0,2*Math.PI);c.fill()
   }else if(x.motif==='diamonds'){
    c.beginPath();c.moveTo(0,-20);c.lineTo(14,0);c.lineTo(0,20);c.lineTo(-14,0);c.closePath();c.stroke();c.fillRect(-3,-3,6,6)
+  }else if(x.motif==='custom'){
+   for(let j=0;j<8;j++){
+    const row=parseInt(x.stitches.slice(j*2,j*2+2),16);
+    for(let i=0;i<8;i++)if(row&(128>>i))c.fillRect((i-4)*8,(j-4)*8,8.15,8.15)
+   }
+  }else if(x.motif==='dots'){
+   c.beginPath();c.arc(0,0,10,0,2*Math.PI);c.fill()
+  }else if(x.motif==='lace'){
+   c.lineWidth=1.65;
+   for(let i=0;i<8;i++){
+    c.rotate(Math.PI/4);c.beginPath();c.ellipse(0,17,7,17,0,0,2*Math.PI);c.stroke();
+    c.beginPath();c.arc(0,36,2.5,0,2*Math.PI);c.fill()
+   }
   }else if(x.motif==='crescent'){
    c.beginPath();c.arc(0,0,17,.75,5.55);c.bezierCurveTo(-9,-14,-9,14,12,12);c.fill()
   }
   c.restore()
  }
  const count={delicate:17,medium:11,bold:7}[x.scale],step=1024/count;
- if(x.motif!=='plain')for(let i=0;i<count;i++)for(let j=0;j<count;j++){
+ if(x.finish==='ribbed'){
+  c.save();c.globalAlpha=.11;c.fillStyle='#fff';
+  for(let i=0;i<1024;i+=12)c.fillRect(i,0,4,1024);
+  c.restore()
+ }
+ if(['vertical_stripes','horizontal_stripes','checks'].includes(x.motif)){
+  c.save();c.globalAlpha=x.motif==='checks'?.44:.8;
+  for(let k=0;k<count;k++){
+   if(x.motif!=='horizontal_stripes')c.fillRect(k*step,0,step*.25,1024);
+   if(x.motif!=='vertical_stripes')c.fillRect(0,k*step,1024,step*.25)
+  }
+  c.restore()
+ }else if(x.motif!=='plain')for(let i=0;i<count;i++)for(let j=0;j<count;j++){
   if(x.placement==='hem'&&j<count-2)continue;
   if(x.placement==='front'&&Math.abs((i+.5)/count-.5)>.13)continue;
   let a=(i+.5)*step,b=(j+.5)*step;
@@ -125,7 +181,7 @@ function swatch(x,solid,seed=1){
 }
 function textile(m,x){
  if(!x.motif)return;
- const key=[x.motif,x.scale,x.placement,x.border,x.thread,x.fabric,x.variant].join('/');
+ const key=[x.motif,x.scale,x.placement,x.border,x.thread,x.fabric,x.variant,x.finish,x.stitches].join('/');
  if(m.lastKey===key)return;
  const seed=+x.variant||1;
  const sw=m.tile=swatch(x,true,seed),overlay=swatch(x,false,seed);
@@ -136,7 +192,7 @@ function textile(m,x){
   const base=rec.source;
   if(mat.map&&mat.map!==base)mat.map.dispose();
   mat.map=base;
-  if(x.motif!=='plain'||x.border!=='none'){
+  if(x.motif!=='plain'||x.border!=='none'||x.finish==='ribbed'){
    if(shared.has(base)){mat.map=shared.get(base);mat.needsUpdate=true;continue}
    const sheet=document.createElement('canvas');sheet.width=sheet.height=1024;
    const ctx=sheet.getContext('2d');
@@ -163,42 +219,36 @@ export function fabricUI(m){
 const eyeColors={hazel:'#608475',amber:'#ad6c35',ocean:'#4376a1',umber:'#6f4030',violet:'#78518b'};
 function shapeControls(m,fields){
  m.labels={};m.shapeMap={};
- m.eyeMats=new Set(m.parts.filter(o=>m.starter?o.material.name==='iris':!m.fabrics.has(o.material)&&/iris/i.test(o.material.name)).map(o=>o.material));
  if(m.eyeMats.size)fields.eyes=['original',...Object.keys(eyeColors)];
  for(const mat of m.eyeMats)mat.userData.baseColor??=mat.color.clone();
  fields.headShape=['original','narrow','soft','wide'];
- m.headScale=m.bones.head.scale.clone();
  if(m.starter){
   Object.assign(fields,{jaw:['original','soft','broad'],shoulders:['original','slim','broad'],waist:['original','fitted','relaxed'],hips:['original','slim','full']});
   return
  }
- const controls=Object.keys(m.exp).filter(k=>/jaw|chin|cheek|nose|shoulder|waist|hip|shape|muscl|body|width|height|earsize|eyesize|hair|bangs/i.test(k)&&!['happy','relaxed','sad','surprised','angry'].includes(k)).slice(0,Math.max(0,19-Object.keys(fields).length));
+ // Preserve the existing shape1...shapeN identifiers across an upgrade.
+ const names=Object.keys(m.exp).filter(k=>!['happy','relaxed','sad','surprised','angry'].includes(k));
+ const original=/jaw|chin|cheek|nose|shoulder|waist|hip|shape|muscl|body|width|height|earsize|eyesize|hair|bangs/i;
+ const extra=/lip|bust|chest|thigh|calf|torso|neck|arm|leg|brow|face|lash|mouthsize/i;
+ const controls=[...names.filter(k=>original.test(k)),...names.filter(k=>!original.test(k)&&extra.test(k))].slice(0,32);
  controls.forEach((name,i)=>{
   const key='shape'+(i+1);m.labels[key]=name.slice(0,50);m.shapeMap[key]=name;fields[key]=['0','0.25','0.5','0.75','1']
  })
 }
 function shape(m,x){
- const b=m.bones;
- b.head.scale.copy(m.headScale);b.head.scale.x*=({original:1,narrow:.95,soft:1.025,wide:1.055})[x.headShape];
  for(const mat of m.eyeMats)mat.color.copy(x.eyes==='original'?mat.userData.baseColor:new C(eyeColors[x.eyes]));
  m.extra={};
  for(const [key,name] of Object.entries(m.shapeMap))m.extra[name]=Number(x[key]);
  if(!m.starter)return;
  m.extra.jawWidth=({original:0,soft:.45,broad:.96})[x.jaw];
  const shoulder=({original:0,slim:-.045,broad:.09})[x.shoulders],waist=({original:0,fitted:-.10,relaxed:.115})[x.waist],hips=({original:0,slim:-.04,full:.10})[x.hips];
- m.pose=()=>{
-  for(const side of ['left','right']){
-   const dir=side==='left'?1:-1;
-   b[side+'UpperArm'].position.x+=.19*shoulder*dir;
-   b[side+'UpperLeg'].position.x+=.089*hips*dir
-  }
- };
- const signature=[shoulder,waist,hips].join('/');
+ const bust=({original:0,slim:-.125,full:.16})[x.bust];
+ const signature=[shoulder,waist,hips,bust].join('/');
  if(m.fitted===signature)return;
  m.fitted=signature;m.lastSit=undefined;
  for(const o of m.parts){
   const group=o.name.split('_')[0];
-  if(group==='trouser'){o.scale.x=1+hips;continue}
+  if(group==='trouser'||group==='short'){o.scale.x=(1+hips)/(1+hips*.55);continue}
   if(!['top','jacket','dress','moon','scarf','collar'].includes(group))continue;
   const geo=o.geometry,pos=geo.attributes.position;
   delete o.userData.standing;
@@ -207,7 +257,7 @@ function shape(m,x){
    const h=src[i*3+1]+1.20;
    const wt=(y,r)=>Math.exp(-(((h-y)/r)**2));
    const delta=shoulder*wt(1.32,.105)+waist*wt(1.055,.10)+hips*wt(.86,.137);
-   pos.setXYZ(i,src[i*3]*(1+delta),src[i*3+1],src[i*3+2]*(1+delta*.4))
+   pos.setXYZ(i,src[i*3]*(1+delta),src[i*3+1],src[i*3+2]*(1+delta*.4+(src[i*3+2]>0?bust*wt(1.212,.082):0)))
   }
   pos.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
  }

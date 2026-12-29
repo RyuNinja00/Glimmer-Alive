@@ -1,8 +1,8 @@
-const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs');
+const assert=require('assert'),fs=require('fs');
 (async()=>{
  const browser=await require('./launch.cjs')();
  try{
- const p=await browser.newPage({viewport:{width:1420,height:930}});
+ const p=await browser.newPage({deviceScaleFactor:process.env.GLIMMER_TEST_DPR?Number(process.env.GLIMMER_TEST_DPR):1,viewport:{width:1420,height:930}});
  const errors=[],ext=[],live=process.argv.includes('live'),n=+process.argv[3];
  p.on('pageerror',e=>{console.log(e.message,e.stack?.split('\n').slice(0,2));errors.push(e.message)});
  p.on('console',m=>{if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,200))});
@@ -83,7 +83,7 @@ const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs')
  await p.click('[data-tab=atelier]');console.log('initiative',await p.textContent('#vInfo'),JSON.stringify(await fields()));
  assert((await p.textContent('#vInfo')).includes('Glimmer chose'));assert.equal((await fields()).eyes,'amber');assert.equal((await fields()).shoulders,kept.shoulders);assert.notEqual((await fields()).garment,kept.garment);gpu('Free in Chat');await p.click('#vUndo');assert.deepEqual(await fields(),kept);
  await p.click('#vClearVotes');await p.click('#vClearPicks');assert(!(await p.textContent('#vRatings')).includes('forest'));
- await p.click('#vSettings details:last-of-type summary');await p.click('#vForget');await p.waitForFunction(()=>!document.querySelector('#vEnable').checked);
+ await p.click('#vSettings > details:last-of-type summary');await p.click('#vForget');await p.waitForFunction(()=>!document.querySelector('#vEnable').checked);
  assert.equal((await fields()).eyes,'original');assert.equal(await p.inputValue('#vInitiative'),'manual');
  console.log('initiative, live appearance, undo and clear OK');
  }

@@ -1,8 +1,34 @@
-# Companion 2.5 · Avatar guide
+# Companion 2.5 · Atelier preview
 
-**Windows · December 29, 2026**
+**Try this on Mira first.** In **Avatar**, choose **Full length**, type “Design a forest-green slip dress with a sweeping hem and your own embroidered motif” and press **Surprise me**. The small fabric tile shows the repeat. Try the five poses, turn the model to check the back, and choose **Save look**. The preview works locally on Windows using the existing Companion model connection. You can edit a design by hand even if a styling request fails.
 
-## Start here
+## Let the character evolve
+
+1. In **Creative freedom**, enable **Use clothing and color preferences from Chat memories** if desired. Try “I love forest green dresses.” in ordinary Chat. After the next design, the panel lists the style terms Glimmer was offered. A current memory and a rating are independent. Remove or correct a memory in **Memories**. Reset ratings in **Personal style**.
+2. Set any features that should stay stable to **Fixed**. Use **Free face & body** to offer the remaining proportions and facial details to the planner. **Preview only** returns unpinned body controls to manual proposals. Both shortcuts preserve pins.
+3. To allow the character to choose intimate outfits on her own, enable the separate underwear and lingerie checkbox. You can request a manual preview explicitly in the design brief even with this off. A named full-model swap always asks for confirmation. The app cannot determine what clothes a custom VRM contains.
+4. Enable **Show in Chat, Scene and Intimacy**. Under **Personal style**, choose **Let Glimmer decide when** and save the current look. After three eligible Chat replies Glimmer can keep it or change Free details. She can choose a wait of 3–12 more eligible replies. The next interval is saved per model. The in-session counter restarts on load or a model switch. This is an in-app opportunity, with no background observer.
+5. To pause, set Initiative to **Only when asked here**. **Undo** steps back through session changes. **Try previous save** retrieves the most recent different saved look for this model even after reload. Both are previews until you press **Save look**. Keep named favorites for older designs. **Clear avatar preferences** clears saved looks, votes, choices, settings and reference information. Imported model files remain available.
+
+Manual styling remains the default. The planner reads a bounded catalog and may change a subset. It sees the avatar's prior values, repeated style choices, the selected direction, recent ratings and any authorized inspiration. A change in one measurement can affect its neighbors visually. Fixed keeps the parameter value stable. The planner may make an awkward combination or explain it inaccurately. Inspect the actual preview. Changing clothes in conversation alone cannot apply a design.
+
+## Design clothes and fabric
+
+Mira has the original sweater, jacket and wrap dress plus **day dress, slip dress, skirt set, lounge set, underwear** (bralette and briefs) and **lingerie** (longline bustier and briefs). The app builds panel geometry locally to fit the current proportions. The cuts share a fitted body surface. Glimmer can select necklines, straps, sleeve length, waist rise, trim, finishes, hems and embellishments, then draft a silhouette and invent a textile repeat.
+
+- **Pattern cutting → Adjust the silhouette** controls extra fullness at the chest, waist, hips and hem. Four digits record the four slider positions. Some details apply only to certain cuts. An italic label marks a control for another cut. A bralette has no skirt hem, for instance.
+- **Fabric designer → Draw an original repeat** edits an eight-by-eight stitch grid. The sixteen characters above it are a compact copy of the design. Each cell toggles one stitch. Select **Custom** in Motif to wear it. The model can draw its own grid. Try a delicate scale on a skirt and a bold scale on a smaller top. **Export fabric PNG** saves an ordinary 1024-pixel square tile.
+- **Creative freedom → Inspiration** accepts a PNG, JPEG or WebP up to 8 MiB. A close-up gives up to three colors and an estimate of texture or stripes. Select a color chip to preview that exact shade or let the planner use it on a later design. For **Flat-lay outfit**, lay the entire garment upright on a contrasting plain background with all four corners clear. Check the suggested cut and choose **Use cut** or **Colors only**. A corrected cut discards the other outline guesses. The estimate uses a coarse outline. It can miss straps or confuse garments, especially on a person, in shadows or against a busy background.
+- The browser discards the image and mask after analysis. The active reference retains only colors, a pattern estimate and an optional confirmed outline. Removing it preserves colors already used in looks and ratings. No camera, screen capture, vision service, file watcher or training job runs. A text-only Glimmer receives style data. This provides inspiration without reconstructing a photograph or copying a sewing pattern.
+- The memory option reads a limited English vocabulary from active, explicit statements such as “My favorite color is lavender” or “I dislike striped shirts.” Review items, expired, quiet, private and retired notes, Scene and private-room messages are excluded. The planner does not search raw transcripts. Turning off character learning or adaptation suppresses this source. Existing choices and their explanations remain independent records. Clear history and remove any favorites you no longer want.
+
+## Body and face
+
+Mira supports stature, head size and width, torso and neck length, shoulders, chest, waist, hips, arm length and build, hands, leg length, thighs, calves and feet. Face controls include length, jaw, cheeks, chin, ears, brows, eye size and spacing, iris color, nose, lips, lipstick, skin and freckles. Hair length, volume, style and color, accessories and shoe color are also adjustable. Blinks, gaze, expression bindings and speech remain active. Proportions have bounded ranges on this stylized adult rig.
+
+The fitting system uses bone transforms, shared body offsets, procedural panels and seated corrections. It does not simulate cloth physics. At extremes, trims, straps, hair, a pin or limbs may intersect. The app does not export the edited mesh or modify VRoid project files. **Model compatibility** lists bones, missing expressions, detected shapes, materials and mapped slots. The report is local. Inspect material and shape names before sharing information from it. Shared or skin-like materials are skipped during automatic mapping. Selecting them explicitly can affect skin or several surfaces.
+
+## Original 2.5 controls
 
 1. Quit any running copy using **Quit Companion**. Open **Start-Companion-2.5.cmd** in the AI Companion folder. The launcher starts a private local Unsloth Studio session with the installed Glimmer 1.5 model. Keep its console open.
 2. Open **Avatar**. The original adult starter, Mira, is ready to try. Your character name, voice and memories stay with your profile. Drag the model to rotate it, or use Full length and Fit preview.
@@ -33,10 +59,10 @@ Automatic choices save immediately. To revert, open Avatar, press Undo, then Sav
 
 1. Keep an editable backup of your own adult character’s .vroid project. Export a self-contained VRM 1.0 with embedded images. A compact export with separate named clothing, hair and iris materials is easiest to customize. Prefer 1024 or 2048 pixel textures while sharing the GPU with Glimmer.
 2. Choose **Import VRM**. The file limit is 64 MiB. A normal humanoid rig with a head and hips is required. The importer checks embedded resources, metadata and scene complexity. Use trusted files. A corrupt asset, unusual shader or unsupported compression can still fail. Leave your source files intact.
-3. Check **Fabric material**. Choose the shirt or dress material manually if the automatic match misses it. Leave fabric alone disables that treatment. Save changes before switching materials or models. An atlas that combines skin with clothing may tint both. A separate fabric material avoids that problem.
+3. Check **Fabric material**. Choose the shirt or dress material manually if the automatic match misses it. Leave fabric alone disables that treatment. Save changes before switching materials or models. Use the Hair and Eyes selectors for missed materials. An atlas that combines skin with clothing may tint both. A separate fabric material avoids that problem.
 4. For different cuts, export the same person in several outfits. Give each export an individual name under **Complete VRoid outfits**. Clear the name and press **Set name** to withdraw it. With at least two named models, use **Let Glimmer pick a model**. You confirm a whole-model swap because it can replace even fixed features. Use Previous model to return. Switching keeps the camera and any compatible expression and pose.
-5. **Fabric designer** makes a 1024 × 1024 PNG locally. Choose a motif, thread, placement, scale, border and variation. The starter has independent clothing and trim. The tile can be exported for use as a fabric layer. It is not a fitted VRoid clothing template. Additional cuts require prepared mesh geometry or another exported model.
-6. Inspect **Fit preview** in stand, sit, lean, walking and arms-raised positions. Check both ends of every slider or preset. The starter adjusts several body and garment dimensions together. Other files can expose compatible named morph targets, head width and detected iris materials. Check the author’s clothing shapes before making imported controls Free. These previews use a rig and simple fitting rules. They cannot guarantee collision-free cloth on every body.
+5. **Fabric designer** makes a 1024 × 1024 PNG locally. Choose a motif, thread, placement, scale, border and variation. The starter has independent clothing and trim. The tile can be exported for use as a fabric layer. It is not a fitted VRoid clothing template. On imported avatars, additional cuts require prepared mesh geometry or another exported model.
+6. Inspect **Fit preview** in stand, sit, lean, walking and arms-raised positions. Check both ends of every slider or preset. The starter adjusts several body and garment dimensions together. Other files can expose compatible named morph targets, head controls and mapped iris materials. Skinned exports with the relevant joints can also offer limb, hand, foot, torso and stature adjustments. Check the author’s clothing shapes before making imported controls Free. These previews use a rig and simple fitting rules. They cannot guarantee collision-free cloth on every body.
 
 The editor reads VRM exports, with basic legacy VRM 0.x support. It leaves .vroid projects untouched. It cannot recreate every source slider, generate arbitrary garment geometry or write an edited .vroid project. Rendering uses bundled Three.js r169 and Companion’s own rig and expression adapter. Custom toon shaders, spring hair, unusual bone orientations and nonstandard expressions can differ from VRoid Studio. Gaze, blinking, breathing, expressions and speech movement depend on the available rig. Windows audio drives approximate mouth opening. Browser speech uses a timed fallback. Glimmer receives the applied appearance fields as text. It has no camera or visual inspection of the canvas.
 
@@ -48,7 +74,9 @@ The editor reads VRM exports, with basic legacy VRM 0.x support. It leaves .vroi
 * The renderer limits canvas size, caps frame rate at about 30 fps and pauses drawing on hidden pages. Large source textures are scaled for display before upload, targeting roughly 64 MiB of base texture data with mipmaps. Geometry, render surfaces, patterned materials and model loading use additional memory. This is not a total GPU cap. If the rendering context is lost, chat stays available. Close other GPU work, reload, and choose a smaller export or disable the avatar.
 * **Return to RC2** by choosing Quit Companion and opening **Start-Companion-2.0-RC2.cmd**. Both read the same main 2.0 profile. Changes to chats and memories follow you. RC2 ignores the separate avatar store. Run only one version at a time. The older 1.0 profile remains independent.
 
-## What was checked
+## Earlier 2.5 validation
+
+These live results predate the Atelier preview. See [current testing](../docs/TESTING.md) for its separate evidence.
 
 | Milestone | Live Glimmer 1.5 check in local Unsloth Studio |
 | --- | --- |

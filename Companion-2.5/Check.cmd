@@ -14,6 +14,8 @@ if errorlevel 1 goto :failure
 if errorlevel 1 goto :failure
 "%USERPROFILE%\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -X utf8 test_avatar.py
 if errorlevel 1 goto :failure
+"%USERPROFILE%\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -X utf8 test_style.py
+if errorlevel 1 goto :failure
 echo Finished.
 pause
 exit /b 0

@@ -1,8 +1,8 @@
-const {chromium}=require('playwright'),assert=require('assert');
+const assert=require('assert');
 (async()=>{
  const browser=await require('./launch.cjs')();
  try{
- const p=await browser.newPage({viewport:{width:1380,height:1000}});
+ const p=await browser.newPage({deviceScaleFactor:process.env.GLIMMER_TEST_DPR?Number(process.env.GLIMMER_TEST_DPR):1,viewport:{width:1380,height:1000}});
  const live=process.argv[3]==='live',errors=[],leaks=[],calls=[];
  await p.route('**/*',async r=>{
    let u=new URL(r.request().url());
@@ -18,6 +18,9 @@ const {chromium}=require('playwright'),assert=require('assert');
  p.on('dialog',d=>d.accept());
  await p.goto(process.argv[2]);await p.waitForFunction(()=>!busy&&!!state);
  await p.click('[data-tab=atelier]');await p.waitForSelector('#field-garment');await p.check('#vEnable');
+ // A software WebGL frame can take longer than a synthetic reply. Keep the
+ // avatar visible and its settings live while testing event order on Linux.
+ if(process.platform!=='win32')await p.click('#vPose');
  await p.selectOption('#vInitiative','often');await p.selectOption('#field-fabric','forest');await p.click('#vKeep');await p.waitForTimeout(300);
  const stable=await p.evaluate(()=>JSON.stringify(window.atelier.appearance()));
  assert(stable.includes('forest'));

@@ -76,7 +76,7 @@ export async function parse(buf,starter){
   const used=new Map();
   for(const binds of Object.values(exp))for(const {obj,i} of binds){if(!used.has(obj))used.set(obj,new Set());used.get(obj).add(i)}
   for(const obj of parts)for(const [name,i] of Object.entries(obj.morphTargetDictionary||{})){
-   if(!used.get(obj)?.has(i)&&/jaw|chin|cheek|nose|shoulder|waist|hip|shape|muscl|body|width|height|earsize|eyesize|hair|bangs/i.test(name))add(name,obj,i,1)
+   if(!used.get(obj)?.has(i)&&/jaw|chin|cheek|nose|shoulder|waist|hip|shape|muscl|body|width|height|earsize|eyesize|hair|bangs|lip|bust|chest|thigh|calf|torso|neck|arm|leg|brow|face|lash|mouthsize/i.test(name))add(name,obj,i,1)
   }
  }
  if(!e.VRMC_vrm)root.rotation.y=Math.PI;
@@ -104,7 +104,7 @@ function release(node){
   m.dispose()
  }})
 }
-export function dispose(m){if(m){m.cleanup?.();release(m.stage)}}
+export function dispose(m){if(m){m.cleanup?.();m.releaseCut?.();release(m.stage)}}
 export function viewer(host,fail){
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',preserveDrawingBuffer:false});
  const canvas=renderer.domElement;host.replaceChildren(canvas);
@@ -113,13 +113,15 @@ export function viewer(host,fail){
  scene.add(new T.HemisphereLight(0xfff4e8,0xecaac3,1.48));
  const light=(color,power,x,y,z)=>{const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l)};
  light(0xffead7,2.03,2,3,4);light(0xffd9bb,2.8,-2,3,-3);light(0xe3e4ff,.52,-4,1,2);
- let last=0,full=false,m=null,yaw=0,drag=null,gaze=0,held=false,check='stand',look={},tone='',sound=null,voice=false,frame=0;
+ let dirty=true,last=0,full=false,m=null,yaw=0,drag=null,gaze=0,held=false,check='stand',look={},tone='',sound=null,voice=false,frame=0;
  function draw(ts){
   if(!m||!host.clientWidth||!host.clientHeight||document.hidden)return;
   const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.5,devicePixelRatio,980/Math.max(w,h));
   if(canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale)){
-   renderer.setSize(w*scale,h*scale,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+   dirty=true;renderer.setSize(w*scale,h*scale,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
+  if(held&&!dirty)return;
+  dirty=false;
   const t=held?0:ts*.001;
   const {bones,cache,exp,stage}=m;
   for(const [b,c] of cache){b.quaternion.copy(c.q);b.position.copy(c.p)}
@@ -132,6 +134,7 @@ export function viewer(host,fail){
   for(const side of ['left','right']){
    const dir=side==='left'?1:-1,step=wave*dir;
    const arm=bones[side+'UpperArm'],thigh=bones[side+'UpperLeg'],knee=bones[side+'LowerLeg'];
+   if(m.starter&&['day_dress','slip_dress','skirt_set','lounge_set','underwear','lingerie'].includes(look.garment))bones[side+'Hand'].rotateX(-dir*.74);
    if(stance==='reach')arm?.rotateZ(dir*2.02);
    if(walking){thigh?.rotateX(.25*step);knee?.rotateX(.25*Math.max(0,step));arm?.rotateY(.25*wave)}
    if(seated){thigh?.rotateX(-1.48);knee?.rotateX(1.51);arm?.rotateY(-dir*.42)}
@@ -147,8 +150,8 @@ export function viewer(host,fail){
      for(let i=0;i<pos.count;i++){
       const [x,y,z]=rest.subarray(i*3,i*3+3),dy=y+.329;
       if(part==='dress'&&dy<.17){
-       const f=clamp((z+.043)/.15,0,1),s=clamp((.17-dy)/.5,0,1),u=clamp((s-.9)*10,0,1);
-       const frontY=.17-.041*s-.135*u,frontZ=.13+.391*Math.min(s/.9,1);
+       const f=clamp((z+.043)/.15,0,1),s=clamp((.17-dy)/.5,0,1.86),u=clamp((s-.9)*10,0,1);
+       const frontY=.17-.041*s-.135*u-.46*Math.max(0,s-1),frontZ=.13+.415*Math.min(s/.9,1);
        pos.setXYZ(i,x,T.MathUtils.lerp(dy,frontY,f)-.329,T.MathUtils.lerp(z,frontZ-.47*x*x,f));continue
       }
       const a=-1.45*clamp((.156-dy)/.235,0,1)*clamp((z+.23)/.26,0,1);
@@ -174,19 +177,22 @@ export function viewer(host,fail){
   for(const list of Object.values(exp))for(const {obj,i} of list)obj.morphTargetInfluences[i]=0;
   for(const [k,v] of Object.entries(value))for(const {obj,i,weight} of exp[k]||[])obj.morphTargetInfluences[i]=clamp(obj.morphTargetInfluences[i]+v*weight,0,1);
   stage.rotation.y=yaw+(held?0:.038*Math.sin(t*.55));
-  camera.position.set(0,full?.82:m.head-.084,(full?4.84:1.76)*Math.max(1,(full?(stance==='reach'?.72:.52):.73)/camera.aspect));
+  const headY=bones.head.getWorldPosition(new T.Vector3()).y;
+  const ratio=clamp(headY/m.baseHead,.89,1.32);
+  const framing=ratio/(m.stage.scale.y/m.baseHeight);
+  camera.position.set(0,full?.82*ratio:headY-.084,(full?5.08*framing:1.76)*Math.max(1,(full?(stance==='reach'?.72:.52):.73)/camera.aspect));
   renderer.render(scene,camera)
  }
  function loop(ts){frame=requestAnimationFrame(loop);if(ts-last<32)return;last=ts;try{draw(ts)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}}
  canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)};
- canvas.onpointermove=e=>{if(drag!==null){yaw+=(e.clientX-drag)*.012;drag=e.clientX}else gaze=clamp(e.offsetX/canvas.clientWidth-.5,-.5,.5)*.22};
- canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>gaze=0;
+ canvas.onpointermove=e=>{dirty=true;if(drag!==null){yaw+=(e.clientX-drag)*.012;drag=e.clientX}else gaze=clamp(e.offsetX/canvas.clientWidth-.5,-.5,.5)*.22};
+ canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>{gaze=0;dirty=true};
  return {
-  put(x){if(m){scene.remove(m.stage);dispose(m)}m=x;scene.add(m.stage);yaw=0;this.show(true)},
-  show(yes){cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},
-  fit(v){check=v;if(check!=='stand')full=true;return full},
-  look(x,feel){look=x;tone=feel},voice(v){voice=v},audio(node,ctx){const an=ctx.createAnalyser();an.fftSize=256;node.connect(an);sound={an,arr:new Uint8Array(256)};node.addEventListener('ended',()=>{if(sound?.an===an)sound=null})},
-  quiet(){sound=null;voice=false},pause(){return held=!held},zoom(){return full=!full},center(){yaw=gaze=0},
+  put(x){dirty=true;if(m){scene.remove(m.stage);dispose(m)}m=x;scene.add(m.stage);yaw=0;this.show(true)},
+  show(yes){dirty=true;cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},
+  fit(v){dirty=true;check=v;if(check!=='stand')full=true;return full},
+  look(x,feel){dirty=true;look=x;tone=feel},voice(v){voice=v},audio(node,ctx){const an=ctx.createAnalyser();an.fftSize=256;node.connect(an);sound={an,arr:new Uint8Array(256)};node.addEventListener('ended',()=>{if(sound?.an===an)sound=null})},
+  quiet(){sound=null;voice=false},pause(){dirty=true;return held=!held},zoom(){dirty=true;return full=!full},center(){dirty=true;yaw=gaze=0},
   close(){cancelAnimationFrame(frame);dispose(m);m=null;renderer.dispose();canvas.remove()}
  }
 }

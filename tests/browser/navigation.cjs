@@ -1,4 +1,3 @@
-const {chromium}=require('playwright');
 const assert=require('assert');
 (async()=>{
 const browser=await require('./launch.cjs')();

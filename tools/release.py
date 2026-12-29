@@ -18,7 +18,7 @@ EXTRA = ('SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Con
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',
          'docs/PRIVACY.md','docs/DEPENDENCIES.md','docs/GOALS.md','docs/ROADMAP.md','docs/HANDOFF.md',
          'docs/ARCHITECTURE.md','docs/TESTING.md','CHANGELOG.md','SECURITY.md','AGENTS.md')
-OUT = ROOT / 'downloads' / 'Glimmer-Alive-2.5-Windows.zip'
+OUT = ROOT / 'downloads' / 'Glimmer-Alive-Atelier-Windows.zip'
 
 
 def checksum(b):
@@ -67,6 +67,7 @@ def smoke(bundle, simulate=False):
         if sentinel.read_bytes()!=b'dummy existing profile' or named.read_bytes()!=b'named profile':
             raise RuntimeError('Profile modified')
         run(dest/APP/'test_avatar.py')
+        run(dest/APP/'test_style.py')
         run(dest/APP/'test_handy.py')
         changed=dest/APP/'client.js'
         changed.write_bytes(b'locally edited file')
@@ -82,7 +83,7 @@ def smoke(bundle, simulate=False):
             path.write_bytes(buf)
         if list(dest.glob('Companion-stage-*')) or named.read_bytes()!=b'named profile':
             raise RuntimeError('Staging left behind or named profile changed')
-        print('PASS fresh install, repeat, profile preservation, local edits, two corruptions, avatar and bridge tests')
+        print('PASS fresh install, repeat, profile preservation, local edits, two corruptions, avatar, design and bridge tests')
 
 
 def main():
