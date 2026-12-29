@@ -15,7 +15,7 @@ function fixture(legacy,untrusted){
  return {name:(legacy?'Legacy':'Modern')+'.vrm',mimeType:'application/octet-stream',buffer:Buffer.concat([uint(0x46546c67,2,28+a.length+len,a.length,0x4e4f534a),a,uint(len,0x004e4942),bin,img])}
 }
 (async()=>{
- const b=await chromium.launch({args:['--enable-gpu','--use-angle=d3d11']});try{
+ const b=await require('./launch.cjs')();try{
  const p=await b.newPage({viewport:{width:1380,height:960}}),issues=[];
  p.on('dialog',d=>d.accept());p.on('pageerror',e=>issues.push(e.message));p.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))issues.push(r.url().split(':')[0])});
  p.setDefaultTimeout(10000);

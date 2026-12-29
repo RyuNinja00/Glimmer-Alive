@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('assert'),fs=require('fs');
 (async()=>{
-const browser=await chromium.launch();
+const browser=await require('./launch.cjs')();
 try{
 const p=await browser.newPage({viewport:{width:1220,height:860}});
 p.setDefaultTimeout(25000);

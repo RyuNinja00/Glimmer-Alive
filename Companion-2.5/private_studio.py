@@ -36,7 +36,8 @@ class PrivateStudio(model.Local):
         import win32job,win32api,win32con
         hub=Path.home()/'.unsloth'
         backend=hub/'studio/unsloth_studio/Lib/site-packages/studio/backend/run.py'
-        if not (backend.is_file() and model.WEIGHTS.is_file() and model.SERVER.is_file()):
+        model.check_weights()
+        if not (backend.is_file() and model.SERVER.is_file()):
             raise model.Problem('Studio, llama.cpp or the Glimmer GGUF is missing. See README.md.')
         free,busy=map(int,subprocess.check_output(['nvidia-smi','--query-gpu=memory.free,utilization.gpu','--format=csv,noheader,nounits','-i','0'],text=True,timeout=8).split(','))
         if free<10600 or busy>60:

@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('assert');
 (async()=>{
- const browser=await chromium.launch({args:['--enable-gpu','--use-angle=d3d11']});
+ const browser=await require('./launch.cjs')();
  try{
  const p=await browser.newPage({viewport:{width:1380,height:1000}});
  const live=process.argv[3]==='live',errors=[],leaks=[],calls=[];

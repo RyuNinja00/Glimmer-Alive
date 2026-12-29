@@ -8,6 +8,19 @@ SERVER=HOME/'.unsloth/llama.cpp/build/bin/Release/llama-server.exe'
 WEIGHTS=Path(os.getenv('GLIMMER_GGUF','R:/LocalAI/Models/Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf'))
 class Problem(Exception): pass
 
+def gguf(path):
+    try:
+        if not path.is_absolute() or path.suffix.lower() != '.gguf':
+            return False
+        with path.open('rb') as f:
+            return f.read(4) == b'GGUF'
+    except (OSError, ValueError):
+        return False
+
+def check_weights():
+    if not gguf(WEIGHTS):
+        raise Problem('Missing or invalid Glimmer GGUF. Use Configure model.cmd in setup, or load Glimmer in Studio and use Start Studio.cmd.')
+
 class Local:
     def __init__(self,cpu=False,gpu=False):
         self.gpu=gpu
@@ -22,7 +35,8 @@ class Local:
         self.truncated=False
     def connect(self):
         if self.direct:
-            if not SERVER.is_file() or not WEIGHTS.is_file(): raise Problem("Missing Unsloth llama-server or Glimmer GGUF. See README.")
+            check_weights()
+            if not SERVER.is_file(): raise Problem('Missing Unsloth llama-server. Run Doctor.cmd in setup or use Start Studio.cmd.')
             with socket.socket() as s:
                 s.bind(('127.0.0.1',0))
                 self.port=s.getsockname()[1]

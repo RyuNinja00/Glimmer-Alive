@@ -11,14 +11,7 @@ sys.path.insert(0, str(APP))
 import model
 
 
-def gguf(path):
-    try:
-        if not path.is_absolute() or path.suffix.lower() != '.gguf':
-            return False
-        with path.open('rb') as f:
-            return f.read(4) == b'GGUF'
-    except (OSError, ValueError):
-        return False
+gguf = model.gguf
 
 
 def choose():

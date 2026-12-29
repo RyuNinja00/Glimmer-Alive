@@ -38,8 +38,10 @@ def validate(name):
     raise ValueError('Excluded file '+name)
 
 
-def smoke(bundle):
+def smoke(bundle, simulate=False):
     def run(*args, reject=False):
+        if simulate and args[0].name.startswith('test_'):
+            args = (ROOT/'tests/isolated.py', *args)
         r = subprocess.run([sys.executable,'-I','-B','-X','utf8',*args],capture_output=True)
         if (r.returncode != 0) != reject:
             raise RuntimeError((r.stdout+r.stderr).decode('utf8',errors='replace')[-800:])
@@ -50,7 +52,7 @@ def smoke(bundle):
             if archive.testzip() is not None:
                 raise RuntimeError('Archive CRC error')
             archive.extractall(src)
-        dest = base / 'Fresh installation'
+        dest = base / 'OneDrive - Test' / 'Mélanie 測試' / 'Fresh installation'
         run(src/'install.py','--verify')
         run(src/'install.py','--destination',dest)
         profile=dest/'GlimmerCompanion-v2'
@@ -58,8 +60,11 @@ def smoke(bundle):
         profile.mkdir()
         sentinel=profile/'state.json'
         sentinel.write_bytes(b'dummy existing profile')
+        named=dest/'Companion-Profile-demo'/'state.json'
+        named.parent.mkdir()
+        named.write_bytes(b'named profile')
         run(src/'install.py','--destination',dest)
-        if sentinel.read_bytes()!=b'dummy existing profile':
+        if sentinel.read_bytes()!=b'dummy existing profile' or named.read_bytes()!=b'named profile':
             raise RuntimeError('Profile modified')
         run(dest/APP/'test_avatar.py')
         run(dest/APP/'test_handy.py')
@@ -75,6 +80,8 @@ def smoke(bundle):
             run(src/'install.py','--destination',base/'Rejected',reject=True)
             if (base/'Rejected'/APP).exists():raise RuntimeError('Damaged source accepted')
             path.write_bytes(buf)
+        if list(dest.glob('Companion-stage-*')) or named.read_bytes()!=b'named profile':
+            raise RuntimeError('Staging left behind or named profile changed')
         print('PASS fresh install, repeat, profile preservation, local edits, two corruptions, avatar and bridge tests')
 
 
@@ -83,7 +90,10 @@ def main():
     parser.add_argument('--refresh', action='store_true', help='Update hashes for the existing reviewed list')
     parser.add_argument('--manifest-only', action='store_true')
     parser.add_argument('--check', action='store_true',help='Rebuild to temp and compare the tracked archive')
+    parser.add_argument('--simulate-account',action='store_true',help='Non-Windows CI only. Run installed tests using a disposable simulated account.')
     args=parser.parse_args()
+    if args.simulate_account:
+        print('Simulated account for installed tests. Native Windows qualification still required.')
     spec=json.loads(MANIFEST.read_bytes())
     current={name:checksum(validate(name).read_bytes()) for name in sorted(spec)}
     if spec!=current and not args.refresh:
@@ -100,7 +110,7 @@ def main():
                 info.create_system=0
                 info.external_attr=32
                 archive.writestr(info,validate(name).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
-        smoke(bundle)
+        smoke(bundle,args.simulate_account)
         b=bundle.read_bytes()
         receipt=(checksum(b)+'  '+OUT.name+'\n').encode('ascii')
         sha=OUT.with_suffix('.zip.sha256')
