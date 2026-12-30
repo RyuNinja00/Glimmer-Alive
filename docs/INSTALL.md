@@ -50,6 +50,17 @@ $env:GLIMMER_GGUF = 'D:\Models\Your-Muse-Glimmer-1.5.gguf'
 
 The legacy fallback is an R-drive path. You do not need an R drive. Set the variable or use shared Studio. To remove the persistent setting later, open Windows **Edit environment variables for your account**, remove `GLIMMER_GGUF` or restore its previous value, then sign out and back in.
 
+## Test this PC before installation
+
+Use the newly extracted setup folder. Run **Check this PC.cmd** there. The check needs the default Unsloth Studio Python environment, Windows account protection and a local Edge or Chrome installation. The browser check requires WebGL 2. It works without Node.js, npm or a separate test browser download. Leave the command window open.
+
+1. The tool verifies the application manifest, stages a temporary installation, repeats the install over a generated profile and checks account encryption. It runs the standalone test files in that temporary copy. Workshop and optional semantic search can be skipped.
+2. A separate, temporary browser profile sends a synthetic Chat message, tests a generated wardrobe, rejects a crossed drawing, transfers a pattern to a generated skinned VRM, checks fixed eyes, reshapes the nose and waist, visits five poses and verifies the saved result after reload. An unknown renderer or software fallback is marked **SKIP** for hardware confirmation.
+3. If the offline checks succeed, the tool attempts a temporary private Studio session with the configured GGUF. The same GPU admission checks apply to this run as to the private launcher. A missing backend, busy GPU or missing local GGUF leaves the live step skipped. The test does not borrow the model in an existing shared session. It never closes another session or sends a physical device command. Model loading and generation can take several minutes. To run only the offline part, use the Studio Python executable with `-I -B -X utf8 tools\check_pc.py` from setup.
+4. Review **Glimmer-PC-*.txt** in the extracted folder. **FAIL** means a check failed. **SKIP** identifies incomplete hardware or live verification. A passing offline run alone does not establish live compatibility. Unit test groups list their own optional skip counts. If the model fails to follow the drawing or appearance request, the corresponding step fails. Run **Doctor.cmd** for installation problems. Share only the summary file if you want help interpreting results.
+
+The tool leaves an existing installation and its profiles in place. Its synthetic files, temporary service and separate test browser are for this check only. It does not load your own VRM. Confirm its fit separately after installation.
+
 ## 4. Check the prerequisites and install
 
 Run **Doctor.cmd** in the extracted setup folder. A mandatory **MISSING** result needs repair. **CHECK** identifies a capability that may be optional for your chosen mode. Shared Studio can work even if Doctor cannot find a private GGUF or there is too little free GPU memory for a second copy. See [dependencies](DEPENDENCIES.md) for the files checked.

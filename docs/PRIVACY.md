@@ -38,6 +38,10 @@ A chosen reference is decoded in the browser. Only the dominant colors, pattern 
 
 When enabled, style planning checks current explicit clothing and color preferences on each request, sending only matching terms to the local model. It skips unreviewed or retired items, expired and restricted notes and paused learning or adaptation. The planner does not read Scene, private messages, raw conversation history, screenshots or camera feeds. A direct Chat invitation can supply the brief for that one design. The transient visible look can inform a private response. It never authorizes an external action.
 
+## Local verification
+
+**Check this PC.cmd** stages a disposable copy and synthetic profiles. Its temporary browser opens a separate profile with sync disabled. The optional inference stage uses the configured local model in a private Studio session. The summary file in setup contains test names, pass and skip counts, runtime and Windows build versions, a manifest identifier, GPU availability and renderer classification when available. It omits transcripts, generated text, drawings, model paths, private links and credentials. It is not uploaded. Delete the summary when no longer needed.
+
 ## Network boundaries
 
 Chat and avatar decisions use the local inference backend. Three.js and the starter model are local. Imported VRMs must embed their buffers and images. The optional device connection and controls send authentication and request data over HTTPS to Handy services. Script synchronization also uploads motion points to the script service. The offline preview can run without a device. Studio, browsers, OS services, optional tools and model downloads have their own network behavior.

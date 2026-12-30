@@ -14,6 +14,10 @@ For autonomous designs, enable **Let Glimmer invent and replace panels on her ow
 
 Install into a **new, empty parent folder**. The app and launcher keep their 2.5 names. Keep the [original 2.5 package](https://github.com/RyuNinja00/Glimmer-Alive/tree/main/downloads) intact. This preview has synthetic test coverage. Testing with a real Windows account, private Studio and personal exports remains open.
 
+## Check this PC
+
+To test the download before installing, extract the complete ZIP into a writable folder. Run **Check this PC.cmd** there. It tests a temporary installation with generated data and a separate browser profile. When private Studio, local weights and GPU headroom are available, it also loads Glimmer and attempts two fresh designs. Read the resulting **Glimmer-PC-*.txt** file for passes, failures and skipped checks. It stays on the PC. See the [Windows test guide](docs/INSTALL.md#test-this-pc-before-installation).
+
 ## First launch
 
 1. Install [Unsloth for Windows](https://unsloth.ai/download/windows) in its usual location. Obtain a compatible local Muse Glimmer 1.5 GGUF separately. See [requirements and model choices](docs/DEPENDENCIES.md).

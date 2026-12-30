@@ -42,7 +42,7 @@ npx playwright install chromium
 & $py -I -B -X utf8 .\tests\browser\run.py all
 ```
 
-Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution` or `freeform` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
+Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freeform` or `conflicts` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
 
 | Case | Important assertions |
 | --- | --- |
@@ -53,6 +53,7 @@ Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution` or `fre
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
 | evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
 | freeform | Blank designs, rejection, hand editing, pattern transfer, skinned import, pins, fitted appearance, alignment, an invitation, automatic redraw, reload and mobile width |
+| conflicts | Real Chat submission, unrelated project requests, guarded drawing, draft protection during generation and model swaps, stale saves in two tabs |
 
 ### Optional live inference
 
@@ -66,7 +67,25 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 
 The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
 
-## Freeform preview evidence
+## Freeform verification pass
+
+Use [Check this PC](INSTALL.md#test-this-pc-before-installation) for native verification. It runs in the extracted setup folder. The source tree also includes separate PC checker tests and a longer garment stress test.
+
+```powershell
+& $py -I -B -X utf8 .\tests\test_pc.py
+node tests/fit_stress.mjs
+& $py -I -B -X utf8 .\tests\browser\run.py conflicts
+```
+
+The following observations used temporary profiles on Linux with Python 3.12.16, the isolated account adapter and software Chromium. No physical commands were sent.
+
+- With CPU BGE weights the standalone suite passed 149 of 150 cases, skipping the optional Workshop check. Without the weights it passed 148, with the semantic case also skipped. Six setup cases and five checks of PC verification behavior passed. The latter include a missing GGUF, GPU admission, summaries with no child output, test failure reporting and separate browser launch arguments.
+- The 10,000-turn case returned 100 named and 92 paraphrased hits with four unrelated hits. The recorded warm p95 was 412 ms against a 500 ms target. The 50,000-turn save p95 was 339 ms and strict reload took 676 ms. The two-year replay covered 8,760 turns. Timing varies with hardware and concurrent work.
+- The conflict case originally triggered a wardrobe change for a cake, a circuit board, reported speech and a definition question. It also exposed canvas edits during generation, disabled buttons re-enabled after Chat and a stale-tab warning that could disappear. Additional checks cover a blocked blank drawing, a direct try-on invitation and a cancelled model change. The active tab must never overwrite the other tab’s newer saved look.
+- The stress case exercised 41 designs across five poses, up to 108 corners and 205,800 generated panel vertices. All 124 generated geometries and materials and 41 skeletons received cleanup calls. This checks disposal and numeric stability. It cannot detect every visual intersection or measure hardware VRAM.
+- The PC browser sequence used a scripted model and software renderer. Native batch launch, Windows account APIs, private Studio and an actual local GPU still require an attached Windows system. The dedicated test server adds two script routes and a bounded result callback for this run only. The normal server has none of these test routes.
+
+## Earlier Freeform preview evidence at 7215576
 
 Use the same isolated environment and commands below. The current branch additionally runs `node tests/freeform.mjs` and includes `freeform` in the browser suite.
 

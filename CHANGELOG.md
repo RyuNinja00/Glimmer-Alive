@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## Freeform verification update · dev/evolving-atelier
+
+- Fixed false style requests in ordinary conversation, an unintended fallback when drawing was locked, and lost pattern edits while a request was pending or a model was changed.
+- Restored editor button states after Chat. A stale tab keeps its conflict warning and the app waits for a successful save before confirming a manual save.
+- Added **Check this PC.cmd** to the extracted Windows package, a two-tab regression case, a garment stress case and a local report. This changes no conversation schema or device behavior.
+
 ## Freeform preview · dev/evolving-atelier
 
 - Added blank polygon drafting for Glimmer and a manual editor with panel layering, per-corner lift, mirrored limbs, independent fabric and colors, transferable JSON and pose checks. A fresh request requires new outlines and retries a truncated drawing once.
