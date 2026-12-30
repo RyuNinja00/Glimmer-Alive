@@ -206,6 +206,23 @@ def outlines(encoded):
     return sorted((place,edges(points)) for place,_,_,points in json.loads(encoded))
 
 
+# The planner can echo a requested eye color even after the field is excluded.
+# Check direct color claims against the effective look before saving a reason.
+EYE_COLOR = r'hazel|amber|ocean|umber|violet|blue|green|brown|grey|gray|purple|red|gold|pink|black'
+EYE_CLAIM = re.compile(rf'\b(?:({EYE_COLOR})[- ](?:eyes?|irises)|'
+                       rf'(?:eyes?|irises|eye colou?r) (?:are |is |to |remain |look |now |still )*({EYE_COLOR}))\b',re.I)
+
+
+def grounded_reason(why,prior,look):
+    current=look.get('eyes',prior.get('eyes'))
+    if not any((a or b).lower()!=current for a,b in EYE_CLAIM.findall(why)):
+        return why
+    if not isinstance(current,str) or not re.fullmatch(EYE_COLOR,current):
+        return ''
+    verb='remains' if current==prior.get('eyes') else 'is'
+    return f'Eye color {verb} {current}.'
+
+
 def plan(s,model,d):
     import life,core
     p=s['profile']
@@ -281,7 +298,7 @@ def plan(s,model,d):
                 revisit=raw.get('revisit')
                 extras['revisit']=revisit if type(revisit) is int and 3<=revisit<=12 else 6
                 if raw.get('keep') is True and not required:
-                    return dict(look={},why=why,keep=True,**extras)
+                    return dict(look={},why=grounded_reason(why,prior,{}),keep=True,**extras)
             if all(k in raw for k in required):
                 keys=[k for k in choices if k in raw]
                 if can_draw and 'panels' in raw:
@@ -290,7 +307,8 @@ def plan(s,model,d):
                                       outlines(raw['panels'])==outlines(pattern(previous,surfaces))):
                         raise ValueError('Draw a new outline')
                 if keys and all((k=='panels' and can_draw) or valid(k,raw[k]) for k in keys):
-                    return dict(look={k:raw[k] for k in keys},why=why,**extras)
+                    look={k:raw[k] for k in keys}
+                    return dict(look=look,why=grounded_reason(why,prior,look),**extras)
         except (ValueError,TypeError,RecursionError):pass
         system+=' Copy choices exactly and include required keys.'
         if can_draw:system+=' For panels use simple non-crossing polygons in perimeter order with integer triples. Include a new pattern when required.'

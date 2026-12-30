@@ -21,6 +21,8 @@ const assert=require('node:assert/strict');
   const idle=()=>p.waitForFunction(()=>!busy);
   await avatar();
   await p.click('#vReport summary');
+  // The details toggle event populates the report after the click.
+  await p.waitForFunction(()=>document.querySelector('#vReportText').textContent.length>0);
   assert.match(await p.textContent('#vReportText'),/Bones · .*hips/);
   assert.match(await p.textContent('#vReportText'),/Eyes · \d+/);
   await p.check('#vUseNotes');await p.check('#vEnable');

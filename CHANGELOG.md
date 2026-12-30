@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## Native Windows verification · dev/evolving-atelier
+
+- Check this PC now follows Edge across a launcher restart and releases the disposable browser tree on exit.
+- New styling explanations replace conflicting direct eye-color claims with the effective setting when known. Existing saves, permissions and the v4 conversation format are unchanged.
+- Added live Chat coverage for autonomous styling, a local VRM deformation test and Windows process tests. The compatibility report check waits for the browser's toggle event.
+
 ## Freeform verification update · dev/evolving-atelier
 
 - Fixed false style requests in ordinary conversation, an unintended fallback when drawing was locked, and lost pattern edits while a request was pending or a model was changed.

@@ -28,7 +28,7 @@ Check each result before continuing. The command file pauses on completion and s
 | `check.py` | 25 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
-| `test_style.py` | 14 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
+| `test_style.py` | 15 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
 
 To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` for the synthetic two-year replay. Inspect `Learning checks.cmd` and `Scene checks.cmd` before running because they load a real model.
 
@@ -66,6 +66,30 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 ```
 
 The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+
+## Native Windows verification
+
+Development started at `a32214d` on `dev/evolving-atelier`. The test PC ran Windows build 26300, Python 3.13.18 from Unsloth Studio, Edge 159.0.4402.78, Node 26.15.1, Playwright 1.66.1 and Chromium 161.0.8219.4. The RTX 4070 Ti had 12,282 MiB and the PC had 32 GB RAM. All application profiles were generated. No physical transport was enabled.
+
+### Live inference
+
+- `tools/check_pc.py --live-if-idle` initially stopped at Edge launcher exit and failed to clean up its temporary files. After tracking the browser tree as a Windows job, the scripted sequence took 4 seconds and the live browser sequence took 39 seconds excluding startup. Both confirmed RTX WebGL 2, Chat, two drawings, rejection, transfer, undo, shaping, five poses, reload and storage isolation. Studio loaded Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS at 24,576 tokens.
+- The first live avatar run kept fixed amber eyes but its explanation claimed violet. In the corrected run the displayed explanation and subsequent Chat reply both reported amber. An invited change switched a day dress to a wrap dress. Free GPU memory measured 693 MiB before opening Avatar, 550 MiB after and 408 MiB in Chat. The earlier run reached 306 MiB. These are snapshots, not a guaranteed minimum.
+- In a measured `freeform --live` run both original designs passed on their first attempt. Mira received four panels in 17.9 seconds and the skinned import three in 11.4 seconds. The harness verified transfer, undo, fixed eyes, nose and waist edits and reload. It then opened a fresh browser against the saved import and sent three ordinary Chat messages. The third triggered one autonomous request. Glimmer changed the motif, thread, placement, scale and border and scheduled a six-reply interval. The result survived reload. A repeat with an explicit save acknowledgment check passed both drafts on the first attempt (three and two panels), changed six styling fields and persisted a six-reply interval. Future decisions may legitimately keep the current look.
+- The live device case used 13 simulated requests including STOP, with zero external requests, no remaining lease and no wardrobe write. Direct CPU inference also answered at 8,192 tokens. Direct GPU reflection and the 20 dialogue probes completed without truncation. Capability replies can be local and prompt adherence varied. These probes have no automatic quality threshold.
+- Two 100-window direct GPU memory probes selected 75/80 and 76/80 positive examples. There were nine abstentions, zero false picks, zero ungrounded selections and zero generation failures. All 40 negative windows stayed clear.
+
+### Regression and graphics
+
+- Standalone runs passed 150 of 151 tests with one optional Workshop skip. The six Workshop operations passed separately. Six setup checks and six PC checker tests passed on Windows. The original RC2 reader and Freeform alternated twice on a generated DPAPI file. All three synthetic notes and both callback and project flags survived.
+- Acceptance returned 100 named and 92 paraphrased hits with four unrelated hits. Cold and warm p95 at 10,000 turns were 453 and 217 ms respectively. At 50,000 turns save p95 was 175 ms and strict reload took 334 ms. The two-year replay passed with 8,760 turns and local CPU BGE.
+- All eight scripted browser cases passed together after waiting for the compatibility report to populate. Coverage includes context-loss recovery, two tabs, private isolation, a corrected flat lay and an automatic redraw. Reference, generated rig and stress suites passed. The latter exercised 41 designs, released 124 geometries and materials and released 41 skeletons.
+- For optional real-file checks, run `node tests/browser/rigs.cjs <file.vrm> [more.vrm ...]` using authorized local samples. The harness serves only bundled browser modules and the selected bytes through intercepted browser requests. It checks referenced vertices after skinning, both shape extremes, three fitted meshes, five rendered poses per extreme, exact neutral reset and unchanged input files. It creates no profile and uses no model.
+- [VRoid AvatarSample A, B and C](https://github.com/madjin/vrm-samples/tree/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/stable) exercised VRM 0.x. [Pixiv's constraint twist sample](https://github.com/pixiv/three-vrm/blob/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm) exercised VRM 1.0. In that order, nose edits moved 282, 375, 360 and 426 referenced vertices by over 0.1 mm. Waist edits moved 1,024, 1,167, 914 and 800. All four passed. No samples are packaged.
+
+### Still open
+
+These files do not establish compatibility with three independent adult creators or rule out clipping. A personal export, long VRAM soak, second real Windows account, clean machine, normal shared-session credential discovery, physical hardware and owner pilot remain unverified. The private Studio tests use disposable credentials. No personal data or main profile is required to repeat the developer suite.
 
 ## Freeform verification pass
 
@@ -105,7 +129,7 @@ node tests/reference.mjs
 node tests/freeform.mjs
 ```
 
-The six setup tests cover a blank profile, configuration and header checks, mocked shared Studio and direct CPU modes, a failed launcher rename and portable recovery with two disposable account keys. The mock process test skips on Windows. The synthetic v4 profile generator preserves project and callback fixtures. Confirm the second account cannot read the first account's protected state. A bad passphrase must leave the destination unchanged. Check that restoring the previous file reverses a successful recovery.
+The six setup tests cover a blank profile, configuration and header checks, mocked shared Studio and direct CPU modes, a failed launcher rename and portable recovery with two disposable account keys. On Windows the simulated CPU launcher also substitutes the process and job APIs. The synthetic v4 profile generator preserves project and callback fixtures. Confirm the second account cannot read the first account's protected state. A bad passphrase must leave the destination unchanged. Check that restoring the previous file reverses a successful recovery.
 
 ### Non-Windows reproduction
 

@@ -12,7 +12,7 @@ Select **Avatar → Design from scratch**. Glimmer can draft an outfit from a bl
 
 For autonomous designs, enable **Let Glimmer invent and replace panels on her own** in **Freehand pattern studio**, allow **Free face & body** if desired, enable the avatar in Chat, select **Let Glimmer decide when** and save. Read the [controls and example request](Companion-2.5/AVATAR.md#create-an-outfit-from-a-blank-pattern).
 
-Install into a **new, empty parent folder**. The app and launcher keep their 2.5 names. Keep the [original 2.5 package](https://github.com/RyuNinja00/Glimmer-Alive/tree/main/downloads) intact. This preview has synthetic test coverage. Testing with a real Windows account, private Studio and personal exports remains open.
+Install into a **new, empty parent folder**. The app and launcher keep their 2.5 names. Keep the [original 2.5 package](https://github.com/RyuNinja00/Glimmer-Alive/tree/main/downloads) intact. This preview passed native Windows checks with local Glimmer, WebGL 2 and generated profiles. The [test record](docs/TESTING.md#native-windows-verification) covers public VRM samples and remaining limits. Check personal exports separately.
 
 ## Check this PC
 

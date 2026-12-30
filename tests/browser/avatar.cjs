@@ -68,6 +68,7 @@ const assert=require('assert'),fs=require('fs');
  await p.click('#vAlbum summary');await p.fill('#vTitle','My garden');const fav=await fields();await p.click('#vStar');
  await p.selectOption('#field-fabric','rose');await p.locator('#vShelf button').first().click();assert.deepEqual(await fields(),fav);
  await p.selectOption('#vStyle','please');await ask('Try a new formal style with violet eyes, using what you know about my likes.');assert.equal((await fields()).eyes,'amber');
+ assert.doesNotMatch(await p.textContent('#vWhy'),/\bviolet eyes\b/i);
  await p.selectOption('#vInitiative','invite');await p.click('#vKeep');await p.waitForTimeout(350);
  const kept=await fields();await p.reload();await p.waitForFunction(()=>!!state&&!busy);await p.click('[data-tab=atelier]');await p.waitForSelector('#field-expression');assert.deepEqual(await fields(),kept);
  assert.equal(await p.inputValue('#rule-eyes'),'pin');assert((await p.textContent('#vShelf')).includes('My garden'));assert((await p.textContent('#vRatings')).includes('forest'));

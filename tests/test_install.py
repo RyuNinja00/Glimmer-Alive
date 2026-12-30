@@ -64,8 +64,12 @@ class Setup(unittest.TestCase):
         self.assertFalse(dest.exists())
         self.assertEqual(core.load(dest)['history'],[])
 
-    @unittest.skipIf(os.name=='nt','Use an isolated non-Windows runner for the simulated process test')
     def test_cpu_command_and_cleanup(self):
+        if os.name=='nt':
+            # A fake PID must never be passed to the real Windows job APIs.
+            from unittest.mock import MagicMock
+            modules={key:MagicMock() for key in ('win32api','win32con','win32job')}
+            self.enterContext(patch.dict(sys.modules,modules))
         client=model.Local(cpu=True)
         with patch.object(model,'WEIGHTS',self.file),patch.object(model,'SERVER',self.file), \
                 patch('subprocess.Popen') as child,patch.object(client,'get',side_effect=[dict(status='ok'),{}]), \
@@ -73,6 +77,8 @@ class Setup(unittest.TestCase):
             child.return_value.poll.return_value=None
             conn.return_value.getresponse.return_value.status=401
             client.connect()
+            if os.name=='nt':
+                modules['win32job'].AssignProcessToJobObject.assert_called_once()
             cmd=child.call_args.args[0]
             self.assertEqual(cmd[cmd.index('-m')+1],self.file)
             self.assertEqual(cmd[cmd.index('--device')+1],'none')

@@ -138,13 +138,9 @@ def browser(folder,model,launch,report,timeout):
                 and look['waist']=='fitted' and len(json.loads(look['panels']))>=2)
             report('PASS' if ok else 'FAIL','Stored profile, appearance separation and device isolation')
         finally:
-            if process is not None and process.poll() is None:
-                process.terminate()
-                try:process.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
             srv.shutdown()
+            if process is not None:
+                process.close()
             report('INFO',f'Browser run took {round(time.monotonic()-started)} seconds')
 
 
@@ -156,13 +152,55 @@ def desktop_browser():
             if exe.is_absolute() and exe.is_file():return exe
 
 
+class BrowserJob:
+    """Track the disposable browser tree even if Edge relaunches itself."""
+    def __init__(self,command):
+        import win32api,win32job,win32process
+        import secrets
+        self.job=win32job.CreateJobObject(None,'GlimmerCheck-'+secrets.token_hex(16))
+        kind=win32job.JobObjectExtendedLimitInformation
+        info=win32job.QueryInformationJobObject(self.job,kind)
+        info['BasicLimitInformation']['LimitFlags'] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        win32job.SetInformationJobObject(self.job,kind,info)
+        # Assign before the launcher can spawn a replacement and exit.
+        process,thread,_,_=win32process.CreateProcess(
+            None,subprocess.list2cmdline(command),None,None,False,
+            win32process.CREATE_SUSPENDED | subprocess.CREATE_NO_WINDOW,
+            None,None,win32process.STARTUPINFO())
+        try:
+            win32job.AssignProcessToJobObject(self.job,process)
+            win32process.ResumeThread(thread)
+        except BaseException:
+            win32api.TerminateProcess(process,1)
+            self.job.Close()
+            raise
+        finally:
+            thread.Close()
+            process.Close()
+
+    def poll(self):
+        import win32job
+        info=win32job.QueryInformationJobObject(self.job,win32job.JobObjectBasicAccountingInformation)
+        return None if info['ActiveProcesses'] else 0
+
+    def close(self):
+        import win32job
+        try:
+            win32job.TerminateJobObject(self.job,0)
+            end=time.monotonic()+8
+            while self.poll() is None:
+                if time.monotonic()>end:raise TimeoutError('Browser job did not exit')
+                time.sleep(.05)
+        finally:
+            self.job.Close()
+
+
 def windows_launch(exe):
     def launch(link,profile):
         # A dedicated temporary browser profile prevents reuse of an open window.
-        return subprocess.Popen([str(exe),'--headless=new','--no-first-run','--no-default-browser-check',
+        return BrowserJob([str(exe),'--headless=new','--no-first-run','--no-default-browser-check',
             '--disable-sync','--disable-background-networking','--enable-gpu','--use-angle=d3d11',
-            '--window-size=1300,900','--user-data-dir='+str(profile),link],
-            stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            '--window-size=1300,900','--user-data-dir='+str(profile),link])
     return launch
 
 

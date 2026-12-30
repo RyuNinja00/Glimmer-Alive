@@ -64,8 +64,23 @@ class Pc(unittest.TestCase):
             gpu.return_value=(11301,10)
             self.assertTrue(pc.live_ready(self.report))
 
+    @unittest.skipUnless(sys.platform=='win32','Windows job objects')
+    def test_launcher_exit_does_not_abandon_child(self):
+        import time
+        marker=self.path/'child ready'
+        child=f"import time,pathlib; pathlib.Path({str(marker)!r}).touch(); time.sleep(30)"
+        parent=f"import subprocess,sys; subprocess.Popen([sys.executable,'-I','-c',{child!r}])"
+        job=pc.BrowserJob([sys.executable,'-I','-c',parent])
+        try:
+            end=time.monotonic()+8
+            while not marker.exists() and time.monotonic()<end:time.sleep(.05)
+            self.assertTrue(marker.exists())
+            self.assertIsNone(job.poll())
+        finally:
+            job.close()
+
     def test_launch_isolation(self):
-        with patch('subprocess.Popen') as spawn:
+        with patch.object(pc,'BrowserJob') as spawn:
             pc.windows_launch(self.path/'msedge.exe')('temporary-test-page',self.path/'isolated')
         command=spawn.call_args.args[0]
         self.assertIn('--user-data-dir='+str(self.path/'isolated'),command)

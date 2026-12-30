@@ -74,6 +74,20 @@ class Style(unittest.TestCase):
         self.assertEqual(self.plan(dict(contour='7240'))['look'],dict(contour='7240'))
         self.assertEqual(set(self.prompt['drawingFormats']),{'contour','stitches'})
 
+    def test_explanation_matches_applied_eyes(self):
+        self.data['prior']['eyes']='amber'
+        claim='I kept the forest fabric and gave you violet eyes to try tonight.'
+        for extra in ({},dict(eyes='violet')):
+            result=self.plan(dict(garment='lingerie',why=claim,**extra))
+            self.assertEqual(result['look'],dict(garment='lingerie'))
+            self.assertEqual(result['why'],'Eye color remains amber.')
+        self.assertEqual(self.plan(dict(keep=True,why=claim),evolve=True)['why'],'Eye color remains amber.')
+        reason='Violet trim goes with my amber eyes.'
+        self.assertEqual(self.plan(dict(garment='sweater',why=reason))['why'],reason)
+        self.data['choices']['eyes']=['amber','violet']
+        self.assertEqual(self.plan(dict(eyes='violet',why=claim))['why'],claim)
+        self.assertEqual(self.plan(dict(eyes='violet',why='My eyes are amber.'))['why'],'Eye color is violet.')
+
     def test_reject_malformed_drawings(self):
         for k,v in [('stitches','<script>'),('stitches','0123456789abcdef0'),('contour',[1,2,3,4]),
                     ('contour','١٢٣٤'),('contour','9843\n'),('contour','99999'),('garment','suit')]:

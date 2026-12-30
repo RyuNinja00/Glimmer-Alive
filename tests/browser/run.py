@@ -8,6 +8,21 @@ sys.path.insert(0, str(APP))
 import start, core, handy_bridge, vault
 from private_studio import PrivateStudio
 
+class MeasuredStudio(PrivateStudio):
+    """Count real planning attempts without saving prompts or generated content."""
+    def stream(self,messages,**options):
+        if 'patternSurfaces' in messages[-1]['content']:
+            started=time.monotonic()
+            status='interrupted'
+            try:
+                yield from super().stream(messages,**options)
+                status='truncated' if self.truncated else 'finished'
+            finally:
+                print('Live panel planner attempt',round(time.monotonic()-started,2),'s',status,flush=True)
+        else:
+            yield from super().stream(messages,**options)
+
+
 class FakeChat:
     name='Glimmer test'
     context=8192
@@ -58,7 +73,8 @@ class FakeStyleModel:
     def stream(self,messages,**kw):
         if 'choices' in messages[-1]['content']:
             d=json.loads(messages[-1]['content'])
-            yield json.dumps(dict({k:v[-1] for k,v in d['choices'].items()},why='I chose a softer look for a rainy afternoon.'))
+            why='I chose violet eyes.' if 'violet eyes' in d['occasion'] else 'I chose a softer look for a rainy afternoon.'
+            yield json.dumps(dict({k:v[-1] for k,v in d['choices'].items()},why=why))
         else:yield 'I like the stars.'
 
 class DrawingModel(FakeStyleModel):
@@ -133,7 +149,7 @@ class ConflictModel(FakeStyleModel):
 def run(test, live):
     if live and test not in ('avatar','device','freeform'):
         raise SystemExit('Live mode is only available for avatar, device or freeform.')
-    model = PrivateStudio() if live else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
+    model = MeasuredStudio() if live else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
     with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
@@ -191,6 +207,21 @@ def run(test, live):
                             assert count==2 and closet['creative'][ident]['next']==7
                             assert closet['looks'][ident]['nose']=='larger'
                             assert closet['mappings'][ident]['alignment']['mouth']==4
+                        else:
+                            # The manual case above must leave conversation bytes unchanged.
+                            # Now use actual Chat submissions against the saved import.
+                            try:
+                                result=subprocess.run(['node',str(Path(__file__).with_name('autonomy.cjs')),srv.link],
+                                                      cwd=work,timeout=1600)
+                            except subprocess.TimeoutExpired:
+                                raise SystemExit('Timed out in live autonomous styling') from None
+                            if result.returncode:raise SystemExit('Failed live autonomous styling')
+                            state=core.load(srv.path,strict=True)
+                            assert len(state['history'])==3 and '_visual' not in state
+                            assert not sim.calls and not srv.handy.owner
+                            saved=srv.closet.read()
+                            assert saved['id']==ident and saved['looks'][ident]['eyes']=='amber'
+                            assert 3<=saved['creative'][ident]['next']<=12
                     print('PASS',test,flush=True)
                 finally:srv.shutdown()
         finally:

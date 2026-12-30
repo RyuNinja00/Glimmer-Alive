@@ -10,7 +10,7 @@ This branch starts with installation and recovery checks, then implements the pa
 
 | Area | Implemented here | Still to verify |
 | --- | --- | --- |
-| 2.5.1 | Preflight for both owned backends, disposable shared Studio and bad path cases, rollback on launcher failure, simulated redirected Unicode destinations and a generated v4 fixture with simulated account recovery | Clean Windows PC, actual second Windows account, real DPAPI and Studio startup, genuine RC2 reader |
+| 2.5.1 | Preflight for both owned backends, disposable shared Studio and bad path cases, rollback on launcher failure, simulated redirected Unicode destinations and a generated v4 fixture with simulated account recovery | Clean Windows PC, actual second Windows account and default shared Studio sign-in |
 | 2.6 | Compatibility report, channel mapping, conservative atlas handling, skinned rig checks, original polygon panels on both avatar types, calibrated face and body deformation without custom morphs, repeated fit and disposal checks | Three licensed independent adult exports in the full pose matrix, alternate renderer comparison, long-run VRAM with inference |
 | 2.7 | Existing memory eligibility reused for style preferences, explicit corrections and suppression covered, optional encoder compatibility and bounded in-memory lookup reuse | Larger held-out accuracy study and comparative indexing benchmarks |
 | 2.8 | Opt-in drawing, complete redrafts, keep decisions, per-model fitting, portable pattern JSON, explicit reference and rating sources, more conservative invitations | Owner pilot, voice study and portable avatar export |
