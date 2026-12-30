@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
   const p=await browser.newPage({viewport:{width:410,height:855}});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
-  p.setDefaultTimeout(16000);
+  p.setDefaultTimeout(process.argv[3]==='live'?90000:16000);
   const idle=()=>p.waitForFunction(()=>!busy&&state);
   const click=async selector=>{await p.click(selector);await idle()};
   const press=async name=>{await p.getByRole('button',{name,exact:true}).click();await idle()};

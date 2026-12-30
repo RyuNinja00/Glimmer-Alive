@@ -147,8 +147,8 @@ class ConflictModel(FakeStyleModel):
 
 
 def run(test, live):
-    if live and test not in ('avatar','device','freeform'):
-        raise SystemExit('Live mode is only available for avatar, device or freeform.')
+    if live and test not in ('avatar','device','freeform','psychology'):
+        raise SystemExit('Live mode is only available for avatar, device, freeform or psychology.')
     model = MeasuredStudio() if live else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
@@ -188,6 +188,12 @@ def run(test, live):
                     else:assert not sim.calls
                     if test=='psychology':
                         data=core.load(srv.path,strict=True)
+                        assert len(data['history'])==2
+                        assert all(h['mode']=='chat' and h['reply'] and not h['truncated']
+                                   and not h.get('grounding') and not h.get('receipt') for h in data['history'])
+                        if live:
+                            assert isinstance(model,MeasuredStudio) and all('Coffee? <script>' not in h['reply'] for h in data['history'])
+                            print('PASS two live Chat replies from the psychology browser flow',flush=True)
                         assert not data['adapt'] and not data['dialogue']['auto']
                         assert data['dialogue']['styles']=={'connection':'stay'}
                         assert not data['dialogue']['signals'] and not data['mood']
