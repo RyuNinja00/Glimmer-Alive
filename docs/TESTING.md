@@ -25,7 +25,7 @@ Check each result before continuing. The command file pauses on completion and s
 | `test_release.py` | 17 | Release, export, migration, recovery and failure handling |
 | `test_life.py` | 20 | Memory and relationship continuity |
 | `test_roadmap.py` | 48 | Recall, adaptation, proposals, privacy and reliability |
-| `check.py` | 25 | Core behavior, transport, error cases and optional Workshop integration |
+| `check.py` | 27 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
 | `test_style.py` | 15 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
@@ -53,7 +53,7 @@ Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freef
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
 | evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
 | freeform | Blank designs, rejection, hand editing, pattern transfer, skinned import, pins, fitted appearance, alignment, an invitation, automatic redraw, reload and mobile width |
-| conflicts | Real Chat submission, unrelated project requests, guarded drawing, draft protection during generation and model swaps, stale saves in two tabs |
+| conflicts | Real Chat submission, unrelated project requests, guarded drawing, draft protection during generation, model swaps and Undo, discard of raw pattern text, failed save and retry, stale saves in two tabs |
 
 ### Optional live inference
 
@@ -66,6 +66,13 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 ```
 
 The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+
+## Windows audit after `e5e70d1`
+
+- Reproduced an idle review during quiet hours, inconsistent Studio status fields, a straight edge subdivision accepted as a new outline, automatic styling after a failed save, old JSON surviving discard and a draft lost on Undo. Added regression coverage for all six.
+- Standalone passed 152 cases and skipped the optional Workshop case. The expanded run passed all 153. Six installer tests, seven PC checker tests, the 50,000-turn storage check and the 730-day replay passed. Recall at 10,000 records took 450 ms cold and 222 ms warm at p95 on this run.
+- All eight scripted browser cases passed. The conflict case now cancels Undo, verifies the draft, reverts to the fitted pattern and uses the same undo entry. The geometry tests passed 41 designs across five poses. All four licensed sample rigs passed deformation checks again. Device transport remained simulated.
+- Separately, `freeform --live` used Muse-Glimmer 1.5 in private Studio. Mira received four panels in 22.1 seconds and the skinned import three in 15.5 seconds. After three Chat replies, Glimmer changed motif and thread. Transfer, pins, body and nose edits and reload passed.
 
 ## Native Windows verification
 

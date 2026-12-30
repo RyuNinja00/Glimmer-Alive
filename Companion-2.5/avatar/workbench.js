@@ -72,6 +72,7 @@ export function editor(model,wear,canEdit=()=>true){
  function load(i){
   index=Math.max(0,Math.min(i,list.length));
   by('Pieces').value=index;
+  by('PatternData').value=saved;
   const [where,col,fold,p]=list[index]||['body','fabric',0,[]];
   points=structuredClone(p);corner=points.length-1;drag=-1;dirty=false;
   by('Surface').value=where;by('Dye').value=col.startsWith('#')?'custom':col;
@@ -82,7 +83,6 @@ export function editor(model,wear,canEdit=()=>true){
  function sync(value,force=false){
   if(!force&&saved===value)return;
   saved=value||empty;list=decode(saved,places);
-  by('PatternData').value=saved;
   by('PatternName').textContent=describe(saved)||'Blank pattern · no added panels';
   select(by('Pieces'),[...list.map(([where],i)=>[i,(i+1)+' · '+names[where]]),[list.length,'Blank panel']]);
   load(Math.min(index,Math.max(0,list.length-1)))

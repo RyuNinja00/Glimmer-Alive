@@ -1,5 +1,5 @@
 """Offline regression suite. Uses synthetic state in a temporary directory."""
-import unittest,tempfile,sys,json,threading,http.client,os
+import unittest,tempfile,sys,json,threading
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import core as c,model,start,workshop_link as w
@@ -142,6 +142,29 @@ class Suite(unittest.TestCase):
         m=model.Local()
         m.get=lambda path:dict(active_model='Other',is_gguf=True)
         with self.assertRaises(c.Problem):list(m.stream([]))
+    def test_studio_status_aliases(self):
+        from io import BytesIO
+        m=model.Local()
+        info=dict(model_name='Muse Glimmer',is_gguf=True,requested_context_length=12288)
+        m.get=lambda path:info
+        with patch.dict('os.environ',UNSLOTH_API_KEY='synthetic'):
+            m.connect()
+        m.request=lambda *a:BytesIO(b'data: {"choices":[{"delta":{"content":"Ready"}}]}\ndata: [DONE]\n')
+        self.assertEqual(list(m.stream([])),['Ready'])
+        for changed in [dict(active_model=None),dict(active_model='Other'),dict(is_gguf=False),dict(context_length=4096)]:
+            with patch.dict(info,changed),self.assertRaises(c.Problem):
+                list(m.stream([]))
+
+    def test_idle_quiet_hours(self):
+        self.s['last_activity']='2026-12-18T20:00:00+00:00'
+        self.s['profile'].update(quietStart=22,quietEnd=9,reach=False)
+        for hour in (22,2,8,9):
+            stamp=f'2026-12-19T{hour:02d}:00:00+00:00'
+            with patch.object(c,'now',return_value=stamp),patch.object(start.life,'background',return_value='review') as review:
+                result=start.idle(self.s,self)
+                self.assertEqual(review.call_count,int(hour==9))
+                self.assertEqual(result,'review' if hour==9 else None)
+
     def test_no_arbitrary_tools(self):
         with self.assertRaises(c.Problem):w.call('build_cad','abc')
     def test_loopback(self):

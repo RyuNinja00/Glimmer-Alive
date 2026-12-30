@@ -1,6 +1,6 @@
 """Dated continuity, local character drafting and opt-in follow-ups."""
-from datetime import datetime, timedelta
-import json,re,math,growth
+from datetime import datetime
+import json,re,growth
 from model import Problem
 
 EXTRAS=dict(story='',relationship='',interests='',idle=True,reach=False,quietStart=22,quietEnd=9)

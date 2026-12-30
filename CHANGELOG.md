@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## Windows audit · dev/evolving-atelier
+
+- Quiet hours block background model calls before they start. Studio connection, status and streaming share the same model and context checks.
+- A failed wardrobe save suspends automatic styling. Confirmed discard clears raw pattern edits. Undo, previous saves and saved looks ask before replacing an unfinished drawing.
+- Fresh design requests reject copies with extra points along a straight edge. Fitted geometry retains the original lift controls.
+
 ## Native Windows verification · dev/evolving-atelier
 
 - Check this PC now follows Edge across a launcher restart and releases the disposable browser tree on exit. Studio retries cleanup while workers release their files. The checker reports a failure if its temporary Studio home remains.

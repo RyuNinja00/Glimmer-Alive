@@ -72,6 +72,17 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>!busy&&!document.getElementById('msg').value);
   await p.click('[data-tab=atelier]');
   check(await p.isDisabled('#vExportPattern')&&await p.isDisabled('#vDeletePanel')&&await p.isDisabled('#vDropPoint'),'empty editor stays disabled after Chat');
+  // A full wardrobe leaves a preview unsaved. Automatic decisions must wait for a real save.
+  await p.route('**/wardrobe',route=>route.fulfill({json:{error:'Wardrobe full. Remove unused looks and save again.'}}),{times:1});
+  await p.selectOption('#field-fabric','sky');await save(p);
+  await p.waitForFunction(()=>document.getElementById('vInfo').textContent.includes('Wardrobe full'));
+  await p.click('[data-tab=chat]');
+  check(!(await after('Pick an outfit.')),'failed save protects unsaved preview from automatic styling');
+  await p.click('[data-tab=atelier]');await save(p);
+  await p.waitForFunction(()=>document.getElementById('vInfo').textContent.startsWith('Saved for this model.'));
+  await p.click('[data-tab=chat]');
+  check((await after('Pick an outfit.'))===1,'successful retry restores automatic styling');
+  await p.click('[data-tab=atelier]');await save(p);
   const q=await open();
   await q.selectOption('#field-fabric','teal');await save(q);
   await p.bringToFront();await p.selectOption('#field-fabric','ivory');await save(p);
@@ -89,6 +100,21 @@ const assert=require('node:assert/strict');
   await p.setInputFiles('#vFile',{name:'disposable.vrm',mimeType:'application/octet-stream',buffer:fixture()});
   await p.waitForFunction(()=>!document.getElementById('vFile').value);
   check(declined&&await p.inputValue('#vModels')==='mira'&&await p.inputValue('#vPatternData')===raw,'declining a model swap preserves an unfinished drawing');
+  p.once('dialog',d=>d.accept());
+  await p.click('#vNewPanel');
+  check(await p.inputValue('#vPatternData')==='[]','confirmed discard also clears unfitted JSON');
+  await p.fill('#vPatternData',raw);await p.click('#vApplyData');
+  const pending=raw.replace('55','65');
+  await p.fill('#vPatternData',pending);
+  let protectedUndo=false;
+  const cancelUndo=async dialog=>{protectedUndo=true;await dialog.dismiss()};
+  p.on('dialog',cancelUndo);
+  await p.click('#vUndo');p.off('dialog',cancelUndo);
+  check(protectedUndo&&await p.inputValue('#vPatternData')===pending,'declining undo retains the draft');
+  await p.click('#vRevertPanel');
+  check(await p.inputValue('#vPatternData')===raw,'revert still has the last fitted pattern');
+  await p.click('#vUndo');
+  check(await p.inputValue('#vPatternData')==='[]','cancelled undo does not consume the previous look');
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,480),e.stack.split('\n').filter(line=>line.includes('conflicts.cjs')).at(-1));process.exit(1)})

@@ -3,7 +3,6 @@ import re, unicodedata
 _WHITESPACE_RE = re.compile(r"\s+")
 
 
-import hashlib
 from dataclasses import dataclass, field
 
 # All five categories shipped across alpha.1 → v0.0.28; the schema validates all of them now

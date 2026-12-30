@@ -1,8 +1,8 @@
-import sys,unittest,tempfile,os
+import sys,unittest,tempfile
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-import core as c,life,recall,retrieval,start,encoder
+import core as c,life,retrieval,start,encoder
 from test_life import Stub
 
 class Roadmap(unittest.TestCase):
@@ -113,7 +113,7 @@ class Roadmap(unittest.TestCase):
         import continuity as a
         self.note('I like bicycles.')
         x=self.entry('We finished the quilt.',date='2026-01-04')
-        y=self.entry('Future secret',date='2099-03-03')
+        self.entry('Future secret',date='2099-03-03')
         self.ask('I cooked soup yesterday.','scene')
         for level in ['days','weeks','months']:
             data=str(a.timeline(self.s,dict(level=level),c.now()))

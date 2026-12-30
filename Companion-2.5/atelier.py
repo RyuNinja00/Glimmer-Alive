@@ -157,6 +157,10 @@ DRAWINGS = {
 SURFACES = ('body','arms','legs','leftarm','rightarm','leftleg','rightleg')
 PATTERN_GUIDE = """You can invent an original garment by drawing its panels. This one key is an exception to the flat catalog. Return panels as a JSON array of panels. Each panel is [surface,color,pleats,points]. Choose a surface from patternSurfaces. Use a six-digit #RRGGBB color or "fabric" for the current textile or "thread" for its accent. Pleats is an integer 0 to 20. Points are [u,v,lift] integer triples in perimeter order. Use 3 to 18 distinct corners per panel. Never cross edges or repeat the first point. The last point closes automatically. u from 0 to 100 wraps once around the body: 0 and 100 meet at the back, 25 and 75 are the sides, 50 is center front. v runs downward: 0 neck, 15 chest, 28 waist, 40 hips, 50 crotch, 72 knees, 100 ankles. Arms and legs run from 0 at shoulder or hip through 50 at elbow or knee to 100 at wrist or ankle. The plural surfaces produce a mirrored pair. Lift 0 to 36 cm offsets each corner outward. Build new asymmetrical outlines, open edges, flaring sections and layered colors as desired. Use continuous full wraps from u=0 to u=100 for coverage. Later panels lie outside earlier ones. Use 1 to 12 panels and no more than 108 points total. Prefer 3 to 6 purposeful panels. Return strict JSON using double quotes. No code, files or URLs."""
 
+def turn(a,b,c):
+    return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+
+
 def pattern(raw,surfaces):
     """Canonical, bounded numeric pattern. Match the browser's geometry checks."""
     if isinstance(raw,str):
@@ -164,8 +168,6 @@ def pattern(raw,surfaces):
         raw=json.loads(raw)
     def check(ok):
         if not ok:raise ValueError('Invalid pattern')
-    def turn(a,b,c):
-        return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
     def intersects(a,b,c,d):
         for k in (0,1):
             if max(a[k],b[k])<min(c[k],d[k]) or max(c[k],d[k])<min(a[k],b[k]):return False
@@ -201,7 +203,10 @@ def pattern(raw,surfaces):
 def outlines(encoded):
     """Compare perimeter edges without their order, winding, dye or surface finish."""
     def edges(points):
-        xy=[(u,v) for u,v,_ in points]
+        # Compare validated polygon bends. Extra points on straight runs
+        # still matter for lift during fitting, but don't change the outline.
+        xy=[(u,v) for i,(u,v,_) in enumerate(points)
+            if turn(points[i-1],points[i],points[(i+1)%len(points)])]
         return tuple(sorted(tuple(sorted(pair)) for pair in zip(xy,xy[1:]+xy[:1])))
     return sorted((place,edges(points)) for place,_,_,points in json.loads(encoded))
 

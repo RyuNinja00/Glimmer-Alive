@@ -1,5 +1,5 @@
 """Local inference only. No URL inputs, HTTP redirects, environment proxies or cloud fallback."""
-import os, http.client, json, subprocess, time, secrets, socket, sys
+import os, http.client, json, subprocess, time, secrets, socket
 from pathlib import Path
 
 HOME=Path.home()
@@ -20,6 +20,13 @@ def gguf(path):
 def check_weights():
     if not gguf(WEIGHTS):
         raise Problem('Missing or invalid Glimmer GGUF. Use Configure model.cmd in setup, or load Glimmer in Studio and use Start Studio.cmd.')
+
+def studio_identity(info):
+    # Use the same Studio field aliases at connect, status and generation.
+    name=info.get('active_model',info.get('model_name'))
+    context=int(info.get('context_length') or info.get('requested_context_length') or 8192)
+    return name,min(49152,context)
+
 
 class Local:
     def __init__(self,cpu=False,gpu=False):
@@ -109,13 +116,18 @@ class Local:
                     break
                 if self.key:break
         info=self.get('/api/inference/status')
-        name=info.get('active_model') or info.get('model_name')
+        name,context=studio_identity(info)
         if not isinstance(name,str) or 'glimmer' not in name.lower():
             raise Problem('Load the local Muse Glimmer model in Studio and retry.')
         if not info.get('is_gguf'):
             raise Problem('Load a local Glimmer GGUF in Studio.')
         self.name=name
-        self.context=min(49152,int(info.get('context_length') or info.get('requested_context_length') or 8192))
+        self.context=context
+    def verify_studio(self):
+        status=self.get('/api/inference/status')
+        name,context=studio_identity(status)
+        if name!=self.name or not status.get('is_gguf') or context<self.context:
+            raise Problem('Local GGUF changed. Restart Companion with Glimmer loaded.')
     def close(self):
         if self.child and self.child.poll() is None:
             self.child.terminate()
@@ -150,11 +162,7 @@ class Local:
             path='/v1/chat/completions'
             body=dict(model=self.name,messages=messages,enable_tools=False,mcp_enabled=False,
                       max_tokens=limit or 1600,reasoning_effort='low')
-        if not self.direct:
-            status=self.get('/api/inference/status')
-            if (status.get('active_model')!=self.name or not status.get('is_gguf')
-                or int(status.get('context_length') or status.get('requested_context_length') or 8192)<self.context):
-                raise Problem('Local GGUF changed. Restart Companion with Glimmer loaded.')
+        if not self.direct:self.verify_studio()
         emitted=False
         completed=False
         self.truncated=False

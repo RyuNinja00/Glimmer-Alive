@@ -139,6 +139,9 @@ class Style(unittest.TestCase):
               for place,_,_,pts in reversed(panels)]
         with self.assertRaises(Problem):self.plan(dict(panels=copy))
         self.assertEqual(json.loads(self.plan(dict(panels=copy),originate=False)['look']['panels']),copy)
+        # Splitting a straight edge changes the corner count, not the outline.
+        panels[1][3].insert(1,[40,2,5])
+        with self.assertRaises(Problem):self.plan(dict(panels=panels))
         copy[0][3][2]=[90,29,3]
         self.assertEqual(json.loads(self.plan(dict(panels=copy))['look']['panels']),copy)
 

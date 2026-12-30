@@ -1,5 +1,5 @@
 """Regression, storage, grounded recall and synthetic learning replay for Glimmer Companion."""
-import json, tempfile, sys, unittest, threading, http.client, os
+import json, tempfile, sys, unittest, threading, http.client
 from datetime import datetime,timedelta
 from pathlib import Path
 from unittest.mock import patch

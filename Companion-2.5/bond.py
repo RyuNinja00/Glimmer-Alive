@@ -1,6 +1,5 @@
 """Relationship events and scoped, bidirectional connections between active records."""
 import json,growth
-from datetime import date
 import retrieval as rt
 from model import Problem
 EVENTS=('milestone','ritual','kindness','unresolved','repair','trust')

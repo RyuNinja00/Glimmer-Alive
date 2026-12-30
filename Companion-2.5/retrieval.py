@@ -1,5 +1,5 @@
 """Hybrid search over eligible records only. SQL and embeddings never go to disk."""
-import hashlib,os,re,sqlite3,threading,time
+import hashlib,os,re,sqlite3,threading
 from collections import OrderedDict
 import encoder,life,growth
 from model import Problem

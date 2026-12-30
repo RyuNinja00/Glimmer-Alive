@@ -1,5 +1,5 @@
 """Glimmer Companion. A single writer owns each private state file."""
-import json, os, re, uuid
+import json, re, uuid
 from datetime import datetime
 from model import Problem
 import provenance

@@ -1,6 +1,6 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-import threading, sys, webbrowser, json, os, secrets, re
+import threading, sys, webbrowser, json, secrets, re
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from model import Local,Problem
 import session,pilot,handy_bridge,atelier
@@ -124,8 +124,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if op=='status':
                 if not getattr(srv.model,'direct',True):
-                    status=srv.model.get('/api/inference/status')
-                    core.require(status.get('active_model')==srv.model.name and status.get('is_gguf'),'Glimmer changed or unloaded. Reload the original model and select Sync.')
+                    srv.model.verify_studio()
                 event(report=session.info(srv),free=session.gpu(),nochange=True)
                 return
             if op=='talk':
@@ -261,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
             if srv.active:session.record(srv,d.get('mode'),'stopped' if srv.cancelled.is_set() else 'failed')
             event(error=str(e))
         except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
-        except Exception as e:event(error=type(e).__name__+' â€¢ No new result. Check local configuration.')
+        except Exception as e:event(error=type(e).__name__+' · No new result. Check local configuration.')
         finally:
             with srv.guard:srv.active=None
             srv.lock.release()
@@ -269,14 +268,16 @@ class Handler(BaseHTTPRequestHandler):
 def idle(s,srv):
     if s.get('pauseAll'):return
     stamp=core.now()
-    if not s['last_activity'] or (core.datetime.fromisoformat(stamp)-core.datetime.fromisoformat(s['last_activity'])).total_seconds()<90:
+    now=core.datetime.fromisoformat(stamp)
+    if life.quiet(s['profile'],now):return
+    if not s['last_activity'] or (now-core.datetime.fromisoformat(s['last_activity'])).total_seconds()<90:
         return
     if life.eligible(s,stamp):
         life.checkin(s,srv.model,stamp,core.uid)
         return 'New check-in.'
     else:
         try:note=life.background(s,srv.model,stamp,core.save_note)
-        except Exception as exc:
+        except Exception:
             rows=life.candidates(s)
             if rows:s['last_review']=rows[-1]['id']
             note='Reflection failed. No memory added. You can retry in Memories.'

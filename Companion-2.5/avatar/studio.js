@@ -2,7 +2,7 @@
 window.atelier=(()=>{
  const $v=id=>document.getElementById('v'+id),blank=()=>({id:'mira',list:{},active:false,looks:{},previous:{},history:[],rules:{},fabrics:{},mappings:{},samples:{},creative:{},aliases:{},reasons:{},favorites:[],taste:{},style:'',initiative:'manual'});
  let store=blank(),revision=0,initialized=false,mod,design,viewer,model,info={},request=null,loaded='',opening=false,dead=false;
- let patternEditor=null;
+ let patternEditor=null,saveFailed=false;
  let current={},prior=[],serial=Promise.resolve();
  const tell=(s,bad=false)=>{if(dead&&!bad)return;$v('Info').textContent=s;$v('Info').className=bad?'error':''};
  function fail(msg){tell(msg,true);$v('Enable').checked=false;store.active=false;viewer?.show(false);document.body.classList.remove('withAvatar');$v('Dock').hidden=true}
@@ -17,8 +17,11 @@ window.atelier=(()=>{
   const data=op==='save'?structuredClone(store):undefined;
   serial=serial.then(async()=>{
    if(dead)return false;
-   const a=await api({op,revision,data,id});revision=a.revision;return true
+   const a=await api({op,revision,data,id});revision=a.revision;
+   if(op==='save')saveFailed=false;
+   return true
   }).catch(e=>{
+   saveFailed=true;
    if(!e.message.startsWith('Wardrobe full.'))dead=true;
    $v('Hint').textContent='Preview only · save failed';
    tell('Unsaved. '+e.message,true);return false
@@ -263,6 +266,10 @@ window.atelier=(()=>{
  }
  $v('Evolve').onclick=()=>setAnatomy('free');
  $v('PreviewOnly').onclick=()=>setAnatomy('preview');
+ function preview(x,why,remember=true){
+  if(patternEditor?.dirty()&&(x.panels||'[]')!==current.panels&&!confirm('Discard the unfinished drawing and replace the fitted panels?'))return false;
+  return apply(x,why,remember)
+ }
  function apply(x,why='',remember=true){
   if(!model)return;
   if(info.fabric&&design.isSwatch(x.fabric)&&!info.fabric.includes(x.fabric)){
@@ -359,7 +366,7 @@ window.atelier=(()=>{
     add(item,'strong',x.title||desc(x.look));add(item,'small',(x.title?desc(x.look)+' · ':'')+new Date(x.at).toLocaleString());
     if(x.why)add(item,'p',x.why);
     const row=add(item,'div','','vRow');
-    button(row,'Try on',()=>{apply(x.look,x.why);tell('Preview · Save look to keep it.')});
+    button(row,'Try on',()=>{if(preview(x.look,x.why))tell('Preview · Save look to keep it.')});
     button(row,'Remove',()=>{store[list]=store[list].filter(y=>y!==x);shelf();write()})
    }
   }
@@ -412,7 +419,7 @@ window.atelier=(()=>{
  $v('Switch').onclick=()=>ask(false,'',true);
  $v('Previous').onclick=()=>{
   const previous=store.previous[loaded];
-  if(previous&&apply(previous.look,previous.why))tell('Previous save previewed. Save look to restore it.')
+  if(previous&&preview(previous.look,previous.why))tell('Previous save previewed. Save look to restore it.')
  };
  function saveLook(){
   const saved=normalize(store.looks[loaded]);
@@ -422,7 +429,7 @@ window.atelier=(()=>{
   store.looks[loaded]={...current};store.reasons[loaded]=$v('Why').textContent;return write()
  }
  function canAuto(){
-  return !state?.pauseAll&&model&&store.active&&!dead&&!busy&&!opening&&!request&&tab==='chat'&&mode==='chat'&&!patternEditor?.dirty()&&!document.hidden&&!locked()&&!$('#msg').value.trim()&&
+  return !state?.pauseAll&&model&&store.active&&!saveFailed&&!dead&&!busy&&!opening&&!request&&tab==='chat'&&mode==='chat'&&!patternEditor?.dirty()&&!document.hidden&&!locked()&&!$('#msg').value.trim()&&
    JSON.stringify(normalize(store.looks[loaded]))===JSON.stringify(current)
  }
  function visit(){
@@ -514,7 +521,7 @@ window.atelier=(()=>{
    else if(id&&confirm('Switch the whole avatar to '+store.aliases[id]+'? '+result.why))pendingSwap=[id,result.why];
    return
   }
-  if(auto&&(patternEditor?.dirty()||tab!=='chat'||mode!=='chat'||document.hidden||!store.active||state.pauseAll||$('#msg').value.trim()||request.initiative!==store.initiative)){$v('Hint').textContent='Previous look kept';return}
+  if(auto&&(saveFailed||patternEditor?.dirty()||tab!=='chat'||mode!=='chat'||document.hidden||!store.active||state.pauseAll||$('#msg').value.trim()||request.initiative!==store.initiative)){$v('Hint').textContent='Previous look kept';return}
   if(auto&&store.initiative==='evolve'){
    pref().next=Number.isInteger(result.revisit)&&result.revisit>=3&&result.revisit<=12?result.revisit:6;
    cadence();
@@ -573,7 +580,9 @@ window.atelier=(()=>{
    $v('Hint').textContent='Drag to turn';tell('Saved for this model.')
   }
  };
- $v('Undo').onclick=()=>{const last=prior.shift();if(last)apply(last.look,last.why,false);else tell('No earlier preview for this model.')};
+ $v('Undo').onclick=()=>{const last=prior[0];
+  if(!last)tell('No earlier preview for this model.');
+  else if(preview(last.look,last.why,false))prior.shift()};
  $v('Zoom').onclick=()=>{$v('Zoom').textContent=viewer?.zoom()?'Portrait':'Full length'};
  $v('Reset').onclick=()=>viewer?.center();
  $v('Fit').onchange=()=>{if(viewer?.fit($v('Fit').value))$v('Zoom').textContent='Portrait'};

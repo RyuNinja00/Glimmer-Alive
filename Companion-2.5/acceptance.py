@@ -1,5 +1,5 @@
 """Reproducible synthetic tests. Never opens the installed profile."""
-import sys,os,time,statistics,tempfile,threading,uuid,json,http.client
+import sys,time,tempfile,threading,json,http.client
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from datetime import datetime,timedelta
@@ -116,7 +116,7 @@ def check13():
         s['history'].append(dict(id=str(i),at=c.now(),user='I visited a different garden plot number '+str(i),reply='Right.',mode='chat',epoch=0,learnable=True))
     rt.index.clear()
     times=[]
-    for i in range(22):
+    for _ in range(22):
         t=time.perf_counter()
         c.messages(s,'Do you remember garden plot 305?','chat',8192)
         times.append(time.perf_counter()-t)
@@ -184,7 +184,7 @@ def check16():
                 try:life.checkin(s,Bot(),stamp.isoformat(),c.uid);assert False
                 except c.Problem:pass
             assert not s['checkins']
-        for j in range(2):
+        for _ in range(2):
             life.checkin(s,Bot('Hi?'),stamp.isoformat(),c.uid)
             s=json.loads(json.dumps(s))
         assert len(s['checkins'])==int(i%8>=6)
@@ -199,7 +199,7 @@ def check18():
                 i=len(s['history'])
                 s['history'].append(dict(id=c.uid(),at=c.now(),user='I visited a garden today near the office. The plot number is '+str(i),reply='How did the visit go? I hope you found your favorite flowers again. What else did you see there?',mode='chat',epoch=0,learnable=True,sources=[],requestId=c.uid(),speaker='Sarah',elapsed=2,first=1))
             times=[]
-            for i in range(20):
+            for _ in range(20):
                 t=time.perf_counter()
                 c.save(s,path)
                 times.append(time.perf_counter()-t)
@@ -257,7 +257,7 @@ def check19():
     p=s['pilot']
     for i in range(30):
         day=(t+timedelta(days=i)).isoformat()
-        for j in range(10):pilot.record(s,dict(mode='chat' if i<20 else 'scene',at=day),None)
+        for _ in range(10):pilot.record(s,dict(mode='chat' if i<20 else 'scene',at=day),None)
         if i%7==6:pilot.update(s,dict(action='review',text='Do not export personal text.'),day)
         counts=pilot.counts(p,day[:10])
         assert counts['sampleReached']==(i==29)
@@ -265,8 +265,7 @@ def check19():
     assert 'personal' not in str(counts)
     print('Synthetic pilot counter boundaries only. Real use remains unverified.')
 def check20():
-    import growth
-    s=c.fresh();baseline=s['profile'].copy();original=s['profile'].copy()
+    s=c.fresh();baseline=s['profile'].copy()
     for week in range(100):
         s['profile']['learn']=week%4!=2
         old=s['profile'].copy()
