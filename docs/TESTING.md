@@ -28,6 +28,7 @@ Check each result before continuing. The command file pauses on completion and s
 | `check.py` | 27 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
+| `test_psychology.py` | 18 | Mixed tone, preference changes, timing, reset, privacy, feedback and two years of changing choices |
 | `test_style.py` | 15 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
 
 To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` for the synthetic two-year replay. Inspect `Learning checks.cmd` and `Scene checks.cmd` before running because they load a real model.
@@ -42,7 +43,7 @@ npx playwright install chromium
 & $py -I -B -X utf8 .\tests\browser\run.py all
 ```
 
-Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freeform` or `conflicts` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
+Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freeform`, `conflicts` or `psychology` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
 
 | Case | Important assertions |
 | --- | --- |
@@ -53,6 +54,7 @@ Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freef
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
 | evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
 | freeform | Blank designs, rejection, hand editing, pattern transfer, skinned import, pins, fitted appearance, alignment, an invitation, automatic redraw, reload and mobile width |
+| psychology | Mobile response feedback, unsent draft preservation, style override, Scene isolation, reload, reset and opt-out |
 | conflicts | Real Chat submission, unrelated project requests, guarded drawing, draft protection during generation, model swaps and Undo, discard of raw pattern text, failed save and retry, stale saves in two tabs |
 
 ### Optional live inference
@@ -66,6 +68,15 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 ```
 
 The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+
+## 3.0 preview on Windows
+
+Run `& $py -I -B -X utf8 tests/rollback.py` from the repository to exercise the tagged Freeform reader, the preview, another Freeform save and a final strict preview reload. The temporary profile contains only generated data. Run `& $py -I -B -X utf8 tests/psychology_live.py` separately on an idle GPU. It uses a private Studio session, an in-memory preference history and ten live Chat replies. It checks routing and visible words. Read the generated answers as well.
+
+- Windows, Unsloth Studio Python, RTX 4070 Ti, Muse-Glimmer 1.5 30B IQ3_XXS and 24,576 tokens. All ten live cases passed in the final run. Earlier responses included generic listening, unasked advice and made-up visual detail. The revised instructions requested a concrete detail from the message and kept imagined distractions separate from past activity. Outputs vary. This is a small English evaluation with synthetic histories.
+- Live Freeform produced three panels on Mira and three on the skinned import. After three Chat replies it chose a new look. Pins and reload passed. All nine scripted browser cases, reference and fitting suites and four licensed sample rigs passed. Device endpoints were simulated.
+- The standalone run passed 170 checks and skipped optional Workshop. The expanded run passed 171. Six setup and seven PC checker cases passed. The previous reader round trip, 50,000-turn storage run and 8,760-turn replay passed. Retrieval returned 100 named and 92 paraphrased matches out of 100 each, with four unrelated hits out of 100. Cold and warm 10,000-record p95 times were 452 and 217 ms.
+- The new response replay shifts preferences every 30 simulated days for 730 days. It tests thresholds and counterexamples. A real owner pilot, second Windows account and clean-machine exercise remain open.
 
 ## Windows audit after `e5e70d1`
 

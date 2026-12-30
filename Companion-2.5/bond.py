@@ -43,7 +43,7 @@ def prune(s,stamp):
 
 def panel(s,stamp):
     records=nodes(s,stamp)
-    return dict(styles=growth.view(s,stamp),feelings=growth.FEELINGS,nodes=[rt.card(n,'saved') for n in sorted(records.values(),key=lambda x:x['at'],reverse=True)],
+    return dict(waiting=s['profile']['reach'] and growth.quiet_support(s,stamp),tones=growth.psychology.blend(s,stamp),styles=growth.view(s,stamp),feelings=growth.FEELINGS,nodes=[rt.card(n,'saved') for n in sorted(records.values(),key=lambda x:x['at'],reverse=True)],
                 events=[dict(rt.card(n,'relationship'),event=n['event'],done=n['done']) for n in
                         sorted(s['journal'],key=lambda n:(n['date'],n['at']),reverse=True) if n['kind']=='relationship'])
 

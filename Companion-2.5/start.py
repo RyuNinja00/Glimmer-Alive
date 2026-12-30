@@ -252,6 +252,7 @@ class Handler(BaseHTTPRequestHandler):
             stamp=core.now()
             view=dict(s,history=[h for mode in ('chat','scene') for h in [x for x in s['history'] if x['mode']==mode][-125:]],notes=[dict(n,active=core.current(n,stamp)) for n in s['notes']])
             view.pop('roomPrefs',None)
+            view['responseFit']=core.growth.feedback(s)
             backups=[dict(name=f.name,at=f.stat().st_mtime) for f in srv.path.parent.glob('backup-????????.json') if not f.is_symlink() and f.is_file()]
             backups.extend(dict(name=f.name,at=f.stat().st_mtime) for f in srv.path.parent.glob('recovery-????????????.gc4') if not f.is_symlink() and f.is_file())
             event(state=view,pilotCounts=pilot.counts(s['pilot'],stamp[:10]) if s.get('pilot') else None,session=session.info(srv),engine=retrieval.index.status(),nickname=recall.nickname(s),day=stamp[:10],review_count=len(life.candidates(s)),backups=sorted(backups,key=lambda b:-b['at']),model=srv.model.name,context=srv.model.context,

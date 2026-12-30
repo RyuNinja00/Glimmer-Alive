@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## 3.0 preview · dev/evolving-atelier
+
+- Blend multiple reactions, recover over time and respond to mixed feelings and misunderstandings.
+- Add feedback and optional automatic preferences for six situations. Explicit requests take precedence. Quiet support can postpone an already enabled check-in.
+- Preserve v4 profiles, the existing launcher and the previous Freeform package. Include rollback and live conversation test scripts in the source tree.
+
 ## Windows audit · dev/evolving-atelier
 
 - Quiet hours block background model calls before they start. Studio connection, status and streaming share the same model and context checks.

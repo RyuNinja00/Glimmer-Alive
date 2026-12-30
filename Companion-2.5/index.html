@@ -3,7 +3,7 @@
 <title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
 <body>
 <aside>
-<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">2.5 · Freeform</span></small></div></header>
+<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">3.0 · Preview</span></small></div></header>
 <nav>
 <button data-tab="chat" class="on">Chat</button><button data-tab="scene">Scene</button>
 <button data-tab="memory">Memories <span id="count"></span></button><button data-tab="profile">Character</button>
@@ -173,7 +173,11 @@
 <p class="sub">Mark how a memory felt. Direct recall only keeps it out of general prompts, linked reminders and check-ins. It stays visible in search, history and direct answers. Switching to direct recall starts a fresh Chat context.</p>
 <form id="feelform"><label>Memory<select id="feelwhich" required></select></label><label>Meaning<select id="feelvalue"></select></label><button>Save meaning</button></form></div>
 <div class="panel"><div class="titleline"><h2>How we talk</h2><label class="check"><input type="checkbox" id="adapt"> Adapt to the situation</label></div>
-<p class="sub">Choose a style or review suggestions after three similar requests on two or more days in the last 45 days. Turn off to pause these styles and clear unconfirmed signals.</p>
+<div class="titleline"><strong id="toneBlend"></strong><button id="resetTone">Reset tone &amp; patterns</button></div>
+<p class="sub">Tone blends fade with time. Use Response fit under a recent Chat reply to teach a preference. Your current request takes priority over saved styles.</p>
+<label id="prediction" class="check"><input id="autoStyle" type="checkbox"> Use repeated preferences automatically</label>
+<p id="quietSupport" hidden>Automatic check-ins are waiting after a quiet reply. Another Chat message will update this.</p>
+<p class="sub">When automatic use is on, listening or quiet company also delays an enabled check-in for up to two hours. Three matching choices across at least two days in 45 days can suggest a style. Automatic use only applies where you haven’t chosen one. Turning adaptation off clears feedback and pauses chosen styles.</p>
 <div id="stylelist"></div></div>
 <h2>Memory connections</h2><p class="sub">When a topic comes up in Chat, its linked memories can come to mind too. Editing, archiving or forgetting an endpoint removes its links.</p>
 <form class="panel" id="linkform">

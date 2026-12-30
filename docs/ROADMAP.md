@@ -4,6 +4,10 @@
 
 These are suggested milestones, with no release dates or implicit authorization. Start with the first unresolved dependency relevant to the user. Keep the last verified package usable while developing the next one.
 
+## 3.0 conversation preview
+
+A development build combines mixed tone, context-specific preferences, opt-in prediction and restrained check-ins. The earlier verification tasks below remain open. Before a stable release, run the voluntary owner pilot. Compare helpful and intrusive responses with automatic use off and on. Measure wrong guesses, missed corrections and frustrating interruptions. Include ambiguous phrasing, mixed signals, other languages and model changes. Do not treat synthetic dates as weeks of real usage.
+
 ## Progress on dev/evolving-atelier
 
 This branch starts with installation and recovery checks, then implements the parts of interoperability and creative identity needed for the evolving avatar. It is a preview. Keep the numbered milestones open until their evidence requirements are met.

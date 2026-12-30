@@ -186,6 +186,11 @@ def run(test, live):
                             raw=vault.read(srv.handy.file.read_bytes())
                             assert all(k not in raw for k in (b'test-key',b'fault-key',b'app-test',b'violet-puzzle'))
                     else:assert not sim.calls
+                    if test=='psychology':
+                        data=core.load(srv.path,strict=True)
+                        assert not data['adapt'] and not data['dialogue']['auto']
+                        assert data['dialogue']['styles']=={'connection':'stay'}
+                        assert not data['dialogue']['signals'] and not data['mood']
                     if test=='avatar':
                         data=core.load(srv.path,strict=True)
                         assert '_visual' not in data and len(data['history'])==2
@@ -229,8 +234,8 @@ def run(test, live):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','conflicts','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','imports','device','evolution','freeform','conflicts'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology'] if options.case=='all' else [options.case]):
         run(test,options.live)

@@ -1,0 +1,55 @@
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await require('./launch.cjs')();
+ try{
+  const p=await browser.newPage({viewport:{width:410,height:855}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(16000);
+  const idle=()=>p.waitForFunction(()=>!busy&&state);
+  const click=async selector=>{await p.click(selector);await idle()};
+  const press=async name=>{await p.getByRole('button',{name,exact:true}).click();await idle()};
+  const say=async text=>{await p.fill('#msg',text);await click('#send')};
+  const tab=k=>click('[data-tab="'+k+'"]');
+  await p.goto(process.argv[2]);await idle();
+  await say('I am proud but exhausted.');
+  await tab('together');
+  await p.waitForSelector('#stylelist select');
+  assert.equal(await p.locator('#stylelist select').count(),6);
+  assert.match(await p.textContent('#toneBlend'),/quiet.*delighted|delighted.*quiet/);
+  assert(!await p.isChecked('#autoStyle'));
+  await click('#autoStyle');
+  await tab('chat');
+  await say('I feel lonely. Distract me.');
+  await press('Response fit');
+  assert.match(await p.textContent('.responseFit'),/You asked/);
+  await p.fill('#msg','unsent draft');
+  await click('.responseFit button:first-of-type');
+  assert.equal(await p.inputValue('#msg'),'unsent draft');
+  await press('Response fit');
+  assert.match(await p.textContent('.responseFit [aria-pressed=true]'),/quiet companionship/);
+  await tab('scene');
+  assert.equal(await p.getByRole('button',{name:'Response fit'}).count(),0);
+  await tab('together');
+  await p.waitForSelector('#stylelist select');
+  const row=p.locator('#stylelist .source').filter({hasText:'Wanting company'});
+  assert.match(await row.innerText(),/1 matching/);
+  await row.locator('select').selectOption('stay');
+  await row.getByRole('button',{name:'Apply',exact:true}).click();await idle();
+  await p.reload();await idle();
+  await tab('together');await p.waitForSelector('#stylelist select');
+  assert(await p.isChecked('#autoStyle'));
+  assert.equal(await row.locator('select').inputValue(),'stay');
+  p.once('dialog',dlg=>dlg.accept());
+  await click('#resetTone');
+  assert.match(await p.textContent('#toneBlend'),/Open/);
+  assert.equal(await row.locator('select').inputValue(),'stay');
+  await click('#adapt');
+  assert(!await p.isVisible('#prediction'));
+  assert(!await p.isVisible('#stylelist'));
+  await tab('chat');
+  assert.equal(await p.getByRole('button',{name:'Response fit'}).count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS blended tone, mobile feedback, draft, Scene isolation, override, restart, reset and pause');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.message.slice(0,320),e.stack.split('\n').filter(line=>line.includes('psychology.cjs')).at(-1));process.exit(1)})

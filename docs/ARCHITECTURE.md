@@ -4,6 +4,12 @@
 
 The shipped runtime is under `Companion-2.5/`. Modules below are relative to it. There is no JavaScript build pipeline for the running app. The browser loads local JavaScript, CSS, a bundled renderer and a starter VRM from a Windows Python server.
 
+## Response planning in 3.0
+
+`psychology.py` decays the character’s bounded tone levels, combines present cues and applies temperament. `growth.py` resolves context and style. A clear request outranks a manual choice, which outranks an opt-in pattern. It can abstain or carry a style over one short, adjacent follow-up. `core.messages` fits the guidance to the prompt budget. `core.turn` updates tone and feedback only after eligible completed Chat. No additional inference server is required.
+
+The original five tones and three styles remain readable by Freeform. Added tones live in `mood.undertones`. Additional styles, signals and opt-in live in `dialogue`. The latest response exposes a fixed set of labels and actions in Chat. `life.eligible` can defer an existing check-in. This logic cannot enable outreach, arm a device or schedule an external action.
+
 ## Process and data flow
 
 ```mermaid

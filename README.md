@@ -1,12 +1,18 @@
 # Glimmer Alive
 
-**Companion 2.5 · Freeform preview for Windows** · Local AI companion for adults · Evaluation release
+**Companion 3.0 preview for Windows** · Local AI companion for adults · Evaluation release
 
 Glimmer Alive gives a local Muse Glimmer model a consistent character, editable memories, a journal and an animated 3D avatar. A user can correct a remembered detail, ask for its source, revisit a shared project or give the character room to develop a personal style. The model runs on the PC. Companion has its own browser interface, storage and scheduler.
 
-**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-Freeform-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-Freeform-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
 
-## Try the Freeform preview
+## Try the 3.0 preview
+
+Try saying “I’m proud of finishing my project but exhausted.” Open **Together → How we talk** to see the character’s changing tone. In Chat, use **Response fit** under an eligible reply to say what you wanted. Try “I feel lonely. Distract me.” Compare with “I feel lonely. Just sit with me.”
+
+Choose a style for each situation or enable automatic use of repeated preferences. Automatic use starts off. Chat learning stays local and changes neither model weights nor device permissions. This build is for evaluation. [The previous Windows release](https://github.com/RyuNinja00/Glimmer-Alive/releases/tag/v2.5-freeform.1) remains available.
+
+## Try Freeform clothing
 
 Select **Avatar → Design from scratch**. Glimmer can draft an outfit from a blank surface, place individual corners, wrap asymmetric panels onto a body or limb and add contrasting layers. Edit the drawing, save the look or transfer its pattern. On imported VRMs, body and face edits can work without named morphs. Available regions and fit depend on the exported rig and mesh.
 

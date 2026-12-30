@@ -199,6 +199,7 @@ def quiet(p,dt):
 def eligible(s,stamp):
     p=s['profile']
     if not p['reach'] or s['skips']>=3 or quiet(p,datetime.fromisoformat(stamp)):return False
+    if growth.quiet_support(s,stamp):return False
     if s.get('pauseAll') or s['last_contact'][:10]>=stamp[:10]:return False
     if s.get('spaceOut') and s['last_contact'] and (datetime.fromisoformat(stamp)-datetime.fromisoformat(s['last_contact'])).total_seconds()<259200:return False
     if not s['last_activity']:return False

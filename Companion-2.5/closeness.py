@@ -2,7 +2,15 @@
 import re,life
 from model import Problem
 LISTEN=r"\b(?:just listen|no advice|listen first|no solutions|hear me out|let me vent|need to vent|need a listening ear|don.t (?:try to )?fix|skip the advice|not looking for (?:answers|advice)|only listen|no suggestions|listen without|want to vent)\b"
-def listening(t):return re.search(LISTEN,t,re.I) is not None
+def listening(t):
+    import psychology
+    text=t.casefold().replace('’',"'")
+    if psychology.EXCLUDE.search(text):return False
+    for m in re.finditer(LISTEN,text):
+        before=re.split(r'[.!?;,]|\bbut\b',text[:m.start()])[-1]
+        if not psychology.OTHER.search(before) and not re.search(r"\b(?:never|not|don.t|stop|no longer)\b",before):
+            return True
+    return False
 def missed(t):
     return re.search(r"(?i)\b(?:you should|you could|you need to|try to|how about|why don.t|have you tried|just breathe|take a |my instructions|my style|as an ai|sorry for your loss|grieving|passed away|your breakup)\b|\?",t)
 def identity(p):

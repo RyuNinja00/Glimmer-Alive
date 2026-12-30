@@ -2,9 +2,13 @@
 
 **Baseline:** [RyuNinja00/Glimmer-Alive](https://github.com/RyuNinja00/Glimmer-Alive) · `main` · Companion 2.5 for Windows · December 29, 2026
 
+## 3.0 preview on dev/evolving-atelier
+
+Built from `bf0700b`. Use `downloads/Glimmer-Alive-3.0-Preview-Windows.zip` for this branch. Keep the tagged Freeform ZIP for rollback. The installed folder and launcher retain 2.5 names for compatibility. The sidebar reports **3.0 · Preview**. The next step is an opt-in real-world pilot with automatic preferences off, then on. Check for unhelpful predictions before adjusting thresholds. Personal transcripts must stay out of source control.
+
 ## Current development branch
 
-Work on [dev/evolving-atelier](https://github.com/RyuNinja00/Glimmer-Alive/tree/dev/evolving-atelier) began at `c82b973`. Use `git log -1 --oneline` for the exact checkout. The stable 2.5 package in `downloads/` is unchanged. Freeform builds on the Atelier preview at `d383e9e`. Use `Glimmer-Alive-Freeform-Windows.zip` for this checkout. The old Atelier download remains available for comparison. Use a new empty parent and a disposable profile. Quit the preview and reopen the original launcher in its original parent to roll back. Do not merge the two profile directories.
+Work on [dev/evolving-atelier](https://github.com/RyuNinja00/Glimmer-Alive/tree/dev/evolving-atelier) began at `c82b973`. Use `git log -1 --oneline` for the exact checkout. The stable 2.5 package in `downloads/` is unchanged. Freeform builds on the Atelier preview at `d383e9e`. The prior release used `Glimmer-Alive-Freeform-Windows.zip`. The old Atelier download remains available for comparison. Use a new empty parent and a disposable profile. Quit the preview and reopen the original launcher in its original parent to roll back. Do not merge the two profile directories.
 
 - Work started with the 2.5.1 setup and recovery issues. Owned model backends now reject bad GGUF headers. The setup chooser, shared Studio and CPU launch paths have fixture coverage. A generated v4 profile exercises passphrase recovery with two simulated accounts. Native account protection, a temporary private Studio session and a genuine RC2 reader passed in the Windows follow-up. A clean machine and second Windows account remain open.
 - The [Avatar guide](../Companion-2.5/AVATAR.md) covers how to enable independent appearance changes, review reference outlines and undo a choice. [Architecture](ARCHITECTURE.md#atelier-preview-on-the-development-branch) maps the new tailoring, portrait and inspiration code. The profile is still v4. Additional per-model settings live in the separate protected closet.

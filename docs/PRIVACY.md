@@ -4,6 +4,12 @@
 
 The server binds to loopback and expects a private per-launch credential. Keep the full browser URL on the machine. Code running as your Windows account, a browser extension or an inference service you choose to run may have access to local data. Do not publish your console output or use a forwarding proxy to expose the service.
 
+## Response feedback in 3.0
+
+The protected profile stores reaction levels, response categories on eligible history rows, choices and dated turn identifiers. The planner uses at most twelve matching events per situation and considers only the last 45 days. Older entries can remain in a saved file until replaced or cleared. These records are included in protected backups. Scene and private-room content do not train these preferences.
+
+Use **Together → How we talk → Reset tone & patterns** to remove the current blend, pending signals and per-turn response labels. Saved styles have individual Reset controls. A fresh Chat, hiding an excerpt and context-invalidating changes clear pending evidence and tone. Original messages and older backups have separate retention controls.
+
 ## What persists
 
 Paths below are relative to the chosen installation parent. A named profile uses `Companion-Profile-<label>` in place of `GlimmerCompanion-v2`.

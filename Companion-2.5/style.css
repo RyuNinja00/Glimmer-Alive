@@ -88,6 +88,10 @@ aside{overflow-y:auto}
 #journalList p{white-space:pre-wrap}#greeting{white-space:pre-line}
 
 .source{padding:12px 14px;border-left:2px solid #bc887d;background:#201f29;margin:10px 0;overflow-wrap:anywhere;border-radius:3px 12px 12px 3px}
+.responseFit button{display:block;text-align:left;white-space:normal;margin-top:6px}
+.responseFit button[aria-pressed=true]{border-color:var(--rose);color:var(--rose)}
+#stylelist small{display:block;margin-top:8px}
+#toneBlend{color:var(--rose)}
 .source p{margin:5px 0}.source button{padding:4px 9px;font-size:13px}
 .target{border-color:var(--rose);box-shadow:0 0 0 1px var(--rose)}
 .panel h2{margin-top:3px}#finder .check input{width:auto;display:inline}

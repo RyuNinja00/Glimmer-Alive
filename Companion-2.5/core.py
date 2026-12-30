@@ -5,7 +5,7 @@ from model import Problem
 import provenance
 import life, recall, vault, retrieval, continuity, bond, growth, initiative
 from attunement import PatternCandidate, Evidence, BufferTurn, validate_grounded, _maturity_for_count
-from emotion import EmotionalState
+import psychology
 
 DIALS=('warmth','teasing','initiative')
 DEFAULT=dict(name='Sarah',age=31,voice="Affectionate, observant, dry wit. Notice small acts of care. Show affection through specifics and tease with a straight face. Have your own priorities. Admit uncertainty and disagree honestly. Aim jokes at the situation or yourself. When things are awkward, invite a fresh start. When repairing hurt, apologize sincerely without jokes or blame. Speak with specific details and your own opinions.",limits='',warmth=8,teasing=5,initiative=5,learn=True)
@@ -159,22 +159,11 @@ def correction(s,t,stamp):
     return 'Thanks for telling me. I’ve updated that preference.'
 
 def emotion(s,stamp):
-    state=EmotionalState.from_dict(s['mood'])
-    last=s['mood'].get('at',stamp)
-    seconds=max(0,(datetime.fromisoformat(stamp)-datetime.fromisoformat(last)).total_seconds())
-    for k,v in state.emotions.copy().items():
-        v*=.5**(seconds/14400)
-        state.set(k,v if v>.09 else 0)
-    return state
+    return psychology.state(s,stamp)
+
 def update_emotion(s,t,stamp):
-    feel=emotion(s,stamp)
-    for k,pat in [('quiet','tired|hard day|sad|overwhelmed|exhausted'),('playful','haha|tease|flirt|joke|laugh'),('tender','love|kiss|cuddle|hug|missed you'),('curious','how|why|explore|idea'),('reflective','remember|yesterday|think back')]:
-        if re.search(r'\b(?:'+pat+r')\b',t,re.I):
-            feel.set(k,1)
-            for other in list(feel.emotions):
-                if k!=other:feel.set(other,feel.emotions[other]*.6)
-            break
-    s['mood']=dict(**feel.to_dict(),at=stamp)
+    psychology.update(s,t,stamp)
+
 def dial(s,k,delta,reason):
     require(k in DIALS and delta in (-1,1),'Invalid adjustment.')
     p=s['profile']
@@ -183,6 +172,7 @@ def dial(s,k,delta,reason):
     s['changes'].append(dict(key=k,old=p[k],new=val,at=now(),reason=reason))
     p[k]=val
 def adjust(s,d):
+    epoch=s['epoch']
     op=d['op']
     if op=='room_save':
         require(d.get('adult') is True and d.get('save') is True,'Choose Save preferences in the private room.')
@@ -213,7 +203,7 @@ def adjust(s,d):
     elif op=='lifetime':provenance.set_life(s,check_note(s,d['id']),d['days'],now())
     elif op in ('goal_state','projects','callbacks','dismiss_project','accept_project','undo_step','snooze'):
         initiative.adjust(s,d,now(),clean,uid)
-    elif op in ('style','adapt','dismiss_signal','feeling'):growth.adjust(s,d,now())
+    elif op in ('style','adapt','dismiss_signal','feeling','response_feedback','reset_tone','auto_style'):growth.adjust(s,d,now())
     elif op in ('link','unlink'):bond.link(s,d,now())
     elif op in ('recaps','hide_excerpt'):continuity.adjust(s,d)
     elif op=='semantic':
@@ -264,8 +254,11 @@ def adjust(s,d):
             s['skips']=0
             s['last_activity']=now()
         if not p['learn']:
-            s['signals']={}
-            for h in s['history']:h['learnable']=False
+            growth.reset(s)
+            s['dialogue']['auto']=False
+            for h in s['history']:
+                h['learnable']=False
+                h.pop('response',None)
         if p['name']!=s['profile']['name']:s['welcome']=False
         s['profile']=p
     elif op=='dial':dial(s,d['key'],d['delta'],'Reply feedback')
@@ -321,21 +314,35 @@ def adjust(s,d):
         rev=s['rev']
         s.clear();s.update(fresh());s['rev']=rev
     else:raise Problem('Unknown action.')
+    if op=='hide_excerpt' or s['epoch']!=epoch or (op=='clear' and d['mode']=='chat'):
+        growth.reset(s)
     bond.prune(s,now())
     initiative.prune(s)
 
-def messages(s,t,mode,ctx,trace=None):
+def messages(s,t,mode,ctx,trace=None,decision=None):
     if trace is None:trace=[]
     p=s['profile']
     stamp=now()
     system=f"You are {p['name']}, {p['age']}, an adult AI romantic companion. {p['voice']} Warmth {p['warmth']}/10, teasing {p['teasing']}/10, initiative {p['initiative']}/10. Match pace and consent. Keep casual replies brief."
     if p['limits']:system+='\nRespect these boundaries: '+p['limits']
     if mode=='scene':system+='\nFictional scene between consenting adults. Stay in character.'
-    else:system+='\nYou only see this chat. No email, files, web or real-world actions. Admit when you cannot check. Correct false premises clearly before joking. Current tone: '+(emotion(s,stamp).dominant or 'open')+'.'
+    else:system+='\nYou only see this chat. No email, files, web or real-world actions. Admit when you cannot check. Correct false premises clearly before joking.'
     system+=life.guidance(s,t,mode,stamp,trace)
     if s.get('_visual') and len((system+t+s['_visual']).encode())<min(ctx-3200,15000):
         system+=s['_visual']
-    if mode=='chat':system+='\n'+recall.identity(s,t,trace)+growth.guidance(s,t)
+    if mode=='chat':
+        system+='\n'+recall.identity(s,t,trace)
+        if not verification(t):
+            read=growth.plan(s,t,stamp)
+            extra=growth.instruction(read)
+            if read and read['value']=='distract':
+                interest=life.interest(s,'your interests','chat')
+                if interest:extra+=' One possible starting point from your character: '+interest
+            tone=psychology.tone(s,stamp,t)
+            if tone:extra+='\n'+tone
+            if len((system+t+extra).encode())<=min(ctx-2200,16000)-400:
+                system+=extra
+                if decision is not None and read:decision.update(read)
     if mode=='chat' and verification(t):
         system+='\nThe user wants a literal fact check. Start with a truthful verdict, then give the real fact. If uncertain say so. Set aside roleplay, humor and the desire to please for this answer.'
     left=min(ctx-2200,16000)-len((system+t).encode())-400
@@ -427,6 +434,7 @@ def turn(s,model,t,mode,emit,restart=None):
     receipt=action_status(t) if mode=='chat' else None
     trace=[]
     grounded=None
+    decision={}
     if mode=='chat' and not receipt:
         stamp=now()
         grounded=recall.lookup(s,t,[n for n in s['notes'] if current(n,stamp)],stamp,trace)
@@ -435,12 +443,12 @@ def turn(s,model,t,mode,emit,restart=None):
         reply=receipt or changed or grounded[0]
         emit(reply)
     else:
-        context=messages(s,t,mode,model.context,trace)
+        context=messages(s,t,mode,model.context,trace,decision)
         sampling={'temp':.12} if mode=='chat' and verification(t) else {}
         if mode=='chat' and not sampling and getattr(model,'direct',False):sampling={'temp':.72}
         watch=mode=='chat' and not re.search(r'(?i)\b(?:repeat|repetition|verbatim|chant|echo|lyrics|times in a row)\b',t)
         import closeness
-        listening=mode=='chat' and closeness.listening(t)
+        listening=mode=='chat' and (closeness.listening(t) or decision.get('value')=='listen')
         for attempt in range(2):
             stream=model.stream(context,**sampling)
             try:
@@ -466,7 +474,7 @@ def turn(s,model,t,mode,emit,restart=None):
             restart()
             reply=''
             context=[dict(role='system',content=context[0]['content']+'\nReply once in two concise sentences. End the response after answering.'),*context[-5:]]
-            if listening:context[0]['content']+=' Respond with one warm observation. No advice, questions, or invented events.'
+            if listening:context[0]['content']+=' Echo one specific detail they named in a warm observation. No advice, questions, or invented events.'
             sampling={'temp':.62}
     require(reply.strip(),'No visible reply. Please retry.')
     h=dict(id=uid(),sources=trace,user=t,reply=reply.strip(),at=now(),mode=mode,epoch=life.context(s,mode),speaker=s['profile']['name'],learnable=mode=='chat' and not grounded and s['profile']['learn'],grounding=grounded[1] if grounded else '',truncated=not receipt and not grounded and not changed and getattr(model,'truncated',False),receipt=bool(receipt))
@@ -481,8 +489,12 @@ def turn(s,model,t,mode,emit,restart=None):
             if s['notes'][-1]['kind']=='stated':retrieval.add_trace(trace,s['notes'][-1],'corrected preference')
         if s['epoch']!=previous:retrieval.index.clear()
         if h.get('outside'):h['learnable']=False
-        growth.observe(s,h)
-        update_emotion(s,t,h['at'])
+        if s['epoch']!=previous:
+            growth.reset(s)
+        elif growth.eligible(s,h):
+            if decision:h['response']=decision
+            growth.observe(s,h)
+            update_emotion(s,t,h['at'])
         h['epoch']=s['epoch']
     if mode=='chat':
         s['last_activity']=h['at']
@@ -533,6 +545,10 @@ def validate(s):
     for k in ('learn','idle','reach'):check(type(s['profile'][k]) is bool)
     for k in ('epoch','scene_epoch','rev','skips'):check(type(s[k]) is int and s[k]>=0)
     check(isinstance(s['mood'],dict) and isinstance(s['reflection'],dict))
+    if 'at' in s['mood']:timestamp(s['mood']['at'])
+    for section in ('emotions','undertones'):
+        values=s['mood'].get(section,{})
+        check(isinstance(values,dict) and all(type(v) in (int,float) and 0<=v<=1 for v in values.values()))
     for k in ('last_activity','last_contact'):
         if s[k]!='':timestamp(s[k])
     for k in ('journal','notes','checkins','changes','revisions','history'):
@@ -546,6 +562,7 @@ def validate(s):
                 ids.add(n['id'])
             if k=='history':
                 strings(n,'user reply')
+                if 'response' in n:check(n['mode']=='chat' and growth.valid_read(n['response']))
                 check(all(isinstance(n.get(key,''),str) for key in ('speaker','grounding')))
                 check(n['mode'] in ('chat','scene') and type(n['epoch']) is int)
             elif k=='notes':

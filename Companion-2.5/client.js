@@ -85,6 +85,21 @@ function render(){
       if(h.elapsed&&!h.receipt&&!h.grounding)add(line,'small',h.first+'s to start · '+h.elapsed+'s total');
       button(line,'Listen',()=>readReply(h));
       button(line,'Stop audio',silence);
+      const fit=state.responseFit;
+      if(mode==='chat'&&fit&&fit.id===h.id)button(line,'Response fit',()=>{
+        const area=box.querySelector('.responseFit')||add(box,'div','','source responseFit');
+        if(area.children.length){area.remove();return}
+        const origin={request:'You asked for this approach',selected:'Your saved choice',pattern:'Based on repeated preferences','follow-up':'Continuing your previous reply',open:'No style assumed'};
+        add(area,'small',fit.label+' · '+origin[fit.source]);
+        if(fit.value)add(area,'p',fit.options[fit.value]);
+        add(area,'p','Which approach would fit next time? One vote per exchange.');
+        const vote=value=>run({op:'response_feedback',id:fit.id,value});
+        for(const [key,text] of Object.entries(fit.options)){
+          const b=button(area,text,()=>vote(key));
+          b.setAttribute('aria-pressed',String(fit.vote===key))
+        }
+        button(area,'Forget this pattern',()=>vote(''))
+      });
       if(mode==='chat'&&!h.receipt)button(line,'Save moment',()=>{draft[mode]=$('#msg').value;tab='journal';render();editEntry(null);$('#entrytext').value=h.user.slice(0,400);$('#day').value=h.at.slice(0,10);$('#entrytext').focus()});
       if(mode==='chat'&&h.sources?.length)button(line,'Why this memory?',()=>{
         const area=box.querySelector('.why')||add(box,'div','','why');
@@ -234,7 +249,7 @@ async function run(d,area=null){
    if(d.op!=='clear'){draft={chat:'',scene:''};$('#msg').value='';$('#note').value='';$('#notes').replaceChildren();$('#feed').replaceChildren();$('#changes').replaceChildren();$('#before').textContent='';$('#filter').value='';$('#tool').onchange();editEntry(null);$('#task').value=$('#out').textContent=$('#outtitle').textContent='';$('#greeting').textContent='';$('#brief').value='';$('#character').reset();$('#journalList').replaceChildren();$('#contacts').replaceChildren()}
   }
   if(['purge','clear'].includes(d.op)){if(d.op==='purge'||d.mode===mode)$('#msg').value='';if(d.op==='clear')draft[d.mode]='';$('#feed').replaceChildren()}
-  last=note||({trim:'Older messages and source quotes removed.',nickname:'Name saved. Fresh Chat started.',profile:'Character saved.',dial:'Dial adjusted. Undo in Character.',new:'Fresh context for this mode. Your memories are kept.',forget:'Forgotten. New context started.'}[d.op]||'')
+  last=note||({response_feedback:d.value?'Response preference recorded. Review in Together.':'Pattern cleared.',trim:'Older messages and source quotes removed.',nickname:'Name saved. Fresh Chat started.',profile:'Character saved.',dial:'Dial adjusted. Undo in Character.',new:'Fresh context for this mode. Your memories are kept.',forget:'Forgotten. New context started.'}[d.op]||'')
  }catch(err){if(talking)render();last=err.message;if(last.includes('Another tab'))last+=' Use Sync to keep your draft.'}
  finally{if(talking){$('#cancel').hidden=true;$('#cancel').onclick=null;$('#send').hidden=false}clearInterval(tick);busy=false;all('button,input,select,textarea').forEach(b=>b.disabled=false);window.atelier?.refreshControls?.();window.liveHandy?.refresh();if($('#status'))say(last);if(talking)$('#msg').focus()}
  if(ok&&talking)window.atelier?.after(d);
@@ -530,10 +545,19 @@ function drawTogether(info){
  }
 }
 
+$('#autoStyle').onchange=()=>changeLink({op:'auto_style',enabled:$('#autoStyle').checked});
+$('#resetTone').onclick=()=>{
+ if(confirm('Clear the current tone, response feedback and unconfirmed patterns? Your chosen styles will stay.'))changeLink({op:'reset_tone'})
+};
 $('#adapt').onchange=()=>changeLink({op:'adapt',enabled:$('#adapt').checked});
 $('#feelform').onsubmit=e=>{e.preventDefault();changeLink({op:'feeling',key:$('#feelwhich').value,value:$('#feelvalue').value})};
 function drawStyles(info){
  $('#adapt').checked=state.adapt;
+ $('#autoStyle').checked=state.dialogue.auto;
+ $('#quietSupport').hidden=!info.waiting;
+ $('#prediction').hidden=!state.adapt||!state.profile.learn;
+ $('#toneBlend').textContent=!state.adapt?'Adaptation paused':!state.profile.learn?'Learning paused · Only chosen styles apply':
+   info.tones.length?'Current tone · '+info.tones.join(' · '):'Current tone · Open';
  const context=$('#stylelist'),feels=$('#feelvalue'),which=$('#feelwhich');
  context.replaceChildren();which.replaceChildren();feels.replaceChildren();
  add(which,'option','Choose an active memory').value='';
@@ -543,18 +567,19 @@ function drawStyles(info){
  context.hidden=!state.adapt;
  for(const row of info.styles){
   const box=add(context,'div','','source');
-  const label=add(box,'label',({stress:'After a hard day',choice:'Making a decision',success:'Celebrating a win'})[row.key]);
+  const label=add(box,'label',row.label);
   const sel=add(label,'select');add(sel,'option','Follow the character’s usual style').value='';
   for(const [key,text] of Object.entries(row.options))add(sel,'option',text).value=key;
   sel.value=row.selected;
   const save=value=>changeLink({op:'style',key:row.key,value});
   button(box,'Apply',()=>save(sel.value));
   if(row.selected)button(box,'Reset',()=>save(''));
+  if(row.seen)add(box,'small',row.seen+' matching choices · '+row.days+(row.days===1?' day':' days')+(row.using?' · In use automatically':''));
   if(row.candidate){
-    add(box,'small',row.seen+' requests across '+row.days+' days');add(box,'p',row.candidate);
+    add(box,'p',row.candidate);
     button(box,'Accept suggestion',()=>save(Object.keys(row.options).find(k=>row.options[k]===row.candidate)));
-    button(box,'Dismiss',()=>changeLink({op:'dismiss_signal',key:row.key}))
   }
+  if(row.seen)button(box,'Forget pattern',()=>changeLink({op:'dismiss_signal',key:row.key}))
  }
 }
 

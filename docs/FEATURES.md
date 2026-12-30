@@ -1,8 +1,14 @@
-# Feature inventory for 2.5
+# Feature inventory for the 3.0 preview
 
 [Home](../README.md) · [Goals](GOALS.md) · [Architecture](ARCHITECTURE.md)
 
 This inventory describes implemented paths. Optional integrations still need their own prerequisites. [Testing](TESTING.md) distinguishes observed results from capabilities awaiting evaluation.
+
+## Conversation changes in the 3.0 preview
+
+- A blend of quiet, playful, tender, curious, reflective, delighted, concerned, relieved and contrite tones changes across Chat. Character traits affect the strength of some cues. Reactions fade over one to five hour half-lives.
+- **Together → How we talk** shows the blend and six situations. **Response fit** on the latest eligible Chat exchange lets you change or remove feedback. The selection affects future replies.
+- See the [user guide](../Companion-2.5/README.md) for opt-in predictions and the [test notes](TESTING.md) for measured limits.
 
 ## Freeform preview on this branch
 
