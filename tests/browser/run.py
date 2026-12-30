@@ -118,10 +118,22 @@ class PatternModel(FakeStyleModel):
                               garment='lingerie',eyes='violet',why='I drew a long, asymmetric outline.'))
 
 
+class ConflictModel(FakeStyleModel):
+    def stream(self,messages,**kw):
+        if 'choices' not in messages[-1]['content']:
+            yield 'A little idea.'
+            return
+        context=json.loads(messages[-1]['content'])
+        if 'panels' in context['required']:
+            yield json.dumps(dict(panels=[['body','fabric',0,[[0,6,1],[100,6,2],[100,46,5],[0,64,8]]]]))
+        else:
+            yield json.dumps(dict(garment='jacket',fabric='forest'))
+
+
 def run(test, live):
     if live and test not in ('avatar','device','freeform'):
         raise SystemExit('Live mode is only available for avatar, device or freeform.')
-    model = PrivateStudio() if live else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
+    model = PrivateStudio() if live else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
     with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
@@ -186,8 +198,8 @@ def run(test, live):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','conflicts','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','imports','device','evolution','freeform'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','imports','device','evolution','freeform','conflicts'] if options.case=='all' else [options.case]):
         run(test,options.live)

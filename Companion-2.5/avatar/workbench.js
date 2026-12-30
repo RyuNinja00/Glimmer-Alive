@@ -7,7 +7,7 @@ const row=k=>by(k).value;
 const pos=([u,v])=>[70+u*5.08,48+v*5.10];
 const axes=['Across','Down','Lift'];
 
-export function editor(model,wear){
+export function editor(model,wear,canEdit=()=>true){
  const places=charts(model.rig),paper=by('Paper'),ctx=paper.getContext('2d');
  select(by('Surface'),places.map(s=>[s,names[s]]));
  by('SurfaceHint').textContent=model.starter?
@@ -54,17 +54,24 @@ export function editor(model,wear){
   })
  }
  function dye(){return row('Dye')==='custom'?row('Ink'):row('Dye')}
+ // The application temporarily disables all form controls during model work.
+ // Restore editor-specific availability after the application unlocks them.
+ function refresh(){
+  by('RemovePanels').disabled=by('ExportPattern').disabled=!list.length;
+  by('DeletePanel').disabled=!list[index];
+  by('DropPoint').disabled=corner<0
+ }
  function pointUI(){
   select(by('Corner'),points.length?points.map((_,i)=>[i,'Corner '+(i+1)]):[[-1,'No corners']]);
   by('Corner').value=corner;
   if(corner>=0)axes.forEach((k,i)=>by(k).value=points[corner][i]);
-  by('DropPoint').disabled=corner<0;by('Ink').hidden=row('Dye')!=='custom';
+  refresh();by('Ink').hidden=row('Dye')!=='custom';
   paint()
  }
  function change(){dirty=true;status('Unfitted changes · Fit panel to see them on the avatar.');pointUI()}
  function load(i){
   index=Math.max(0,Math.min(i,list.length));
-  by('Pieces').value=index;by('DeletePanel').disabled=!list[index];
+  by('Pieces').value=index;
   const [where,col,fold,p]=list[index]||['body','fabric',0,[]];
   points=structuredClone(p);corner=points.length-1;drag=-1;dirty=false;
   by('Surface').value=where;by('Dye').value=col.startsWith('#')?'custom':col;
@@ -77,7 +84,6 @@ export function editor(model,wear){
   saved=value||empty;list=decode(saved,places);
   by('PatternData').value=saved;
   by('PatternName').textContent=describe(saved)||'Blank pattern · no added panels';
-  by('RemovePanels').disabled=by('ExportPattern').disabled=!list.length;
   select(by('Pieces'),[...list.map(([where],i)=>[i,(i+1)+' · '+names[where]]),[list.length,'Blank panel']]);
   load(Math.min(index,Math.max(0,list.length-1)))
  }
@@ -97,12 +103,13 @@ export function editor(model,wear){
   return [limit(((e.clientX-box.left)*640/box.width-70)/5.08),limit(((e.clientY-box.top)*610/box.height-48)/5.1)]
  };
  paper.onpointerdown=e=>{
+  if(!canEdit())return;
   const [x,y]=coords(e);const found=points.findIndex(([a,b])=>Math.hypot(a-x,b-y)<4.2);
   if(found<0){if(points.length>=18)return status('A panel can have at most 18 corners.',true);append(x,y)}else{corner=found;pointUI()}
   drag=corner;paper.setPointerCapture(e.pointerId)
  };
  paper.onpointermove=e=>{
-  if(drag<0||!paper.hasPointerCapture(e.pointerId))return;
+  if(drag<0||!canEdit()||!paper.hasPointerCapture(e.pointerId))return;
   const [x,y]=coords(e);points[drag]=[x,y,points[drag][2]];change()
  };
  paper.onlostpointercapture=paper.onpointerup=()=>drag=-1;
@@ -134,5 +141,5 @@ export function editor(model,wear){
   a.href=URL.createObjectURL(new Blob([saved],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  };
  sync(empty,true);
- return {sync,dirty:()=>dirty}
+ return {sync,refresh,dirty:()=>dirty}
 }

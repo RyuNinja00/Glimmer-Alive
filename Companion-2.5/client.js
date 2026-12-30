@@ -236,7 +236,7 @@ async function run(d,area=null){
   if(['purge','clear'].includes(d.op)){if(d.op==='purge'||d.mode===mode)$('#msg').value='';if(d.op==='clear')draft[d.mode]='';$('#feed').replaceChildren()}
   last=note||({trim:'Older messages and source quotes removed.',nickname:'Name saved. Fresh Chat started.',profile:'Character saved.',dial:'Dial adjusted. Undo in Character.',new:'Fresh context for this mode. Your memories are kept.',forget:'Forgotten. New context started.'}[d.op]||'')
  }catch(err){if(talking)render();last=err.message;if(last.includes('Another tab'))last+=' Use Sync to keep your draft.'}
- finally{if(talking){$('#cancel').hidden=true;$('#cancel').onclick=null;$('#send').hidden=false}clearInterval(tick);busy=false;all('button,input,select,textarea').forEach(b=>b.disabled=false);window.liveHandy?.refresh();if($('#status'))say(last);if(talking)$('#msg').focus()}
+ finally{if(talking){$('#cancel').hidden=true;$('#cancel').onclick=null;$('#send').hidden=false}clearInterval(tick);busy=false;all('button,input,select,textarea').forEach(b=>b.disabled=false);window.atelier?.refreshControls?.();window.liveHandy?.refresh();if($('#status'))say(last);if(talking)$('#msg').focus()}
  if(ok&&talking)window.atelier?.after(d);
  return ok
 }

@@ -9,6 +9,7 @@ Companion-Profile-*/
 *.bak
 *.lock
 *.log
+/Glimmer-PC-*.txt
 *.tmp
 *.db
 *.sqlite*

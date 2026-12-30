@@ -9,7 +9,7 @@ export function fixture(legacy=false,wide=false){
  let size=0;
  function acc(values,type,ints=false,bounds=false){
   const numbers=ints?new Uint16Array(values):new Float32Array(values);
-  const buf=Buffer.from(numbers.buffer),padding=(4-buf.length%4)%4;
+  const buf=new Uint8Array(numbers.buffer),padding=(4-buf.length%4)%4;
   const dim={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[type];
   const attr={bufferView:j.bufferViews.length,componentType:ints?5123:5126,count:values.length/dim,type};
   if(bounds){
@@ -17,7 +17,7 @@ export function fixture(legacy=false,wide=false){
    attr.min=box.min.toArray();attr.max=box.max.toArray()
   }
   j.bufferViews.push({buffer:0,byteOffset:size,byteLength:buf.length});
-  chunks.push(buf,Buffer.alloc(padding));size+=buf.length+padding;
+  chunks.push(buf,new Uint8Array(padding));size+=buf.length+padding;
   j.accessors.push(attr);return j.accessors.length-1
  }
  function bone(name,parent,p){
@@ -86,7 +86,12 @@ export function fixture(legacy=false,wide=false){
    expressions:{preset:{blink:{morphTargetBinds:[{node:parts[0].node,index:0,weight:1}]}}}}
  }
  j.buffers=[{byteLength:size}];
- const json=JSON.stringify(j),str=Buffer.from(json+' '.repeat((4-json.length%4)%4));
- const words=(...a)=>Buffer.from(new Uint32Array(a).buffer);
- return Buffer.concat([words(0x46546c67,2,28+str.length+size,str.length,0x4e4f534a),str,words(size,0x004e4942),...chunks])
+ const json=JSON.stringify(j),str=new TextEncoder().encode(json+' '.repeat((4-json.length%4)%4));
+ const words=(...a)=>new Uint8Array(new Uint32Array(a).buffer);
+ const file=new Uint8Array(28+str.length+size);
+ let pos=0;
+ for(const block of [words(0x46546c67,2,file.length,str.length,0x4e4f534a),str,words(size,0x004e4942),...chunks]){
+  file.set(block,pos);pos+=block.length
+ }
+ return typeof Buffer==='undefined'?file:Buffer.from(file.buffer)
 }

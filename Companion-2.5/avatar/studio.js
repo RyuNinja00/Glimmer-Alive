@@ -4,7 +4,7 @@ window.atelier=(()=>{
  let store=blank(),revision=0,initialized=false,mod,design,viewer,model,info={},request=null,loaded='',opening=false,dead=false;
  let patternEditor=null;
  let current={},prior=[],serial=Promise.resolve();
- const tell=(s,bad=false)=>{$v('Info').textContent=s;$v('Info').className=bad?'error':''};
+ const tell=(s,bad=false)=>{if(dead&&!bad)return;$v('Info').textContent=s;$v('Info').className=bad?'error':''};
  function fail(msg){tell(msg,true);$v('Enable').checked=false;store.active=false;viewer?.show(false);document.body.classList.remove('withAvatar');$v('Dock').hidden=true}
  async function api(d){
   const binary=d instanceof File;
@@ -15,7 +15,14 @@ window.atelier=(()=>{
  }
  function write(op='save',id){
   const data=op==='save'?structuredClone(store):undefined;
-  serial=serial.then(async()=>{if(dead)return;const a=await api({op,revision,data,id});revision=a.revision}).catch(e=>{if(!e.message.startsWith('Wardrobe full.'))dead=true;tell('Unsaved. '+e.message,true)});
+  serial=serial.then(async()=>{
+   if(dead)return false;
+   const a=await api({op,revision,data,id});revision=a.revision;return true
+  }).catch(e=>{
+   if(!e.message.startsWith('Wardrobe full.'))dead=true;
+   $v('Hint').textContent='Preview only · save failed';
+   tell('Unsaved. '+e.message,true);return false
+  });
   return serial
  }
  const defaultModels=()=>({mira:'Mira · original',...store.list});
@@ -135,7 +142,7 @@ window.atelier=(()=>{
    if(opening||busy||request||dead||locked())return false;
    const base=fresh&&panels!=='[]'&&model.starter&&permission('garment')!=='pin'?{garment:'base_layer'}:{};
    return apply({...current,...base,panels})
-  });
+  },()=>!opening&&!busy&&!request&&!dead&&!locked());
   $v('Intimates').checked=!!pref().intimates;$v('IntimateRow').hidden=!model.starter;
   $v('UseNotes').checked=!!pref().useNotes;
   $v('Learned').textContent='';
@@ -272,8 +279,10 @@ window.atelier=(()=>{
   for(const [k,v] of Object.entries(current)){const e=document.getElementById('field-'+k);if(e)e.value=v}
   $v('Why').textContent=why;return true
  }
- async function open(id,file){
-  if(opening||!initialized||dead)return;opening=true;let candidate;
+ async function open(id,file,confirmed=false){
+  if(opening||!initialized||dead)return;
+  if(!confirmed&&patternEditor?.dirty()&&!confirm('Discard the unfinished drawing and load the saved look?'))return false;
+  opening=true;let candidate;
   try{
    tell('Loading model…');
    mod??=await import('./view.js');design??=await import('./design.js');
@@ -410,7 +419,7 @@ window.atelier=(()=>{
   if(JSON.stringify(saved)!==JSON.stringify(current)){
    store.previous[loaded]={look:saved,why:store.reasons[loaded]||''};$v('Previous').hidden=false
   }
-  store.looks[loaded]={...current};store.reasons[loaded]=$v('Why').textContent;write()
+  store.looks[loaded]={...current};store.reasons[loaded]=$v('Why').textContent;return write()
  }
  function canAuto(){
   return !state?.pauseAll&&model&&store.active&&!dead&&!busy&&!opening&&!request&&tab==='chat'&&mode==='chat'&&!patternEditor?.dirty()&&!document.hidden&&!locked()&&!$('#msg').value.trim()&&
@@ -426,6 +435,20 @@ window.atelier=(()=>{
   for(const character of text){n+=enc.encode(character).length;if(n>380)break;out+=character}
   return out
  }
+ // Only direct requests belong to the invitation mode. 'From scratch'
+ // also occurs in cooking, projects and reported speech.
+ function invitation(text){
+  let line=text.trim().toLowerCase();
+  const name=state.profile.name.trim().toLowerCase();
+  if(name&&line.startsWith(name+','))line=line.slice(name.length+1).trimStart();
+  line=line.replace(/^(?:hey|hi|okay|ok)[, ]+/, '')
+   .replace(/^(?:please[, ]+)?(?:(?:can|could|would|will) you |i (?:want|would like) you to |i['’]d like you to )?(?:please[, ]+)?/, '');
+  const request=line.split(/[.!?;\n]/,1)[0];
+  if(/^(?:change (?:your |the )?(?:look|clothes|clothing|outfit|hair|dress|appearance|face|body|proportions)|dress up|try on|surprise me with (?:a |your )?(?:look|outfit))\b/.test(request))return 'catalog';
+  if(!/^(?:draft|design|create|make|sew|invent|pick|choose)\b/.test(request))return '';
+  if(!/\b(?:outfits?|looks?|clothes|clothing|garments?|dresses|dress|underwear|lingerie|skirts?|pants|shorts|shirts?|tops?|blouses?|bras?|bralettes?|briefs|bodysuits?|jumpsuits?|sweaters?|jackets?|costumes?|sleeves?|trousers|camisoles?)\b/.test(request))return '';
+  return /\b(?:from scratch|original|new pattern|blank pattern)\b/.test(request)?'draft':'catalog'
+ }
  function after(d){
   if(d.mode!=='chat'||tab!=='chat'||!store.active||!model||locked()||state?.pauseAll)return;
   if(/["“”<>`]|\b(?:don.t|do not|do n.t|not|no|stop|never|avoid|wouldn.t|can.t|won.t|said|quote|asked|pretend|imagine|hypothetically|if|unless|cancel|keep wearing|leave it)\b/i.test(d.text))return;
@@ -435,9 +458,16 @@ window.atelier=(()=>{
    if(turns>=(pref().next||3))brief='Decide whether to keep this look or evolve it in your own direction.'
   }
   if(store.initiative==='often'&&++turns>=3)brief='We have been chatting for a while. Pick a look that suits your current mood.';
-  if(store.initiative==='invite'&&/\b(?:change (?:your |the )?(?:look|clothes|outfit|hair|dress|appearance|face|body|proportions)|dress up|(?:pick|choose|design|make|create) (?:an? |your |your own |some )?(?:outfit|look|clothes|dress|underwear|lingerie)|try on|surprise me with (?:a |your )?(?:look|outfit))\b/i.test(d.text))brief=shortBrief(d.text);
-  if(store.initiative==='invite'&&pref().patterns&&permission('panels')==='free'&&/\b(?:draft|design|create|make|sew)\b.{0,65}\b(?:from scratch|original (?:outfit|clothes|garment)|new pattern)\b/i.test(d.text)&&canAuto()){
-   turns=0;ask(true,shortBrief(d.text),false,true);return
+  if(store.initiative==='invite'){
+   const intent=invitation(d.text);
+   if(intent==='draft'){
+    if(!canAuto())return;
+    if(!pref().patterns||permission('panels')!=='free'){
+     $v('Hint').textContent='Design paused · check pattern permissions in Avatar';return
+    }
+    turns=0;ask(true,shortBrief(d.text),false,true);return
+   }
+   if(intent)brief=shortBrief(d.text)
   }
   if(brief&&canAuto()){turns=0;ask(true,brief)}
  }
@@ -535,7 +565,14 @@ window.atelier=(()=>{
 
  $v('Ask').onclick=()=>ask();
  $v('Draft').onclick=()=>ask(false,'',false,true);
- $v('Keep').onclick=()=>{if(!model||opening||dead)return;if(patternEditor?.dirty()){tell('Fit or discard your panel edits before saving.',true);return}saveLook();tell('Saved for this model.')};
+ $v('Keep').onclick=async()=>{
+  if(!model||opening||dead)return;
+  if(patternEditor?.dirty()){tell('Fit or discard your panel edits before saving.',true);return}
+  const saved=current;
+  if(await saveLook()&&current===saved){
+   $v('Hint').textContent='Drag to turn';tell('Saved for this model.')
+  }
+ };
  $v('Undo').onclick=()=>{const last=prior.shift();if(last)apply(last.look,last.why,false);else tell('No earlier preview for this model.')};
  $v('Zoom').onclick=()=>{$v('Zoom').textContent=viewer?.zoom()?'Portrait':'Full length'};
  $v('Reset').onclick=()=>viewer?.center();
@@ -546,19 +583,19 @@ window.atelier=(()=>{
  $v('File').onchange=async e=>{const f=e.target.files[0];if(f&&await open(null,f))write();e.target.value=''};
  $v('Remove').onclick=async()=>{
   const id=store.id;if(id==='mira'||!confirm('Remove this imported model and its saved look from this profile? The source file is untouched.'))return;
-  if(!await open('mira'))return;
+  if(!await open('mira',null,true))return;
   for(const k of ['looks','previous','list','rules','taste','aliases','reasons','fabrics','creative','mappings','samples'])delete store[k][id];
   for(const k of ['history','favorites'])store[k]=store[k].filter(x=>x.id!==id);
-  lastModel='';updateList();shelf();await write();await write('remove',id)
+  lastModel='';updateList();shelf();if(await write())await write('remove',id)
  };
  $v('Forget').onclick=async()=>{
   if(!confirm('Clear saved appearance choices, favorites and preferences? Imported files will remain available.'))return;
-  store={...blank(),list:store.list};lastModel='';loaded='';turns=0;welcomed=false;$v('Hint').textContent='Drag to turn';$v('Brief').value=$v('Title').value='';await open('mira');await write()
+  store={...blank(),list:store.list};lastModel='';loaded='';turns=0;welcomed=false;$v('Hint').textContent='Drag to turn';$v('Brief').value=$v('Title').value='';await open('mira',null,true);await write()
  };
  api({op:'load'}).then(x=>{
   revision=x.revision;store={...blank(),...x.data};initialized=true;updateList();sync()
  }).catch(e=>{dead=true;fail(e.message)});
- return {sync,receive,after,appearance,audio:(n,ctx)=>viewer?.audio(n,ctx),quiet:()=>viewer?.quiet(),speech(u){
+ return {sync,receive,after,appearance,refreshControls:()=>patternEditor?.refresh(),audio:(n,ctx)=>viewer?.audio(n,ctx),quiet:()=>viewer?.quiet(),speech(u){
   u.addEventListener('start',()=>viewer?.voice(true));for(const k of ['end','error'])u.addEventListener(k,()=>viewer?.voice(false))
  }}
 })();
