@@ -4,7 +4,7 @@ This history describes tested milestones. The GitHub repository starts with the 
 
 ## Native Windows verification · dev/evolving-atelier
 
-- Check this PC now follows Edge across a launcher restart and releases the disposable browser tree on exit.
+- Check this PC now follows Edge across a launcher restart and releases the disposable browser tree on exit. Studio retries cleanup while workers release their files. The checker reports a failure if its temporary Studio home remains.
 - New styling explanations replace conflicting direct eye-color claims with the effective setting when known. Existing saves, permissions and the v4 conversation format are unchanged.
 - Added live Chat coverage for autonomous styling, a local VRM deformation test and Windows process tests. The compatibility report check waits for the browser's toggle event.
 

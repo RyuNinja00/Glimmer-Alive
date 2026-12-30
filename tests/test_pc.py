@@ -79,6 +79,21 @@ class Pc(unittest.TestCase):
         finally:
             job.close()
 
+    def test_private_home_release_after_worker_exit(self):
+        from private_studio import PrivateStudio
+        session=PrivateStudio()
+        session.home=tempfile.TemporaryDirectory(dir=self.path)
+        folder=Path(session.home.name)
+        cleanup=session.home.cleanup
+        with patch.object(session.home,'cleanup') as clear:
+            # Two attempts see a worker lock, then the directory becomes removable.
+            clear.side_effect=lambda: cleanup() if clear.call_count==3 else None
+            with patch('time.sleep'):
+                session.close()
+            self.assertFalse(folder.exists())
+            self.assertEqual(clear.call_count,3)
+        session.close()
+
     def test_launch_isolation(self):
         with patch.object(pc,'BrowserJob') as spawn:
             pc.windows_launch(self.path/'msedge.exe')('temporary-test-page',self.path/'isolated')

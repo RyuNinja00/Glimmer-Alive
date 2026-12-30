@@ -102,8 +102,18 @@ class PrivateStudio(model.Local):
                 self.job.Close()
                 self.job=None
             self.key=self.password=''
-            if self.home:self.home.cleanup()
             self.loaded=False
+            # Closing the job starts worker shutdown. On Windows the auth
+            # database and CUDA cache may remain locked for a short time.
+            if self.home:
+                for delay in (0,.05,.1,.2,.4,.8,1.6,2):
+                    if delay:time.sleep(delay)
+                    self.home.cleanup()
+                    if not Path(self.home.name).exists():
+                        self.home=None
+                        break
+                else:
+                    print('Warning: temporary Studio files remain after shutdown.',flush=True)
 
 if __name__=='__main__':
     start.Local=PrivateStudio

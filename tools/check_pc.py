@@ -299,6 +299,10 @@ def exercise(folder,report,live):
         report('FAIL',f'Private Studio while {session.stage} ({type(error).__name__})')
     finally:
         session.close()
+        if session.home is not None:
+            report('FAIL','Temporary Studio home still present after shutdown')
+        elif session.stage=='connected':
+            report('PASS','Temporary Studio home removed')
 
 
 def main():
