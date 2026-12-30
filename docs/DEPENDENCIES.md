@@ -2,6 +2,10 @@
 
 [Installation](INSTALL.md) · [Support](OPERATIONS.md) · [Back to home](../README.md)
 
+## Optional online discovery
+
+The search client uses Python HTTPS, Bing RSS and the English Wikipedia search endpoint. Where available, truststore supplies the native certificate store. Otherwise Python uses the default TLS context. No API key or extra server is required. Provider formats, availability, rate limits and network policies vary. A proxy-only environment can prevent direct public connections.
+
 ## Model selection
 
 The reference system used **Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf** on Windows with a GeForce RTX 4070 Ti (12 GB) and 32 GB system memory. This describes one tested machine. It is not a guaranteed minimum or a universal tuning recipe.

@@ -4,6 +4,16 @@
 
 This inventory describes implemented paths. Optional integrations still need their own prerequisites. [Testing](TESTING.md) distinguishes observed results from capabilities awaiting evaluation.
 
+## Tools in the 3.1 preview
+
+In **Chat**, ask “Send me a link to something I’d like” or choose **Find me a link** and send the draft. Edit the proposed keywords and choose **Search once**. Use **Chat only** to skip the tool or **Cancel** to dismiss the proposal. Try `/search Perseverance rover` for a specific subject and `/recommend` for another suggestion.
+
+With learning and adaptation enabled, Glimmer can use current, explicit interests and recent topic feedback. Try a note like “I enjoy mechanical puzzles.” **More on this topic** and **Less on this topic** guide later suggestions. Press the same button again to undo. With no interests available, Glimmer can suggest a general topic.
+
+Search sends the approved keywords to Bing and English Wikipedia and contacts public result sites to check links. These services see your IP address. Glimmer uses search excerpts and can make mistakes. Review destinations before opening them. To opt out, select **Privacy → Disable web searches and online recommendations**. Ordinary Chat works offline with a local model.
+
+Try “Calculate 18 * 7” for local arithmetic or “What is 15 percent of 220?” to review the expression Glimmer proposes. Optional Workshop requests such as “Summarize WorkshopDemo.csv” require setup and a matching file in the Workshop Inbox.
+
 ## Conversation changes in the 3.0 preview
 
 - A blend of quiet, playful, tender, curious, reflective, delighted, concerned, relieved and contrite tones changes across Chat. Character traits affect the strength of some cues. Reactions fade over one to five hour half-lives.

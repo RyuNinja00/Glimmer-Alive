@@ -1,4 +1,4 @@
-# Install Glimmer Alive 3.0 preview
+# Install Glimmer Alive 3.1 preview
 
 [Home](../README.md) · [Dependency list](DEPENDENCIES.md) · [Troubleshooting](OPERATIONS.md)
 
@@ -7,7 +7,7 @@ These instructions assume a single Windows user and a local browser on the same 
 ## If you already have Companion
 
 1. In the existing app, open **Privacy** and make a portable recovery copy. Retain the generated file and passphrase separately. Read [what a recovery copy excludes](PRIVACY.md). Close with **Quit Companion**.
-2. Keep the original 2.5 working copy and choose a **new empty parent** for the 3.0 preview, for example a dedicated folder in your local application data. The installer refuses to overwrite different code. The app folder and launcher retain their 2.5 names. Look for **3.0 · Preview** in the running sidebar. Start with Neutral test for disposable data.
+2. Keep the original 2.5 working copy and choose a **new empty parent** for the 3.1 preview, for example a dedicated folder in your local application data. The installer refuses to overwrite different code. The app folder and launcher retain their 2.5 names. Look for **3.1 · Preview** in the running sidebar. Start with Neutral test for disposable data.
    - On the **same Windows account**, to continue your character, quit both versions first. Copy the protected profile folder into the new parent while its destination is still absent. Keep the original unchanged. Use `GlimmerCompanion-v2` for the main profile or the corresponding `Companion-Profile-<label>` for a separate character. The profile may contain private preferences, backups and device settings. Keep this copy private. Do not merge two profile directories.
    - For a different account use [portable recovery](PRIVACY.md). The main recovery file excludes the Avatar directory, external Workshop files and separate device files. Reimport original avatars on the destination. There is no automatic cross-account transfer of the closet.
    - Roll back by quitting the preview and opening the original launcher in the original parent. Work in the copied profile stays separate. Do not replace your old profile or closet with the preview folder.
@@ -25,12 +25,12 @@ For a blank test, use **Neutral test.cmd** after installation. To keep a new ide
 
 ## 2. Obtain and verify the package
 
-Download the [Windows ZIP](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip) and choose **Extract All**. For example, extract to `Downloads\Glimmer-Alive-Setup`. Do not run the launcher from inside a compressed folder.
+Download the [Windows ZIP](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip) and choose **Extract All**. For example, extract to `Downloads\Glimmer-Alive-Setup`. Do not run the launcher from inside a compressed folder.
 
-For the dedicated Windows ZIP, compare this PowerShell result with the [published digest](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip.sha256). GitHub’s source archive has different contents and a different hash.
+For the dedicated Windows ZIP, compare this PowerShell result with the [published digest](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip.sha256). GitHub’s source archive has different contents and a different hash.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-3.0-Preview-Windows.zip"
+Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-3.1-Preview-Windows.zip"
 ```
 
 In the extracted folder, run **Verify.cmd**. Expect `Verified files: 87` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
@@ -84,7 +84,7 @@ Keep the console open. Wait for the browser. If it does not appear, paste the co
 
 ## First-session checklist
 
-1. Confirm **3.0 · Preview** appears in the sidebar. In **Privacy**, check the active model, inference mode and context. If the profile is unfamiliar, quit before typing anything personal.
+1. Confirm **3.1 · Preview** appears in the sidebar. In **Privacy**, check the active model, inference mode and context. If the profile is unfamiliar, quit before typing anything personal.
 2. In Chat try “My favorite snack is hazelnuts.” Inspect **Memories**. Start a fresh Chat and ask “What is my favorite snack?” Check the cited memory if offered. Correct or remove the test detail afterward. Clearing the transcript is separate.
 3. In **Avatar**, wait for Mira. Click **Full length**, then **Surprise me**. Save an outfit and enable the checkbox to display it in Chat. The [avatar walkthrough](../Companion-2.5/AVATAR.md) covers VRoid imports, consent settings for changes and rollback.
 4. In **Character**, set the name, personality, interests and limits. Use **Journal** for weekly proposals and callbacks. See [opt-in settings](OPERATIONS.md#initiative-and-quiet-hours).

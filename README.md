@@ -1,16 +1,26 @@
 # Glimmer Alive
 
-**Companion 3.0 preview for Windows** · Local AI companion for adults · Evaluation release
+**Companion 3.1 preview for Windows** · Local AI companion for adults · Evaluation release
 
 Glimmer Alive gives a local Muse Glimmer model a consistent character, editable memories, a journal and an animated 3D avatar. A user can correct a remembered detail, ask for its source, revisit a shared project or give the character room to develop a personal style. The model runs on the PC. Companion has its own browser interface, storage and scheduler.
 
-**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.0-Preview-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
 
-## Try the 3.0 preview
+## Try the 3.1 preview
+
+In **Chat**, ask “Send me a link to something I’d like” or choose **Find me a link** and send the draft. Edit the proposed keywords and choose **Search once**. Use **Chat only** to skip the tool or **Cancel** to dismiss the proposal. Try `/search Perseverance rover` for a specific subject and `/recommend` for another suggestion.
+
+With learning and adaptation enabled, Glimmer can use current, explicit interests and recent topic feedback. Try a note like “I enjoy mechanical puzzles.” **More on this topic** and **Less on this topic** guide later suggestions. Press the same button again to undo. With no interests available, Glimmer can suggest a general topic.
+
+Search sends the approved keywords to Bing and English Wikipedia and contacts public result sites to check links. These services see your IP address. Glimmer uses search excerpts and can make mistakes. Review destinations before opening them. To opt out, select **Privacy → Disable web searches and online recommendations**. Ordinary Chat works offline with a local model.
+
+Try “Calculate 18 * 7” for local arithmetic or “What is 15 percent of 220?” to review the expression Glimmer proposes. Optional Workshop requests such as “Summarize WorkshopDemo.csv” require setup and a matching file in the Workshop Inbox.
+
+## Tune response style
 
 Try saying “I’m proud of finishing my project but exhausted.” Open **Together → How we talk** to see the character’s changing tone. In Chat, use **Response fit** under an eligible reply to say what you wanted. Try “I feel lonely. Distract me.” Compare with “I feel lonely. Just sit with me.”
 
-Choose a style for each situation or enable automatic use of repeated preferences. Automatic use starts off. Chat learning stays local and changes neither model weights nor device permissions. This build is for evaluation. [The previous Windows release](https://github.com/RyuNinja00/Glimmer-Alive/releases/tag/v2.5-freeform.1) remains available.
+Choose a style for each situation or enable automatic use of repeated preferences. Automatic use starts off. Chat learning stays local and changes neither model weights nor device permissions. This build is for evaluation. [The previous Windows release](https://github.com/RyuNinja00/Glimmer-Alive/releases/tag/v3.0-preview.1) remains available.
 
 ## Try Freeform clothing
 

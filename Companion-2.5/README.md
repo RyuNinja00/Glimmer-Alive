@@ -1,4 +1,4 @@
-# Glimmer Companion 3.0 preview for Windows
+# Glimmer Companion 3.1 preview for Windows
 
 See **AVATAR.md** for original panel drafting, editable imported bodies and faces, the evolving wardrobe and style permissions. Use a new installation parent. The preview retains the original folder and launcher names. Quit before copying a profile. To roll back, open the original launcher in the original parent.
 
@@ -13,6 +13,16 @@ Open **Start-Companion-2.5.cmd**. At the first main launch the app verifies a se
 For rollback to RC2, choose **Quit Companion** and open **Start-Companion-2.0-RC2.cmd**. Both versions read the same conversation profile. RC2 ignores the Avatar folder.
 
 For rollback to 1.0 only, choose **Quit Companion** and open the preserved **Start-Companion.cmd**. The old application and data are independent. Changes made here do not flow back. Save a recovery copy from Privacy before moving or replacing this candidate. Keep the original directory intact. Do not point 1.0 at a 2.0 store. Edits, lifetimes, muted records, new goals, private settings, media and reviews stay in the separate profile. A fresh recovery needs this candidate or a compatible reader.
+
+## Find links in Chat
+
+In **Chat**, ask “Send me a link to something I’d like” or choose **Find me a link** and send the draft. Edit the proposed keywords and choose **Search once**. Use **Chat only** to skip the tool or **Cancel** to dismiss the proposal. Try `/search Perseverance rover` for a specific subject and `/recommend` for another suggestion.
+
+With learning and adaptation enabled, Glimmer can use current, explicit interests and recent topic feedback. Try a note like “I enjoy mechanical puzzles.” **More on this topic** and **Less on this topic** guide later suggestions. Press the same button again to undo. With no interests available, Glimmer can suggest a general topic.
+
+Search sends the approved keywords to Bing and English Wikipedia and contacts public result sites to check links. These services see your IP address. Glimmer uses search excerpts and can make mistakes. Review destinations before opening them. To opt out, select **Privacy → Disable web searches and online recommendations**. Ordinary Chat works offline with a local model.
+
+Try “Calculate 18 * 7” for local arithmetic or “What is 15 percent of 220?” to review the expression Glimmer proposes. Optional Workshop requests such as “Summarize WorkshopDemo.csv” require setup and a matching file in the Workshop Inbox.
 
 ## What to try
 
@@ -130,5 +140,5 @@ The app serves one user on 127.0.0.1 with a per-launch credential. Local inferen
 - Direct GPU requires CUDA and at least 10,600 MiB free on GPU 0 with utilization no higher than 60%. At 11,250 MiB free it requests 53 layers, otherwise 48. It uses Q8 cache, one slot and 24,576 tokens. A changing workload can still run out of memory. CPU uses 8,192 tokens. Output caps are 440 tokens on GPU, 180 on CPU and 1,600 including reasoning in Studio.
 - Studio expects the Glimmer GGUF active on 127.0.0.1 port 8888. It checks a cached credential with Studio's version-specific CLI helpers or reads UNSLOTH_API_KEY from the launch environment. Never paste credentials into Chat. Restart if the model changes. If login fails, use direct GPU after unloading Studio's model.
 - Set GLIMMER_HOME to a trusted Glimmer checkout if it moved. The root should contain outputs/Glimmer-Studio/workshop.py. CAD uses that checkout's original sample files and CAD environment.
-- **Check.cmd** discovers 112 core regression tests, 14 offline Handy checks, 12 avatar checks, 15 style checks and 18 psychology checks. Check.cmd --workshop enables the optional six-tool integration test. BGE checks can be skipped if weights are missing. **Long check.cmd** exercises 8,760 synthetic turns over 730 simulated dates in temporary storage. **Scene checks.cmd** runs a manual reflection and 20 sample prompts using the GPU. **Learning checks.cmd** runs two synthetic 100-window tests. Quit Companion and unload other GPU models for the live checks. These checks use temporary or in-memory conversations.
+- **Check.cmd** discovers 112 core regression tests, 14 offline Handy checks, 12 avatar checks, 15 style checks, 18 psychology checks and 19 conversational tool checks. Check.cmd --workshop enables the optional six-tool integration test. BGE checks can be skipped if weights are missing. **Long check.cmd** exercises 8,760 synthetic turns over 730 simulated dates in temporary storage. **Scene checks.cmd** runs a manual reflection and 20 sample prompts using the GPU. **Learning checks.cmd** runs two synthetic 100-window tests. Quit Companion and unload other GPU models for the live checks. These checks use temporary or in-memory conversations.
 - See NOTICE.md and ATTRIBUTION.md for source attribution.

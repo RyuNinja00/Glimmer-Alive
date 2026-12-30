@@ -2,6 +2,10 @@
 
 **Baseline:** [RyuNinja00/Glimmer-Alive](https://github.com/RyuNinja00/Glimmer-Alive) · `main` · Companion 2.5 for Windows · December 29, 2026
 
+## 3.1 preview on dev/evolving-atelier
+
+Based on a23d478. Use downloads/Glimmer-Alive-3.1-Preview-Windows.zip. The original 3.0 ZIP is a rollback fixture. Keep the private launcher and the 2.5 folder names. In Chat, try “Send me a link to something I’d like”, review the keywords and choose Search once. Follow the tools section in TESTING.md with a disposable profile. Next, evaluate relevance for uncommon topics, repeated suggestions and provider outages. A successful HTTPS response does not establish content quality. Keep approval explicit and never log real queries in diagnostics.
+
 ## 3.0 preview on dev/evolving-atelier
 
 Built from `bf0700b`. Use `downloads/Glimmer-Alive-3.0-Preview-Windows.zip` for this branch. Keep the tagged Freeform ZIP for rollback. The installed folder and launcher retain 2.5 names for compatibility. The sidebar reports **3.0 · Preview**. The next step is an opt-in real-world pilot with automatic preferences off, then on. Check for unhelpful predictions before adjusting thresholds. Personal transcripts must stay out of source control.

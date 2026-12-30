@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import install
 
-TESTS = ('test_release','test_life','test_roadmap','check','test_handy','test_avatar','test_style','test_psychology')
+TESTS = ('test_release','test_life','test_roadmap','check','test_handy','test_avatar','test_style','test_psychology','test_tools')
 STEPS = {
     'start':'Open Companion', 'chat':'Send and save Chat', 'webgl':'WebGL 2 context',
     'software':'Software rendering detected', '4070ti':'RTX 4070 Ti family renderer',
@@ -313,7 +313,7 @@ def main():
     with tempfile.NamedTemporaryFile(mode='w',prefix='Glimmer-PC-',suffix='.txt',
                                      encoding='utf-8',dir=ROOT,delete=False) as output:
         report=Report(output)
-        report('INFO','Glimmer Alive 3.0 preview PC verification')
+        report('INFO','Glimmer Alive 3.1 preview PC verification')
         import hashlib
         if (ROOT/'SHA256.json').is_file():
             report('INFO','Manifest '+hashlib.sha256((ROOT/'SHA256.json').read_bytes()).hexdigest()[:16])

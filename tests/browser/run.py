@@ -23,6 +23,20 @@ class MeasuredStudio(PrivateStudio):
             yield from super().stream(messages,**options)
 
 
+class ToolModel:
+    name='Tool fixture'
+    context=8192
+    truncated=False
+    direct=True
+    def stream(self,messages,**options):
+        if 'Plan one local assistant tool call' in messages[0]['content']:
+            assert 'opaque canary' not in messages[-1]['content']
+            assert 'mechanical puzzles' in messages[-1]['content']
+            yield json.dumps(dict(tool='recommend',value='mechanical puzzles'))
+        elif 'Choose the most useful source' in messages[0]['content']:
+            yield json.dumps(dict(id=0,reason='A source with examples to explore.'))
+        else:yield 'A local Chat answer.'
+
 class FakeChat:
     name='Glimmer test'
     context=8192
@@ -147,9 +161,9 @@ class ConflictModel(FakeStyleModel):
 
 
 def run(test, live):
-    if live and test not in ('avatar','device','freeform','psychology'):
-        raise SystemExit('Live mode is only available for avatar, device, freeform or psychology.')
-    model = MeasuredStudio() if live else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
+    if live and test not in ('avatar','device','freeform','psychology','tools'):
+        raise SystemExit('Live mode is only available for avatar, device, freeform, psychology or tools.')
+    model = MeasuredStudio() if live else ToolModel() if test=='tools' else ConflictModel() if test=='conflicts' else PatternModel() if test=='freeform' else DrawingModel() if test=='evolution' else (FakeDeviceModel() if test=='device' else
         FakeStyleModel() if test in ('avatar','imports') else FakeChat())
     # Keep screenshots, uploads and state separate from every real profile.
     with tempfile.TemporaryDirectory() as temp, patch.object(handy_bridge,'Wire',side_effect=AssertionError('No hardware')):
@@ -163,6 +177,19 @@ def run(test, live):
                 sim=Simulator()
                 srv.handy.wire=sim
                 initial=core.fresh()
+                if test=='tools':
+                    import discovery
+                    core.adjust(initial,dict(op='note',text='I love mechanical puzzles.'))
+                    core.adjust(initial,dict(op='note',text='I enjoy opaque canary.'))
+                    initial['notes'][-1]['quiet']=True
+                    searches=[]
+                    original=discovery.search
+                    def controlled(term,cancel):
+                        assert term in ('mechanical puzzles','Perseverance rover')
+                        searches.append(term)
+                        if live:return original(term,cancel)
+                        return [dict(title=term+' <img src=x>',url='https://example.org/test',snippet='A fixture',provider='Bing')]
+                    discovery.search=controlled
                 if test=='evolution':
                     core.learn(initial,dict(user='I love forest green dresses.',mode='chat',id=core.uid(),at=core.now()))
                 core.save(initial,srv.path)
@@ -186,6 +213,12 @@ def run(test, live):
                             raw=vault.read(srv.handy.file.read_bytes())
                             assert all(k not in raw for k in (b'test-key',b'fault-key',b'app-test',b'violet-puzzle'))
                     else:assert not sim.calls
+                    if test=='tools':
+                        data=core.load(srv.path,strict=True)
+                        assert searches==['mechanical puzzles','Perseverance rover']
+                        assert len(data['history'])==5 and len(data['notes'])==2
+                        assert all(h['outside'] and not h['learnable'] for h in data['history'][:3])
+                        assert all('toolResult' not in h for h in data['history'][3:])
                     if test=='psychology':
                         data=core.load(srv.path,strict=True)
                         assert len(data['history'])==2
@@ -234,14 +267,16 @@ def run(test, live):
                             assert saved['id']==ident and saved['looks'][ident]['eyes']=='amber'
                             assert 3<=saved['creative'][ident]['next']<=12
                     print('PASS',test,flush=True)
-                finally:srv.shutdown()
+                finally:
+                    srv.shutdown()
+                    if test=='tools':discovery.search=original
         finally:
             if live:model.close()
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology','tools','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','imports','device','evolution','freeform','conflicts','psychology','tools'] if options.case=='all' else [options.case]):
         run(test,options.live)

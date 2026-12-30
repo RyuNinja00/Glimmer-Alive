@@ -28,6 +28,7 @@ Check each result before continuing. The command file pauses on completion and s
 | `check.py` | 27 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
 | `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
+| `test_tools.py` | 19 | Intent, reviews, network boundaries, feedback, privacy, persistence and failures |
 | `test_psychology.py` | 18 | Mixed tone, preference changes, timing, reset, privacy, feedback and two years of changing choices |
 | `test_style.py` | 15 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
 
@@ -43,7 +44,7 @@ npx playwright install chromium
 & $py -I -B -X utf8 .\tests\browser\run.py all
 ```
 
-Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freeform`, `conflicts` or `psychology` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
+Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freeform`, `conflicts`, `psychology` or `tools` instead of `all` for a single test. The harness substitutes synthetic responses by default, captures screenshots in a temporary working folder and discards it on exit. WebGL 2 is needed for avatar cases. The device adapter is replaced with a simulator and the hardware transport constructor is blocked. A failing test can display ephemeral connection information. Redact output before sharing.
 
 | Case | Important assertions |
 | --- | --- |
@@ -54,6 +55,7 @@ Select `navigation`, `media`, `avatar`, `imports`, `device`, `evolution`, `freef
 | device | Simulated ownership, motion requests, STOP, limits, hidden tab, late response, credential exclusion and appearance isolation |
 | evolution | Inspiration, editable patterns, body and face, keep and change decisions, saved looks and geometry disposal |
 | freeform | Blank designs, rejection, hand editing, pattern transfer, skinned import, pins, fitted appearance, alignment, an invitation, automatic redraw, reload and mobile width |
+| tools | Mobile Chat, editable approval, cancellation, calculator, source cards, topic vote, reload, web opt-out and Scene isolation |
 | psychology | Mobile response feedback, unsent draft preservation, style override, Scene isolation, reload, reset and opt-out |
 | conflicts | Real Chat submission, unrelated project requests, guarded drawing, draft protection during generation, model swaps and Undo, discard of raw pattern text, failed save and retry, stale saves in two tabs |
 
@@ -68,6 +70,18 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 ```
 
 The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+
+## 3.1 preview on Windows
+
+Run each command from the checkout with Studio Python. The rollback case uses synthetic profiles and the original 3.0 ZIP. The last two checks each start private Studio and make real public searches with test topics. Run them consecutively on an idle GPU. A scripted browser pass alone provides no evidence of inference or connectivity.
+
+```powershell
+& $py -I -B -X utf8 tests/tools_rollback.py
+& $py -I -B -X utf8 tests/tools_live.py
+& $py -I -B -X utf8 tests/browser/run.py tools --live
+```
+
+The standalone suite passed 189 checks with Workshop skipped. The expanded suite passed all 190. Six installer cases and seven PC checker cases passed. The 50,000-turn storage test and 8,760-turn replay passed. Retrieval returned 100 named matches, 92 paraphrased matches and four unrelated hits per 100. Cold and warm p95 at 10,000 records were 485 and 248 ms. All ten scripted browser cases passed. The private model selected mechanical puzzles, searched for the Perseverance rover, calculated 33 and summarized a generated CSV. If a provider blocks traffic or no direct links pass, inspect the visible failure and retry a shorter public topic. Do not count a synthetic provider as a live pass.
 
 ## 3.0 preview on Windows
 

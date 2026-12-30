@@ -3,7 +3,7 @@ from pathlib import Path
 import threading, sys, webbrowser, json, secrets, re
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from model import Local,Problem
-import session,pilot,handy_bridge,atelier
+import session,pilot,handy_bridge,atelier,chat_tools
 import initiative,retrieval,core,life,time,vault,recall
 try:import workshop_link
 except ImportError:workshop_link=None
@@ -144,15 +144,39 @@ class Handler(BaseHTTPRequestHandler):
                     check_cancel()
                     event(retrying=True)
                 last_activity=s.get('last_activity')
-                visual=atelier.description(d)
-                if visual:s['_visual']=visual
-                try:core.turn(s,srv.model,d['text'],d['mode'],emit,restart)
-                finally:s.pop('_visual',None)
+                mode=d.get('mode')
+                text=core.clean(d.get('text'),12000)
+                plan=None
+                if 'approval' in d:
+                    plan=chat_tools.approve(srv,s,d)
+                elif mode=='chat' and not d.get('chatOnly'):
+                    kind=chat_tools.intent(text)
+                    if kind:
+                        plan=chat_tools.propose(s,srv.model,text,kind,core.now(),workshop_link)
+                        check_cancel()
+                        if plan['tool']!='calculate' or not re.fullmatch(
+                                r"(?i)(?:calculate|compute|what is|what's|how much is) "+re.escape(plan['text'])+r"\??",text):
+                            event(review=chat_tools.review(srv,s,text,plan),nochange=True)
+                            return
+                if plan:
+                    reply,result=chat_tools.execute(s,srv.model,plan,core.now(),workshop_link,
+                                                   srv.path.parent/'Workshop',check_cancel)
+                    emit(reply)
+                    stamp=core.now()
+                    s['history'].append(dict(id=core.uid(),mode='chat',epoch=s['epoch'],at=stamp,
+                        speaker=s['profile']['name'],user=text,reply=reply,toolResult=result,
+                        receipt=False,sources=[],grounding='',truncated=False,outside=True,learnable=False))
+                    s.update(last_activity=stamp,skips=0)
+                else:
+                    visual=atelier.description(d)
+                    if visual:s['_visual']=visual
+                    try:core.turn(s,srv.model,text,mode,emit,restart)
+                    finally:s.pop('_visual',None)
                 with srv.guard:
                     srv.active=None
                     check_cancel()
                 s['history'][-1].update(requestId=d.get('requestId'),first=round(latency[0],2),elapsed=round(time.monotonic()-start,2))
-                pilot.record(s,s['history'][-1],last_activity)
+                if not plan:pilot.record(s,s['history'][-1],last_activity)
             elif op=='pilot':pilot.update(s,d,core.now())
             elif op=='speak':
                 import read_aloud

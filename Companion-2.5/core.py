@@ -178,6 +178,12 @@ def adjust(s,d):
         require(d.get('adult') is True and d.get('save') is True,'Choose Save preferences in the private room.')
         s['roomPrefs']=dict(style=clean(d['style'],480,True),limits=clean(d['limits'],480,True))
     elif op=='room_forget':s.pop('roomPrefs',None)
+    elif op=='topic_vote':
+        import chat_tools
+        chat_tools.rate(s,d)
+    elif op=='webOff':
+        require(type(d.get('enabled')) is bool,'Choose a search setting.')
+        s['webOff']=d['enabled']
     elif op=='toolsOff':s['toolsOff']=d.get('enabled') is True
     elif op=='portrait':
         value=d['image']
@@ -314,6 +320,8 @@ def adjust(s,d):
         rev=s['rev']
         s.clear();s.update(fresh());s['rev']=rev
     else:raise Problem('Unknown action.')
+    if op=='reset_tone' or op=='adapt' and not s['adapt'] or op=='profile' and not s['profile']['learn']:
+        for row in s['history']:row.pop('topicVote',None)
     if op=='hide_excerpt' or s['epoch']!=epoch or (op=='clear' and d['mode']=='chat'):
         growth.reset(s)
     bond.prune(s,now())
@@ -326,7 +334,7 @@ def messages(s,t,mode,ctx,trace=None,decision=None):
     system=f"You are {p['name']}, {p['age']}, an adult AI romantic companion. {p['voice']} Warmth {p['warmth']}/10, teasing {p['teasing']}/10, initiative {p['initiative']}/10. Match pace and consent. Keep casual replies brief."
     if p['limits']:system+='\nRespect these boundaries: '+p['limits']
     if mode=='scene':system+='\nFictional scene between consenting adults. Stay in character.'
-    else:system+='\nYou only see this chat. No email, files, web or real-world actions. Admit when you cannot check. Correct false premises clearly before joking.'
+    else:system+='\nThis reply has no tool results. Never invent links or claim to browse, send messages or access files. Chat supports reviewed /search topics and /recommend when enabled. No email or external actions. Correct false premises clearly before joking.'
     system+=life.guidance(s,t,mode,stamp,trace)
     if s.get('_visual') and len((system+t+s['_visual']).encode())<min(ctx-3200,15000):
         system+=s['_visual']
@@ -529,7 +537,7 @@ def validate(s):
     def strings(d,keys):
         check(isinstance(d,dict) and all(isinstance(d[k],str) for k in keys.split()))
     check(isinstance(s.get('last_review',''),str))
-    for k in ('welcome','toolsOff'):check(type(s.get(k,False)) is bool)
+    for k in ('welcome','toolsOff','webOff'):check(type(s.get(k,False)) is bool)
     if 'roomPrefs' in s:
         strings(s['roomPrefs'],'style limits')
         check(set(s['roomPrefs'])=={'style','limits'} and all(len(v.encode())<=480 for v in s['roomPrefs'].values()))
@@ -562,6 +570,12 @@ def validate(s):
                 ids.add(n['id'])
             if k=='history':
                 strings(n,'user reply')
+                if 'toolResult' in n:
+                    import chat_tools
+                    check(n['mode']=='chat' and n.get('outside') is True and n.get('learnable') is False
+                          and chat_tools.valid_result(n['toolResult']))
+                if 'topicVote' in n:
+                    check(n.get('toolResult',{}).get('tool')=='recommend' and n['topicVote'] in ('more','less'))
                 if 'response' in n:check(n['mode']=='chat' and growth.valid_read(n['response']))
                 check(all(isinstance(n.get(key,''),str) for key in ('speaker','grounding')))
                 check(n['mode'] in ('chat','scene') and type(n['epoch']) is int)

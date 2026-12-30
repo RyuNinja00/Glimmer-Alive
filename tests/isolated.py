@@ -29,7 +29,7 @@ if __name__ == '__main__':
     test = Path(sys.argv.pop(1)).resolve()
     if os.name == 'nt' or '--live' in sys.argv or test.name not in {
         'test_life.py', 'test_release.py', 'test_roadmap.py', 'test_avatar.py', 'test_handy.py',
-        'test_install.py', 'test_style.py', 'test_psychology.py', 'check.py', 'acceptance.py', 'long_check.py', 'run.py'
+        'test_install.py', 'test_style.py', 'test_psychology.py', 'test_tools.py', 'check.py', 'acceptance.py', 'long_check.py', 'run.py'
     }:
         raise SystemExit('Use native tests on Windows. Only offline test entry points are supported.')
     print('Test-only simulated account. No Windows DPAPI or live model verification.', flush=True)

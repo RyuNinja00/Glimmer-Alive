@@ -2,6 +2,12 @@
 
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
+## 3.1 preview · dev/evolving-atelier
+
+- Added Chat requests for search, personal recommendations, arithmetic and optional Workshop operations.
+- Added editable single-use search approval, a web opt-out, clickable source cards, recent topic feedback and direct link checks.
+- Added isolated live, browser and rollback tests. Retained the 3.0 download, profile format and private launcher.
+
 ## 3.0 preview · dev/evolving-atelier
 
 - Blend multiple reactions, recover over time and respond to mixed feelings and misunderstandings.

@@ -26,6 +26,8 @@ function render(){
  if(state.portrait)$('#avatar').src=state.portrait;else $('#avatar').removeAttribute('src');
  if(state.voiceID&&Array.from($('#voices').options).some(o=>o.value===state.voiceID))$('#voices').value=state.voiceID;
  $('#toolsOff').checked=!!state.toolsOff;
+ $('#webOff').checked=!!state.webOff;
+ $('#discover').hidden=tab!=='chat'||!!state.webOff;
  window.atelier?.sync();
  if(tab==='pilot')drawPilot();
  $('#welcome').checked=!!state.welcome;
@@ -80,6 +82,7 @@ function render(){
   function paint(list){
     for(const h of list){
       bubble('You',h.user,true,h.at);const box=bubble(h.receipt?'Connection status':h.speaker||p.name,h.reply,false,h.at).parentElement;
+      if(h.toolResult&&mode==='chat')showToolResult(box,h);
       const line=add(box,'div','','extras');
       if(h.grounding)add(line,'small','Recall · '+h.grounding);
       if(h.elapsed&&!h.receipt&&!h.grounding)add(line,'small',h.first+'s to start · '+h.elapsed+'s total');
@@ -100,7 +103,7 @@ function render(){
         }
         button(area,'Forget this pattern',()=>vote(''))
       });
-      if(mode==='chat'&&!h.receipt)button(line,'Save moment',()=>{draft[mode]=$('#msg').value;tab='journal';render();editEntry(null);$('#entrytext').value=h.user.slice(0,400);$('#day').value=h.at.slice(0,10);$('#entrytext').focus()});
+      if(mode==='chat'&&!h.receipt&&!h.toolResult)button(line,'Save moment',()=>{draft[mode]=$('#msg').value;tab='journal';render();editEntry(null);$('#entrytext').value=h.user.slice(0,400);$('#day').value=h.at.slice(0,10);$('#entrytext').focus()});
       if(mode==='chat'&&h.sources?.length)button(line,'Why this memory?',()=>{
         const area=box.querySelector('.why')||add(box,'div','','why');
         if(area.children.length)area.replaceChildren();else run({op:'sources',id:h.id,area:undefined},area)
@@ -111,7 +114,7 @@ function render(){
     scroll()
   }
   $('#tune').hidden=mode!=='chat'||!rows.length||rows.at(-1).epoch!==epoch;
-  $('#hint').textContent=(mode==='scene'?'Scene saved separately · Learning off':(p.learn?'Chat learning on · No tools executed in replies':'Learning paused · No tools executed in replies'))+'  ·  Shift + Enter for a new line';
+  $('#hint').textContent=(mode==='scene'?'Scene saved separately · Learning off':((p.learn?'Chat learning on':'Learning paused')+(state.webOff?' · Web off':' · Review before searching')))+'  ·  Shift + Enter for a new line';
  }
  if(tab==='memory'){
   const list=$('#notes');list.replaceChildren();
@@ -144,6 +147,59 @@ function render(){
   for(const x of state.changes.slice(-12).reverse())add($('#changes'),'p',x.at.slice(0,10)+'  ·  '+x.key+'  '+x.old+' → '+x.new+'  ·  '+x.reason)
  }
 }
+function showToolResult(box,h){
+ const result=h.toolResult;
+ const group=add(box,'div','','toolResult');
+ if(!result.links.length){
+  add(group,'small',result.tool==='calculate'?'Local calculator':'Local Workshop · '+result.tool.replaceAll('_',' '));
+  return
+ }
+ add(group,'small',(result.tool==='recommend'?'Recommended for you':'Web search')+' · '+result.query);
+ for(const item of result.links){
+  let url;
+  try{url=new URL(item.url)}catch{continue}
+  if(url.protocol!=='https:'||url.username||url.password||url.port)continue;
+  const link=add(group,'a','','toolLink');
+  link.href=url.href;link.target='_blank';link.rel='noopener noreferrer nofollow';link.referrerPolicy='no-referrer';
+  add(link,'strong',item.title+' ↗');add(link,'small',url.hostname+' · '+item.provider);
+ }
+ add(group,'small','Links responded at search time. Based on search excerpts.');
+ if(result.tool==='recommend'&&state.adapt&&state.profile.learn&&h.epoch===state.epoch&&state.history.slice(-80).includes(h)&&
+    /^[\p{L}\p{N}_ '+-]{2,65}$/u.test(result.query)){
+  const votes=add(group,'div','','actions');
+  for(const [value,label] of [['more','More on this topic'],['less','Less on this topic']]){
+   const active=h.topicVote===value;
+   const b=button(votes,label,()=>run({op:'topic_vote',id:h.id,value:active?'':value}));
+   b.setAttribute('aria-pressed',String(active))
+  }
+ }
+}
+function reviewTool(plan,text){
+ const panel=$('#toolReview'),field=$('#toolQuery'),web=['search','recommend'].includes(plan.tool);
+ $('#toolTitle').textContent=web?(plan.tool==='recommend'?'Find a recommendation':'Search the web'):'Run a local tool';
+ $('#toolLabel').textContent=web?'Search terms':plan.tool.replaceAll('_',' ');
+ field.value=plan.text;field.readOnly=!web;field.maxLength=web?160:400;
+ $('#toolDisclosure').textContent=web?
+  'Only these terms go to Bing and Wikipedia. The app checks public result pages directly. Those sites see your IP address. Edit out any private details.':
+  'Review the input before running this tool locally. The result stays in this Chat transcript.';
+ $('#approveTool').textContent=web?'Search once':'Run once';
+ $('#approveTool').onclick=()=>{
+   if(web&&!field.value.trim()){field.focus();return}
+   const query=field.value;
+   panel.close();run({op:'talk',mode:'chat',text,approval:plan.token,query})
+ };
+ $('#skipTool').onclick=()=>{panel.close();run({op:'talk',mode:'chat',text,chatOnly:true})};
+ $('#cancelTool').onclick=()=>panel.close();
+ panel.onclose=()=>{field.value='';$('#approveTool').onclick=$('#skipTool').onclick=null;if(!busy)$('#msg').focus()};
+ panel.showModal();
+ if(web)field.focus();else $('#cancelTool').focus()
+}
+$('#webOff').onchange=e=>run({op:'webOff',enabled:e.target.checked});
+$('#discover').onclick=()=>{
+ const msg=$('#msg');
+ if(msg.value.trim())return say('Finish your draft first, or ask for a link in Chat.');
+ msg.value='Send me a link to something I might enjoy.';msg.focus()
+};
 async function run(d,area=null){
  if(busy)return false;
  busy=true;
@@ -151,7 +207,7 @@ async function run(d,area=null){
  if(talking||d.op==='private')d.appearance=window.atelier?.appearance();
  if(talking)silence();
  if(talking)d.requestId=crypto.randomUUID();
- let target,ok=false,note='',last='';
+ let target,review=null,ok=false,note='',last='';
  function timer(){say('Waiting for local '+(d.op==='tool'?'Workshop':'Glimmer')+'  ·  '+Math.floor((performance.now()-initial)/1000)+' s')}
  if(talking){bubble('You',d.text,true);target=bubble(state.profile.name,'');scroll()}
  const tick=setInterval(timer,1000);
@@ -186,6 +242,7 @@ async function run(d,area=null){
       if(ev.error)throw Error(ev.error);
       if(ev.design)window.atelier?.receive(ev.design);
       if(ev.nochange)ok=true;
+      if(ev.review)review=ev.review;
       if(ev.roomPrefs&&!$('#room').hidden){$('#wishes').value=ev.roomPrefs.style;$('#redlines').value=ev.roomPrefs.limits;note='Private fields loaded.'}
       if(ev.transcript){const el=$('#msg');el.value+=(el.value?' ':'')+ev.transcript;el.focus();note='Check the draft before sending.'}
       if(ev.tempo)window.applyTempo?.(ev.tempo,d.ticket);
@@ -241,7 +298,8 @@ async function run(d,area=null){
     }
   }
   if(!ok)throw Error('Connection lost. Refresh to check the last saved reply.');
-  if(talking){$('#msg').value='';draft[mode]=''}
+  if(review)render();
+  else if(talking){$('#msg').value='';draft[mode]=''}
   if(d.op==='note')$('#note').value='';
   if(d.op==='purge'||d.op==='trim'||d.op==='restore'){$('#storyrows').replaceChildren();$('#links').replaceChildren();$('#feelwhich').replaceChildren();$('#stylelist').replaceChildren();$('#linka').replaceChildren();$('#linkb').replaceChildren();$('#review').textContent='';$('#meaning').value='';$('#export').reset();$('#restorepass').value=''}
   if(['purge','clear','restore','trim'].includes(d.op)){
@@ -252,7 +310,8 @@ async function run(d,area=null){
   last=note||({response_feedback:d.value?'Response preference recorded. Review in Together.':'Pattern cleared.',trim:'Older messages and source quotes removed.',nickname:'Name saved. Fresh Chat started.',profile:'Character saved.',dial:'Dial adjusted. Undo in Character.',new:'Fresh context for this mode. Your memories are kept.',forget:'Forgotten. New context started.'}[d.op]||'')
  }catch(err){if(talking)render();last=err.message;if(last.includes('Another tab'))last+=' Use Sync to keep your draft.'}
  finally{if(talking){$('#cancel').hidden=true;$('#cancel').onclick=null;$('#send').hidden=false}clearInterval(tick);busy=false;all('button,input,select,textarea').forEach(b=>b.disabled=false);window.atelier?.refreshControls?.();window.liveHandy?.refresh();if($('#status'))say(last);if(talking)$('#msg').focus()}
- if(ok&&talking)window.atelier?.after(d);
+ if(ok&&review)reviewTool(review,d.text);
+ else if(ok&&talking&&!d.approval&&!state.history.at(-1)?.toolResult)window.atelier?.after(d);
  return ok
 }
 for(const b of all('nav button'))b.onclick=()=>{

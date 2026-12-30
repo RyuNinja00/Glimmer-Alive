@@ -4,6 +4,12 @@
 
 The shipped runtime is under `Companion-2.5/`. Modules below are relative to it. There is no JavaScript build pipeline for the running app. The browser loads local JavaScript, CSS, a bundled renderer and a starter VRM from a Windows Python server.
 
+## Chat tools in 3.1
+
+The Chat route in start.py checks intent before ordinary response planning. chat_tools.py restricts each proposal to the requested operation. Local Glimmer emits structured arguments for natural language requests. Explicit commands and simple arithmetic can skip generation. The server validates proposals, bounds arithmetic and restricts Workshop to existing operations. Studio's global tool and MCP settings stay off.
+
+An online proposal is held in process for up to five minutes, bound to revision, original message, Chat mode and a single-use token. Approval revalidates the edited query and web preference. discovery.py checks public addresses and HTTPS responses without redirects. A separate model call receives only topic, titles and excerpts. It can select a candidate by index and write a reason. The application supplies URLs. A successful tool turn carries structured toolResult metadata and is marked outside and nonlearnable. The v4 reader validates stored metadata before display. See the privacy guide for feedback scope and provider exposure.
+
 ## Response planning in 3.0
 
 `psychology.py` decays the character’s bounded tone levels, combines present cues and applies temperament. `growth.py` resolves context and style. A clear request outranks a manual choice, which outranks an opt-in pattern. It can abstain or carry a style over one short, adjacent follow-up. `core.messages` fits the guidance to the prompt budget. `core.turn` updates tone and feedback only after eligible completed Chat. No additional inference server is required.

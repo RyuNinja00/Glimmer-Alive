@@ -4,6 +4,12 @@
 
 The server binds to loopback and expects a private per-launch credential. Keep the full browser URL on the machine. Code running as your Windows account, a browser extension or an inference service you choose to run may have access to local data. Do not publish your console output or use a forwarding proxy to expose the service.
 
+## Search and recommendation privacy in 3.1
+
+Only Chat can offer an online search. Review every word in the editable query, including terms inferred from your interests. **Search once** contacts Bing and English Wikipedia with that query. Result checks contact candidate sites directly, including some sites that may be filtered out later. These services receive your IP and ordinary network metadata. Cancelling cannot retract a request already sent. Opening a result uses your normal browser settings. **Privacy → Disable web searches and online recommendations** prevents new searches. Previously saved links remain visible.
+
+The local model can propose terms from eligible, active stated or pinned interests when Chat learning and adaptation are on. It can also use simple topic votes in the most recent 80 turns of the same Chat context. A fresh context stops reuse of previous votes. It can still use eligible saved interests. The transcript stores the request, approved query, reply, displayed links and feedback. Treat backups and exports as private. Tool turns are excluded from ordinary learning and conversational recall. Scene and private-room messages cannot run these tools.
+
 ## Response feedback in 3.0
 
 The protected profile stores reaction levels, response categories on eligible history rows, choices and dated turn identifiers. The planner uses at most twelve matching events per situation and considers only the last 45 days. Older entries can remain in a saved file until replaced or cleared. These records are included in protected backups. Scene and private-room content do not train these preferences.

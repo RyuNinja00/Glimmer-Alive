@@ -3,7 +3,7 @@
 <title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
 <body>
 <aside>
-<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">3.0 · Preview</span></small></div></header>
+<header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">3.1 · Preview</span></small></div></header>
 <nav>
 <button data-tab="chat" class="on">Chat</button><button data-tab="scene">Scene</button>
 <button data-tab="memory">Memories <span id="count"></span></button><button data-tab="profile">Character</button>
@@ -18,7 +18,7 @@
 <div id="greeting" hidden></div><div id="feed"></div>
 <div class="bottom">
 <div id="tune"><span>Shape the next reply</span><button data-dial="warmth">Warmer</button><button data-dial="teasing">More playful</button><button data-dial="initiative">Take the lead</button><button data-dial="teasing" data-delta="-1">Less teasing</button></div>
-<div><button id="dictate" class="plain">Hold to dictate</button><button id="stopSound" class="plain">Stop audio</button><small id="micStatus"></small></div>
+<div><button id="dictate" class="plain">Hold to dictate</button><button id="stopSound" class="plain">Stop audio</button><button id="discover" class="plain">Find me a link</button><small id="micStatus"></small></div>
 <form id="talk"><textarea id="msg" rows="2" aria-label="Message" placeholder="Write a message…" required></textarea><button type="button" id="cancel" hidden>Stop reply</button><button class="primary" id="send">Send ↑</button></form>
 <small id="hint"></small>
 </div></section>
@@ -226,6 +226,9 @@
 <button id="saveReview">Save this week’s review</button><button id="stats">Export counts only</button>
 <div id="reviews"></div><button id="resetPilot">Clear pilot data</button>
 </section><section id="data" hidden>
+<h2>Chat tools</h2>
+<label class="check"><input type="checkbox" id="webOff"> Disable web searches and online recommendations</label>
+<p class="sub">Each search needs your approval. Suggested terms may reflect saved interests. Check the exact words before sending. Search results are kept in Chat and excluded from automatic learning.</p>
 <h2>On this computer</h2><p>Windows protects the active profile and local backups under your account in <code>GlimmerCompanion-v2 beside this installation</code>. Apps running as you may still read them. Older versions, Workshop files and Studio logs are separate.</p>
 <button id="backup">Save full local backup</button>
 <details class="panel"><summary>Create a portable recovery copy</summary><p>Keep the passphrase separately. You’ll need it to restore the .gc4 file on a new Windows account. Copy the file from the profile folder to a safe place.</p>
@@ -235,4 +238,11 @@
 <form id="trim"><label>Remove older messages, check-ins and source quotes once<select id="days"><option value="30">Keep the last 30 days</option><option value="7">Keep the last week</option><option value="90">Keep the last 90 days</option></select></label><small>Both conversations will start fresh. Saved notes, including their text, and journal entries remain.</small><button>Trim older history</button></form>
 <button id="clearChat">Clear Chat</button><button id="clearScene">Clear Scene</button><button id="purge" class="danger">Reset all active data</button>
 <h2>Read aloud</h2><p>Use the Listen button on a reply. Windows generates audio locally in memory. You can also use voices your browser identifies as local. Nothing plays automatically.</p><select id="voices" aria-label="Local voices"></select><button id="silence">Stop reading</button><h2>Connection</h2><p id="detail"></p><div class="panel"><h2>Session health</h2><p id="enginepath"></p><button id="checksession">Check resources</button><p id="resources"></p><small id="recentlog">Timing only. Cleared when you quit.</small></div><button id="end">Quit Companion</button></section>
-</main><div id="vDock" hidden></div><script src="client.js"></script><script src="media.js"></script><script src="control.js"></script><script src="/avatar/studio.js"></script></body></html>
+</main>
+<dialog id="toolReview" aria-labelledby="toolTitle" aria-describedby="toolDisclosure">
+ <h2 id="toolTitle"></h2>
+ <label><span id="toolLabel"></span><input id="toolQuery" autocomplete="off" spellcheck="false"></label>
+ <p id="toolDisclosure" class="sub"></p>
+ <div class="actions"><button id="approveTool" class="primary">Run once</button><button id="skipTool">Chat only</button><button id="cancelTool">Cancel</button></div>
+</dialog>
+<div id="vDock" hidden></div><script src="client.js"></script><script src="media.js"></script><script src="control.js"></script><script src="/avatar/studio.js"></script></body></html>
