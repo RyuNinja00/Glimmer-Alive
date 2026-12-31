@@ -1,5 +1,11 @@
 # Start here in a new development chat
 
+## Selene VII • dev/realistic-human
+
+This iteration follows 20862f6. Keep it on the development branch. Read [anatomy, constraints and provenance](ANATOMY.md) first. Run the anatomical, profile, live, reconstruction and browser photo tests. Compare the same studio inputs at 0°, ±45°, ±90° and 180°. Use the neutral material before inspecting textures. Check the capture survives a failed same-set edit, then deliberately release it.
+
+The main gap is independent evidence. Capture matched front, side, neutral portrait, close profile and withheld three-quarter views with permission. Measure landmarks on the withheld views before changing the basis. Check eyelid contact in extreme gaze and jaw motion, scalp edges, the seam above the collar and color under the chin. Keep captures out of Git. Profile the solve on the target machine with Glimmer loaded before adding heavier inference. This branch still has separate animated and editable models. The following entries describe earlier milestones.
+
 ## Selene development branch
 
 The profile correction follows 40b82e4. Run `node tests/profile.mjs` before tuning the scan. Inspect both side angles, then replace the example with a fresh set. Confirm a rejected outline produces an estimate and a useful retake hint. Watch the collar, ear and hair seams during orbit. The next useful validation is a range of consented captures with different hairstyles, lenses and camera elevations on the target Windows GPU. The synthetic cases alone cannot establish performance across that range.

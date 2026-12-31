@@ -1,6 +1,7 @@
 """Build and test the Windows bundle using only the paths already in SHA256.json."""
 import argparse
 import hashlib
+import lzma
 import json
 from pathlib import Path
 import subprocess
@@ -18,7 +19,7 @@ EXTRA = ('SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Con
          'Check this PC.cmd','tools/check_pc.py','tools/check_pc.js','tests/rig.mjs',
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',
          'docs/PRIVACY.md','docs/DEPENDENCIES.md','docs/GOALS.md','docs/ROADMAP.md','docs/HANDOFF.md',
-         'docs/PHOTO-RECONSTRUCTION.md','docs/AVATAR-RESEARCH.md','docs/ARCHITECTURE.md','docs/TESTING.md','CHANGELOG.md','SECURITY.md','AGENTS.md')
+         'docs/ANATOMY.md','docs/PHOTO-RECONSTRUCTION.md','docs/AVATAR-RESEARCH.md','docs/ARCHITECTURE.md','docs/TESTING.md','CHANGELOG.md','SECURITY.md','AGENTS.md')
 OUT = ROOT / 'downloads' / 'Glimmer-Alive-Selene-Dev-Windows.zip'
 
 
@@ -77,7 +78,18 @@ def smoke(bundle, simulate=False):
         run(src/'install.py','--destination',dest,reject=True)
         if changed.read_bytes()!=b'locally edited file':
             raise RuntimeError('Existing install replaced')
-        for asset in ('avatar/selene.vrm','adaptive/index.js'):
+        if (dest/install.VRM).read_bytes()!=(ROOT/install.VRM).read_bytes():
+            raise RuntimeError('Installed VRM differs from the source')
+        packed=src/(install.VRM+'.xz')
+        data=packed.read_bytes()
+        for invalid in (data[:-16],data+b'trailing',lzma.compress(b'changed model')):
+            packed.write_bytes(invalid)
+            run(src/'install.py','--verify',reject=True)
+        packed.write_bytes(data)
+        (src/install.VRM).write_bytes(b'conflict')
+        run(src/'install.py','--verify',reject=True)
+        (src/install.VRM).unlink()
+        for asset in ('avatar/selene.vrm.xz','avatar/head-data.js','adaptive/index.js'):
             path=src/APP/asset
             buf=path.read_bytes()
             path.write_bytes(b'damaged')
@@ -86,7 +98,7 @@ def smoke(bundle, simulate=False):
             path.write_bytes(buf)
         if list(dest.glob('Companion-stage-*')) or named.read_bytes()!=b'named profile':
             raise RuntimeError('Staging left behind or named profile changed')
-        print('PASS fresh install, repeat, profile preservation, local edits, two corruptions, avatar, design and bridge tests')
+        print('PASS fresh install, repeat, profile preservation, local edits, packed model integrity, three corruptions, avatar, design and bridge tests')
 
 
 def main():
@@ -110,10 +122,14 @@ def main():
         bundle=Path(folder)/OUT.name
         with zipfile.ZipFile(bundle,'w') as archive:
             for name in sorted([*current,*EXTRA]):
-                info=zipfile.ZipInfo(name,(2026,12,29,0,0,0))
+                raw=validate(name).read_bytes()
+                packed=name==install.VRM
+                if packed:raw=lzma.compress(raw,format=lzma.FORMAT_XZ,preset=6)
+                info=zipfile.ZipInfo(name+'.xz' if packed else name,(2026,12,29,0,0,0))
                 info.create_system=0
                 info.external_attr=32
-                archive.writestr(info,validate(name).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+                if packed:archive.writestr(info,raw,compress_type=zipfile.ZIP_STORED)
+                else:archive.writestr(info,raw,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
         smoke(bundle,args.simulate_account)
         b=bundle.read_bytes()
         receipt=(checksum(b)+'  '+OUT.name+'\n').encode('ascii')

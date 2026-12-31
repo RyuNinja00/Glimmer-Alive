@@ -1,5 +1,9 @@
 # Dependencies and compatibility
 
+## Selene VII head assets
+
+[PhotoHuman ad94dd9](https://github.com/super3/photohuman/tree/ad94dd9fba9c344b8b0df7b1be42ddc963a459fc) supplies MIT assets, a modified Apache-2.0 Google GNM v4 head and the MIT tongue. [Head notices](../Companion-2.5/Head-NOTICE.txt) travel with releases. The data module is approximately 2.55 MB before ZIP compression. Use Python with NumPy only to regenerate it. Existing Three.js and the local vision stack handle the application. There is no additional model server or parameter download. See [generation and upstream review](ANATOMY.md).
+
 ## Selene
 
 Photo fitting uses MediaPipe Tasks Vision 0.10.35 and three local models. See [files, versions and license](../Companion-2.5/Vision-NOTICE.md). The [optional local pack](INSTALL.md#optional-photo-fitting) ships separately from the Windows ZIP. Once installed, no package manager or downloads are required at runtime. For development, place the three model files from the notice beside node_modules in a clean build directory, install the exact package version and run `python -I -B tools/photo-pack.py path/to/build`. The recipe validates all six original files. Gzip output can vary by toolchain. The worker pins the expanded payload. Keep filenames, expanded length, hashes and attribution together on updates.

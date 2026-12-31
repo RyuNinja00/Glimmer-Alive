@@ -4,6 +4,28 @@ import sys,os,hashlib,shutil,tempfile,json
 HERE=Path(__file__).resolve().parent
 APP='Companion-2.5'
 LAUNCH='Start-Companion-2.5.cmd'
+VRM=APP+'/avatar/selene.vrm'
+
+def packed_vrm(folder):
+    # Only the distribution ZIP compresses this one asset. Always verify
+    # the ordinary model in staged and installed folders against SHA256.json.
+    packed=folder/(VRM+'.xz')
+    if folder!=HERE or not (packed.exists() or packed.is_symlink()):
+        return None
+    import lzma
+    raw=folder/VRM
+    if (raw.exists() or raw.is_symlink() or packed.resolve()!=packed or
+            not packed.is_file() or packed.stat().st_size>16*1024**2):
+        raise ValueError('Invalid wardrobe model package')
+    decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=64*1024**2)
+    try:
+        data=decoder.decompress(packed.read_bytes(),max_length=16*1024**2+1)
+    except lzma.LZMAError as exc:
+        raise ValueError('Damaged wardrobe model package') from exc
+    if not decoder.eof or decoder.unused_data or len(data)>16*1024**2:
+        raise ValueError('Incomplete or oversized wardrobe model package')
+    return data
+
 def inventory(folder):
     files=json.loads((HERE/'SHA256.json').read_bytes())
     for name,wanted in files.items():
@@ -12,6 +34,12 @@ def inventory(folder):
                 raise ValueError('Unexpected file path')
         elif name!=LAUNCH:raise ValueError('Unexpected file')
         p=folder/name
+        if name==VRM:
+            data=packed_vrm(folder)
+            if data is not None:
+                if hashlib.sha256(data).hexdigest()!=wanted:
+                    raise ValueError('Failed package check for '+name)
+                continue
         if not p.is_file() or p.resolve().parent not in (folder,folder/APP,folder/APP/'adaptive',folder/APP/'avatar') or hashlib.sha256(p.read_bytes()).hexdigest()!=wanted:
             raise ValueError('Failed package check for '+name)
     return files
@@ -49,7 +77,10 @@ def install(target):
         tmp=Path(work)
         (tmp/APP/'adaptive').mkdir(parents=True)
         (tmp/APP/'avatar').mkdir()
-        for name in names:shutil.copyfile(HERE/name,tmp/name)
+        for name in names:
+            data=packed_vrm(HERE) if name==VRM else None
+            if data is None:shutil.copyfile(HERE/name,tmp/name)
+            else:(tmp/name).write_bytes(data)
         install_vision(HERE,tmp)
         inventory(tmp)
         os.rename(tmp/APP,folder/APP)

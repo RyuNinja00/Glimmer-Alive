@@ -1,6 +1,5 @@
 import * as T from './three.js';
 import {surface} from './scan.js';
-import {sculpt} from './sculpt.js';
 import {complexion,optics} from './complexion.js';
 import {groom} from './fibers.js';
 import {rigSurface} from './binding.js';
@@ -25,7 +24,7 @@ export function living(scan,images){
   scene.clear();resources.clear()
  }
  try{
-  const face=sculpt(result,scan,images.portrait);
+  const face=result.face;
   const rig=rigSurface(result,face,scan);
   const {stage,fixedHead,cache,bones,skeleton,hands}=rig;
   resources.add(skeleton);resources.add(hands);scene.add(stage);
@@ -40,8 +39,8 @@ export function living(scan,images){
   const lamp=new T.DirectionalLight(0xfffaf4,1.24);lamp.position.set(-2,3,4);
   scene.add(lamp,new T.HemisphereLight(0xfffaf5,0xc39587,2.36));
   bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
-  const eyes=optics(face,fixedHead,skin);
-  const hair=groom(face,fixedHead,images.portrait);
+  const eyes=optics(face,fixedHead,body);
+  const hair=groom(face,fixedHead);
   const orient=new T.Euler(0,0,0,'YXZ');
   function pose(a,look,stance,held,blink){
    for(const [bone,{p}] of cache){bone.position.copy(p);bone.quaternion.identity()}
@@ -63,12 +62,21 @@ export function living(scan,images){
    moveBody(rig,a,stance,held);moveFace(rig,a,look,held,value);
    orient.setFromQuaternion(bones.leftEye.quaternion);
    const squint=(value.eyeSquintLeft||0)*.28;
-   eyes(orient.y,orient.x-.039,clamp(blink+(.5*blink+.14)*squint));
+
    hair?.(held?0:a.time);
    const smile=clamp((a.face.happy||0)*1.21+.12*(a.face.relaxed||0)+.39*(value.mouthSmileLeft||0)-.41*(a.face.sad||0),-.25,1);
-   body.morphTargetInfluences[0]=smile;
+   body.morphTargetInfluences[0]=clamp(smile);
    body.morphTargetInfluences[1]=skin.uniforms.open.value=clamp(a.mouth+.28*(a.face.surprised||0));
    body.morphTargetInfluences[2]=clamp(1.31*(a.face.surprised||0)+.52*(value.browOuterUpLeft||0)-.49*(a.face.angry||0),-.42,1);
+   const w=body.morphTargetInfluences;
+   w[1]*=.84;
+   const close=value.blink+.115*w[0]*(1-value.blink);
+   w[3]=clamp(close+(.5*blink+.14)*squint);
+   w[4]=clamp(close+(.5*blink+.14)*(value.eyeSquintRight||0)*.28);
+   w[5]=clamp(.29*w[1]+.38*(a.face.surprised||0));
+   w[6]=clamp(.65*(a.face.sad||0)+.5*(a.face.angry||0));
+   w[7]=clamp(.32*w[1]);
+   eyes(orient.y,orient.x-.039,w[3],w[4]);
    stage.updateMatrixWorld(true)
   }
   const center=new T.Vector3(),target=new T.Vector3();
@@ -89,6 +97,6 @@ export function living(scan,images){
    camera.lookAt(center);camera.updateProjectionMatrix();
    return camera
   }
-  return {scene,camera,pose,frame,dispose,rig,body}
+  return {scene,camera,pose,frame,dispose,rig,body,fit:face.fit}
  }catch(e){dispose();throw e}
 }

@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
   const p=await browser.newPage({viewport:{width:1230,height:820},deviceScaleFactor:.83});
   p.setDefaultTimeout(55000);
   const external=[],errors=[],writes=[];
-  p.on('pageerror',e=>errors.push(e.message));
+  p.on('pageerror',e=>{console.log(e.message.slice(0,150));errors.push(e.message)});
   p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,130))});
   p.on('request',r=>{
    if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))external.push(r.url().slice(0,140));
@@ -25,6 +25,8 @@ const assert=require('node:assert/strict');
   const pick=(k,val)=>p.$eval('#field-'+k,(el,v)=>{el.value=v;el.dispatchEvent(new Event('change'))},val);
   await pick('garment','base_layer');await pick('hairstyle','bun');
   const snapshot=async()=>{
+   // Let the newly selected camera reach the compositor before capturing it.
+   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))));
    await p.waitForTimeout(540);
    return p.locator('#vDisplay').screenshot()
   };
@@ -63,7 +65,8 @@ const assert=require('node:assert/strict');
   await p.setInputFiles('.sfPack input',require('node:path').join(process.env.APP_UNDER_TEST,'avatar','Selene-Vision.pack'));
   await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('Ready'));
   await p.click('#fitAnalyze');
-  await p.waitForSelector('#fitPreview');
+  await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false');
+  assert(await p.isVisible('#fitPreview'),await p.textContent('#fitStatus'));
   assert.equal(await p.locator('#fitValue-jaw').count(),1);
   assert.equal(await p.locator('#fitValue-waist').count(),0);
   // The bundled, generated example works with the pack missing.
@@ -71,8 +74,59 @@ const assert=require('node:assert/strict');
   p.on('console',m=>{if(/Shader Error|program not valid/.test(m.text()))shaderErrors.push(m.text().slice(0,90))});
   const beforeExample=await p.evaluate(()=>window.atelier.appearance());
   await p.click('#fitExample');
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('GNM v4')||
+   document.querySelector('#fitStatus').classList.contains('sfError'));
+  console.log(await p.textContent('#fitStatus'));
   await p.waitForSelector('#vDisplay canvas[data-surface=reconstructed]');
-  assert.match(await p.textContent('#fitStatus'),/Animated reconstruction/);
+  assert.match(await p.textContent('#fitStatus'),/Animated reconstruction.*GNM v4.*median error [0-9.]+ px/);
+  assert(await p.isHidden('#fitReplace'));
+  await p.check('#fitKeepExample');
+  await upload('portrait',Buffer.from('invalid photo'));
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').classList.contains('sfError'));
+  assert.equal(await p.locator('.sfAdded').count(),4);
+  assert(await p.isVisible('#vDisplay canvas[data-surface=reconstructed]'));
+  // Re-detect from pixels. Change crop and resolution and keep the remaining
+  // views by explicit choice. No cached landmarks from the example apply.
+  const sheet=require('node:fs').readFileSync(require('node:path').join(
+    process.env.APP_UNDER_TEST,'avatar','selene-studio.png')).toString('base64');
+  const reduced=await p.evaluate(async s=>{
+   const image=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/png'}));
+   const c=document.createElement('canvas');c.width=320;c.height=400;
+   c.getContext('2d').drawImage(image,1124,10,400,500,0,0,c.width,c.height);
+   image.close();return c.toDataURL('image/png').split(',')[1]
+  },sheet);
+  await upload('portrait',Buffer.from(reduced,'base64'));
+  await p.waitForFunction(()=>document.querySelectorAll('.sfAdded').length===5);
+  // Cancelling a refit is different from deliberately clearing photos.
+  await p.evaluate(()=>{
+   document.querySelector('#fitAnalyze').click();
+   document.querySelector('#fitResetPhotos').click()
+  });
+  assert.match(await p.textContent('#fitStatus'),/cancelled.*animation kept/);
+  assert.equal(await p.locator('.sfAdded').count(),5);
+  assert(await p.isVisible('#vDisplay canvas[data-surface=reconstructed]'));
+  await p.click('#fitAnalyze');
+  await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false',null,{timeout:90000});
+  console.log('Reanalysis',await p.textContent('#fitStatus'),await p.locator('.sfTile small').allTextContents());
+  assert(await p.isVisible('#fitReplace'),await p.textContent('#fitStatus'));
+  await p.click('#fitReplace');
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('GNM v4')||
+   document.querySelector('#fitStatus').classList.contains('sfError'));
+  console.log('Replacement',await p.textContent('#fitStatus'));
+  assert.match(await p.textContent('#fitStatus'),/GNM v4 head/);
+  assert(await p.isHidden('#fitReplace'));
+  await p.click('#vPhoto [aria-label="Remove profile"]');
+  await p.waitForSelector('#vDisplay canvas[data-surface=wardrobe]');
+  await p.click('#fitAnalyze');
+  await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false',null,{timeout:90000});
+  assert(await p.isVisible('#fitLive'),await p.textContent('#fitStatus'));
+  await p.click('#fitLive');
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('GNM v4')||
+   document.querySelector('#fitStatus').classList.contains('sfError'));
+  assert.match(await p.textContent('#fitStatus'),/GNM v4 head.*estimated head depth/);
+  console.log('PASS re-detection with cropped and resized portrait, replacement, missing profile');
+  await p.click('#fitExample');
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('GNM v4'));
   // A real upload starts a fresh set by default. Keep other demo
   // views only when the user explicitly asks for a partial replacement.
   assert.equal(await p.locator('.sfAdded').count(),5);

@@ -1,5 +1,12 @@
 # Proposed development after 2.5
 
+## Selene VII follow-up
+
+1. Qualify the [anatomical fit](ANATOMY.md) against withheld three-quarter photos and opposite profiles, including short hair, glasses, varying skin tones and lenses. Report errors by region and view. Tune rejection using those cases.
+2. Test live voice and eye contact on Windows while measuring frame time and peak VRAM with Glimmer loaded. Move the CPU fit to a cancellable worker. Design an explicit opt-in cache with deletion and versioning.
+3. Improve lid contact, mouth shapes, shadow removal, separate left and right ear textures, hairline density and neck color. Validate against a neutral material and varying lighting.
+4. Retarget the fitted head to the editable wardrobe while preserving pins, joint motion and independent identity controls. Evaluate splats only as a removable appearance layer after testing the geometry alone.
+
 ## Human avatar branch
 
 1. Qualify the skinned starter on Windows with a real voice. Compare stills across poses, camera angles and body extremes. Repair scalp, sleeve, boot and seated contact artifacts.

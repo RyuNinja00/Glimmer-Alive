@@ -29,13 +29,13 @@ async function picture(file){
   return await createImageBitmap(image,{resizeWidth:Math.round(1440*w/max),resizeHeight:Math.round(1440*h/max),resizeQuality:'high'})
  }finally{image.close()}
 }
-export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSource,sample,portrait,onLive}){
+export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSource,sample,portrait,onLive,onAnalysis}){
  host.classList.add('sf');
  const inputs={},images={},notes={},titles={},touched={},toggles={};
  let payload=null,worker=null,timer=0,epoch=0,proposal=null,before=null,after=null;
  create(host,'p','Use photos of one adult with permission. Stand straight in fitted clothes, feet visible and arms slightly away from the waist. For a 3D surface, use front and side views. Add a close neutral portrait and a left-facing profile for the face. Choose Clear photos before switching people.','sfIntro');
  let scanData=null,closeScan,extra={};
- let animated=false,loadingSample=false,exampleActive=false;
+ let animated=false,replacing=false,loadingSample=false,exampleActive=false;
  const keepLabel=create(host,'label','','sfDense');
  const keepExample=create(keepLabel,'input');
  keepExample.type='checkbox';keepExample.id='fitKeepExample';
@@ -50,21 +50,28 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   report('Wardrobe restored. Your photo fit settings are unchanged.')
  }
  function liveLabel(){
+  const ready=!!(onLive&&scanData?.offsets.sections&&scanData?.offsets.relief&&scanData?.front?.[477]);
+  replace.hidden=!(animated&&replacing&&ready);
   animate.textContent=animated?'Return to wardrobe':'Animate reconstruction';
   animate.setAttribute('aria-pressed',String(animated));
-  animate.hidden=!animated&&!(onLive&&scanData?.offsets.sections&&scanData?.offsets.relief&&scanData?.front?.[477])
+  animate.hidden=!animated&&!ready
  }
  function toggleLive(){
   if(animated)return wardrobe();
+  activate()
+ }
+ function activate(){
   if(!scanData||worker)return;
-  let next;
+  let next,committed=false;
   try{
    next=living(scanData,images);
    if(onLive(next)===false){next.dispose();return report('Finish the current action before switching to the reconstruction.',true)}
-   animated=true;liveLabel();focus(true);
-   report('Animated reconstruction · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote())
+   committed=true;animated=true;replacing=false;liveLabel();focus(true);
+   scanData.profileReady=next.fit.profileP90!=null;
+   if(images.profile)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
+   report('Animated reconstruction · GNM v4 head · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote())
   }catch(e){
-   if(animated)wardrobe();else next?.dispose();
+   if(!committed)next?.dispose();
    report(/^(Use |Show |Incomplete |Keep )/.test(e.message)?e.message:'Could not animate this scan. Try a neutral portrait and a standing pose.',true)
   }
  }
@@ -124,6 +131,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   for(const field of Object.values(inputs))field.disabled=active;
   run.disabled=active;load.disabled=active;pack.disabled=active;
   reset.textContent=active?'Cancel':'Clear photos';
+  onAnalysis?.(active);
   host.setAttribute('aria-busy',String(active))
  }
  function stop(){
@@ -147,7 +155,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   // measurements unless the user explicitly keeps the remaining views.
   if(!loadingSample&&exampleActive&&!keepExample.checked)resetPhotos();
   const token=touched[k]=(touched[k]||0)+1;
-  forgetScan();dispose(k);review.hidden=true;proposal=null;
+  replacing=animated;forgetScan(animated);dispose(k);review.hidden=true;proposal=null;
   notes[k].textContent='Reading…';
   try{
    const sample=await picture(file);
@@ -182,7 +190,13 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  create(host,'small','Processing stays on this device. Fits save numeric shape data. A GLB export includes recognizable face and clothing colors.','sfPrivacy');
  const buttons=create(host,'div','','sfActions');
  const run=action(buttons,'Analyze photos',()=>scan(),'sfPrimary');run.id='fitAnalyze';
- const reset=action(buttons,'Clear photos',()=>{loadingSample=false;resetPhotos()});
+ const reset=action(buttons,'Clear photos',()=>{
+  if(!loadingSample&&host.getAttribute('aria-busy')==='true'){
+   stop();liveLabel();
+   return report(animated?'Analysis cancelled. Current animation kept.':'Analysis cancelled. Photos retained.')
+  }
+  loadingSample=false;resetPhotos()
+ });
  reset.id='fitResetPhotos';
  const packLabel=create(host,'label','Choose Selene-Vision.pack once for this session.','sfPack');
  const pack=create(packLabel,'input');pack.type='file';pack.accept='.pack';packLabel.hidden=true;
@@ -196,6 +210,8 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  msg.id='fitStatus';msg.setAttribute('role','status');
  const animate=action(host,'Animate reconstruction',toggleLive,'sfPrimary sfMesh');
  animate.id='fitLive';animate.hidden=true;
+ const replace=action(host,'Replace animation',activate,'sfPrimary sfMesh');
+ replace.id='fitReplace';replace.hidden=true;
  const surface=action(host,'View 3D reconstruction',()=>{
   if(scanData){closeScan?.();closeScan=inspect(scanData,images,t=>report(t,true))}
  },'sfPrimary sfMesh');
@@ -291,6 +307,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   if(!n)return report(images.profile&&!images.portrait?'Use the left profile with a straight-on portrait and full body views.':'No usable view. Check the notes above and retry.',true);
   try{
    scanData=reconstruct(rows,reports);
+   scanData.studio=exampleActive&&loadingSample;
    scanData.profileReady=!!profileRows(scanData.profile);
    if(images.profile&&images.portrait)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
    surface.hidden=!(scanData.a&&scanData.b&&scanData.offsets.sections);
@@ -299,13 +316,13 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   liveLabel();
   const pin=Object.keys(extra).some(k=>fixed(k,locked));
   const status=surface.hidden?'Use front and side views for a 3D body.':animate.hidden?'3D surface ready. For motion, include a clear face in the front view and a portrait.':'Animate with the photographed clothing for this session, or preview the fit on the wardrobe model.';
-  report(n+' adjustments estimated. '+status+depthNote()+(pin?' Fixed controls limit detail in that region.':''))
+  report((animated?'Current animation kept. ':'')+n+' adjustments estimated. '+status+depthNote()+(pin?' Fixed controls limit detail in that region.':''))
  }
  async function scan(){
   const keys=Object.keys(images);
   if(!keys.length)return report('Choose a photo first.',true);
   if(Object.values(notes).some(el=>el.textContent==='Reading…'))return report('Wait for the photo to open.',true);
-  forgetScan();stop();busy(true);manual.disabled=true;
+  replacing=animated;forgetScan(animated);stop();busy(true);manual.disabled=true;
   const token=epoch,rows=[],copies=[];
   review.hidden=true;proposal=null;
   function finish(){stop();manual.disabled=false}
@@ -314,7 +331,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
    finish();report(reason,true)
   }
   try{
-   report('Starting local analysis…');
+   report('Starting local analysis… Holding the current view.');
    let data;
    if(packData)data=packData();
    else if(payload)data=payload.slice(0);

@@ -352,6 +352,7 @@ window.atelier=(()=>{
      if(!image.ok||!rows.ok)throw Error('Missing studio example');
      return {sheet:await image.blob(),rows:await rows.json()}
     },
+    onAnalysis:active=>viewer?.measuring(active),
     onLive:scene=>{
      if(scene&&(!model?.starter||opening||request||dead||locked()||tab!=='atelier'))return false;
      viewer.live(scene);return true

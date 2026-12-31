@@ -1,6 +1,6 @@
 # Photo reconstruction in Glimmer Alive
 
-Selene VI development branch • Implementation and GitHub source review
+Selene VII development branch • [Anatomical head implementation and source review](ANATOMY.md)
 
 ## What to expect
 
@@ -12,33 +12,31 @@ The same set of photos supports three different modes. Try the [capture guide](.
 | **View 3D reconstruction** | A static model of the visible clothed exterior, with color sampled from the reference views. Rotate, switch between face and full length, or use Clay to judge depth without color. | Export GLB saves the visible likeness, including clothing and face colors. The scale is normalized to a nominal 1.72 m. |
 | **Preview on Selene** | An animated fit with wardrobe support. There are 21 controls, a smooth displacement field from 96 facial locations and lateral and depth corrections at 27 levels. Portrait color is projected onto the moving skin in memory. | Save look and Export fit keep the numeric settings. Reapply a portrait to restore photo color. |
 
-These are approximations. A face can look very close straight on because its photograph supplies the color. Inspect a rotated clay view to judge the actual geometry. For the photo mesh the torso, arms and legs are five overlapping closed components. Fingertips and toes are grouped. The head includes hair as an outer surface. Armpits, creases, the nape, garment hems and hands can show joining or projection errors. The GLB export has no bones or expression targets. Do not use it for measurements, manufacturing or identification.
+These are approximations. A face can look very close straight on because its photograph supplies the color. Inspect a rotated clay view to judge the actual geometry. For the photo mesh the torso, arms and legs are five overlapping closed components. Fingertips and toes are grouped. Animated captures use a separate scalp and fibers. The still mesh uses surface color and a solid knot when detected. Armpits, creases, the nape, garment hems and hands can show joining or projection errors. The GLB export has no bones or expression targets. Do not use it for measurements, manufacturing or identification.
 
 ## Switching photo sets
 
-The studio clears its sample on the first upload unless you choose to keep the other example views. Use **Clear photos** to start another personal set. Replacing one tile invalidates the active reconstruction. Analyze again to recompute the whole mesh from the visible tiles.
+The studio clears its sample on the first upload unless you choose to keep the other example views. Use **Clear photos** to start another personal set. Replacing one tile invalidates measurements. The current animation may stay visible while you prepare a replacement. Analyze again to recompute the whole mesh from the visible tiles.
 
 A usable close profile needs a supported nose tip, visible forehead and lip contour, and continuous face rows. A reversed or distorted outline can fail that check. The studio reports this and estimates depth from the other views. A supported profile still cannot prove that the views match. Inspect both sides after fitting.
 
-The head solver uses separate scales above and below the nose, a bounded horizontal scale and a separate volume for gathered hair. It keeps narrow features such as the nose local to the center of the face. The live rig, static color viewer and GLB share that surface when a usable portrait and front face are available. A simpler two-view scan limits the combined front-to-back extent of head sections. Eyelids, flyaway hairs and other animated details remain specific to the live model.
+With a usable front face crop and portrait, `head-fit.js` solves for one identity and independent camera and expression parameters. A supported profile constrains the moving outline. A local color edge may shift the visible ear. The fallback still scan bounds combined head depth without a portrait. The animated and exported anatomical surfaces share a neck connection.
 
 ## Data flow
 
 1. The worker verifies the pinned local vision payload and returns pose, foreground masks and face landmarks. The browser decodes and resizes the photos before the worker receives them. The profile uses the foreground mask. Keep the nose pointing to screen left for this close view.
 2. The body solver registers independent image heights at the crown, nose, shoulders, pelvis, knees, ankles and floor. Median mask runs containing the appropriate anchor supply widths. A forward forearm merging with the torso is bounded against nearby side rows. The optional back contributes to width and supplies color. The missing rear uses the front as a fallback. A real back view matters.
-3. The scan uses elliptical sections guided by those observations, a denser sampling over the head, profile constraints on the nose, and a rasterized depth field from facial triangles. Position smoothing is weaker in the central face. Samples from the cameras blend into a linear vertex-color buffer. The exporter packs positions, normals, colors and triangle indices into one binary glTF. The inspector runs on input events and disposes its separate renderer on close.
-4. Editable wardrobe fitting follows another path. Portrait coordinates are leveled at the irises and normalized to cheek span. After subtracting a calibrated render of Selene, bounded offsets at 96 sites are interpolated over the starter's rest pose. A second set of offsets is relative to neutral front and side renders. Existing skin weights, expression targets, clothing and joint offsets stay active. The face texture uses triangle-based correspondence with masks around moving eyes, brows and lips. It stays in memory. Chat and style prompts exclude the GLB, texture and shape offsets.
-5. The stored format accepts fixed-length integer arrays with entries from −100 to 100. Existing plain slider files remain readable. A pin disables replacement of the associated group of dense offsets. Conventional unlocked adjustments remain available. A wardrobe preset is distinct from an imported VRM.
+3. The scan fits body cross sections. With sufficient face data it replaces upper rings with the fitted GNM head, stitches the neck, and blends photographic samples. The inspector uses a disposable renderer. Binary glTF stores positions, normals, colors, indices and attribution.
 
 ## Direct animation
 
-The live renderer starts with the scan itself. The eye centers define the scale of the portrait registration. The head uses interpolated landmark depth, a measured outline when available and a smooth transition from the chin to the throat. A profile with a distinct high posterior hair mass activates a swept knot. The fiber generator samples pigmentation and produces up to 3,210 curves, with small delayed motion in loose lengths.
+The live renderer uses eight facial controls on the fitted rest pose. A separate cap carries swept fibers. A high posterior mass on the profile can add a knot. The solver excludes this mass when bounding skull depth.
 
-The skin shader samples the portrait and optional profile with rest-space coordinates. The original lighting stays largely intact. A small directional response, pore variation and warm grazing light approximate skin scatter. Curved ocular patches use the source iris, a moving gaze offset, catchlights and a lid sweep. A pair of tapered lash arrays follows closure. Smile, jaw and brow targets are separate from the rotation of the skull.
+The skin shader samples portrait and profile at rest-space coordinates. Gain matching and a warm highlight approximate skin response. Source illumination remains visible. Refracting globes sit behind deformable lids. The tear line and lash roots follow the same lid loops.
 
 Rings around the limbs and torso supply joint positions and blend weights. The hand solver ends the forearm near the measured wrist and binds a constructed palm and five tapered digits per hand. Individual finger lengths and nails are inferred. This rig shares the movement controller with the wardrobe avatar. The still scan and editable fit remain available separately.
 
-## GitHub work reviewed
+## Earlier source review for the body and wardrobe
 
 **Direct reuse.** The existing Three.js runtime and verified MediaPipe tasks remain. The new [face map](../Companion-2.5/avatar/facemap.js) converts the triangle indices from Google's canonical face mesh. [Attribution and file hashes](../Companion-2.5/Vision-NOTICE.md) accompany the package. The other entries informed engineering decisions. No outside model weights were added in this pass.
 

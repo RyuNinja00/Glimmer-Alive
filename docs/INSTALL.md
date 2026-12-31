@@ -33,11 +33,13 @@ For the dedicated Windows ZIP, compare this PowerShell result with the [publishe
 Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-Selene-Dev-Windows.zip"
 ```
 
-In the extracted folder, run **Verify.cmd**. Expect `Verified files: 107` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
+Leave `selene.vrm.xz` inside the extracted package as supplied. The ZIP uses lossless XZ compression for the wardrobe model. Both verification and installation use Python’s built-in lzma module and check the original model bytes. The repository source keeps the ordinary VRM.
+
+In the extracted folder, run **Verify.cmd**. Expect `Verified files: 117` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
 
 ### Optional photo fitting
 
-The fictional **Try the studio example** scene ships with the dev ZIP and can be animated immediately. The vision pack is optional for that example.
+The fictional **Try the studio example** scene ships with the dev ZIP and can be animated immediately. Open **Avatar → Fit from photos → Try the studio example**. Allow a few seconds for the first local fit. Confirm **GNM v4 head** and a portrait error appear. Check **Close-up**, walk, then **Return to wardrobe**. The bundled head requires no extra installer, CUDA toolkit, WSL or JAX. Add the optional pack to analyze your own photos.
 
 Place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) next to **Install.cmd** before a fresh install to use automatic photo measurement. The installer checks it separately and copies it into the app. The full repository already includes it. If this build is already installed, place the file beside **Start-Companion-2.5.cmd** in the destination folder. You can also select it for one session after clicking **Analyze photos**. The browser checks its contents before use. Manual sliders and importing a fit from the standalone Selene viewer work without the pack.
 

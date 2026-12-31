@@ -298,7 +298,7 @@ export function viewer(host,fail){
    o.castShadow=/^(body|cloth_|hair_)/.test(name)
   }
  }
- let detail=false,live=null;
+ let detail=false,live=null,measuring=false;
  function replaceLive(next){
   if(live===next)return;
   live?.dispose();live=next;dirty=true;blend=null;clock={};last=0;
@@ -411,7 +411,7 @@ export function viewer(host,fail){
  }
  function loop(ts){
   frame=requestAnimationFrame(loop);
-  if(!frameDue(clock,ts,!!m?.wardrobe))return;
+  if(measuring||!frameDue(clock,ts,!!m?.wardrobe))return;
   const dt=last&&ts-last>250?(live&&ts-last<2000?.075:0):Math.min((ts-last)*.001,.1);
   last=ts;
   try{draw(dt)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}
@@ -429,6 +429,8 @@ export function viewer(host,fail){
  canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>{gaze=vertical=0;dirty=true};
  return {
   live:replaceLive,
+  // Free rendering time for local detection without changing user pause state.
+  measuring(active){measuring=active;if(!active){dirty=true;last=0;clock={}}},
   put(x){replaceLive(null);dirty=true;bounds=null;a=presence(Math.random,!!x.wardrobe);blend=null;rendered=false;clock={};last=0;if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
   detail(yes){dirty=true;detail=!!yes},
   show(yes){dirty=true;cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},

@@ -2,6 +2,10 @@
 
 ## Fit from photos
 
+Selene VII uses a GNM v4 head for the animated reconstruction and compatible still scans. The portrait error reports the median distance to selected input features in pixels. A low value cannot establish likeness or depth. Rotate both ways to inspect the ears, forehead, jaw and neck. The studio uses a small authored shape preference unique to the bundled example. New captures start without that preference.
+
+While editing a personal set, analyze the revised views and choose **Replace animation**. The preview holds its last frame during detection. **Cancel** stops an analysis and keeps the photos. Use **Clear photos** afterward to discard the set. If fitting fails, the previous animation can stay on screen. Check the status to see which fit succeeded. Removing photos or switching away can clear it. The animation lasts for this session. A static GLB contains recognizable face colors and the model license. Keep it private.
+
 **Try the studio example** loads the fictional adult and starts the reconstructed animation directly, even in the Windows ZIP without a vision pack. Choose **Close-up**, **Portrait** or **Full length**. The usual expression, gaze, speech and five pose controls drive this model. **Animate** resumes motion if paused.
 
 When starting from the studio example, the first upload clears all five demo photos. Check **Keep the other example views** first only if you intend to mix them. When switching between your own sets, choose **Clear photos** before loading the next person. Replacing one tile keeps the other selected files. Applied wardrobe controls are separate.

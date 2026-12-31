@@ -1,5 +1,33 @@
 # Testing and release guide
 
+## Selene VII • anatomical reconstruction
+
+Run these from the repository root using a disposable profile. For the browser test install Playwright and Chromium and place the verified optional pack in the source tree. See [the head implementation](ANATOMY.md) for regeneration and limitations.
+
+```sh
+node tests/anatomy.mjs
+node tests/profile.mjs
+node tests/living.mjs
+node tests/reconstruction.mjs
+python -I -B tests/isolated.py tests/browser/run.py photofit
+python -I -B tools/release.py --check --simulate-account
+```
+
+For the optional real-pixel test run `node tests/profile_pixels.mjs` with ImageMagick available as `convert` on Linux or `magick` on Windows. This tool only decodes the bundled studio crops for the test.
+
+The anatomy suite checks finite data, landmark registration, independent focal estimates, crop and scale invariance, inconsistent face rejection, lid closure, dental and tongue motion, optical components, collar edges and GLB attribution. It holds the mask fixed and alters a synthetic patch at the visible ear. The change must move that ear by 1–8 mm at model scale and leave the far side and upper head within 0.001 mm. This is a sensitivity check. It does not validate the predicted ear location.
+
+### Evaluation record • 31 December 2026
+
+- Environment used Linux x86-64, Node 24.24.0, Python 3.12, headless Chromium and SwiftShader. Fifteen JavaScript suites passed, including the tests above and rig, photo_fit, surface, selene_motion, figure_motion, hair, eyes, view_fidelity, freeform, fit_stress and reference. The isolated release, life, roadmap, check, Handy, avatar and style entry points passed. The device path used simulated state.
+- The browser case exercises the local worker on renders of the bundled wardrobe rig, portrait-only fitting, pin preservation, explicit pack selection after a deliberate missing-pack response, offline studio activation, malformed image handling, walk, Chat docking, return to the wardrobe and absence of photo payloads in requests. The extended case reanalyzes the studio pixels with a cropped 320 × 400 portrait and removes the profile. Keep rendering workloads separate during timing tests. A loaded run timed out on the preview. The fixture now waits for three animation frames before capturing the test subject and checks the returned status.
+- Reanalysis during live playback also hit the 80 s worker deadline on software WebGL. Holding the last frame for detection let the five-image replacement complete under that same deadline. The full local detector returned a 1.2 px portrait median on the reduced input. Reanalyzing four images with the profile removed exercised the depth estimate. User pause state remains separate.
+- The pixel comparison kept the original mask and changed the actual profile crop to luminance. Of 14,758 indexed anatomical vertices before animation, 802 moved by over 0.001 mm in nominal model units, with 527 in the ear group and zero across the far side. The largest change was 6.37 mm. Removing the profile completely moved 14,650. The visible ear estimate reached its cap. This demonstrates local sensitivity to color and strong contour dependence, with considerable uncertainty about the true ear position. This test counts a different topology from Selene VI.
+- The revised package uses XZ for the wardrobe VRM within a standard ZIP. The release smoke test verifies byte equality after installation, corrupt, truncated, trailing and conflicting packed data, changed head data and preservation of existing profiles.
+- On the bundled five-view sheet the portrait median and 90th percentile were 1.57 and 3.72 px at 424 × 518. For the 512 × 512 standing face crop they were 0.90 and 2.35 px. These summarize 33 fitted nose, eye and outer-mouth anchors per view. They are in-sample residuals. Focal estimates, absolute depth, anatomy and likeness need independent validation. The profile residual uses its own normalized units.
+- Compared the live scene to 20862f6 using the same source, orthographic camera, scale, lights and background at 0°, ±45°, ±90° and 180°. For neutral geometry use the same matte material on both scenes and hide scalp, knot, fibers, tear lines and lashes. For the normal surface retain each build's own shaders. Inspect the face, eyes, full body, closed lids, smile and jaw. The original frontal and lateral crops differ in lighting and framing from the WebGL camera. The 10 s, 24 fps clip drives the existing presence controller with scripted motion, camera orbit and a synthetic speech envelope. It has no audio track.
+- Previous horizontal banding is greatly reduced. Remaining issues include a hard hairline, occasional eye or lash contact errors, smooth ear detail, a color transition at the collar and baked lighting. No independent three-quarter photographs or real identity validation were available. Native Windows, DPAPI, live Glimmer, recorded speech and co-resident RTX 4070 Ti performance remain untested.
+
 ## Selene VI motion
 
 Run `node tests/living.mjs` from the project root. It checks the bundled masks, rig weights, triangle indices, named components, eyelids, finger travel, mouth controls, finite joint transforms, pose reset and disposal. Its canvas stub does not validate visual fidelity. The browser `photofit` case uses the actual renderer. It checks the built-in example, missing pack, pose changes, return to the editable model, Chat handoff and absence of photo payloads in writes.

@@ -1,7 +1,8 @@
 // Dense photo surface. Sections live in the front camera's coordinate frame.
 // The work stays in memory until an explicit save of the colored GLB.
 import * as T from './three.js';
-import {sculpt} from './sculpt.js';
+import {graft} from './anatomy.js';
+import {notice} from './head-data.js';
 import {average,center,width,mix,smooth,match,pair,clamp,faceGrid,profileRows} from './rebuild.js';
 
 function pixels(image){
@@ -177,7 +178,11 @@ export function surface(scan,images,{animated=false}={}){
   for(let i=0;i<3;i++)colors.push(Math.round(clamp(color[i],0,255)))
  };
  for(const [kind,sign] of [['core',0],['arm',-1],['arm',1],['leg',-1],['leg',1]]){
-  const rows=slices(scan,kind,sign);
+  const sections=slices(scan,kind,sign);
+  // Retain a few rows for smoothing the neck. With sufficient evidence the
+  // fitted topology supplies the whole head, so never sample its old rings.
+  const rows=!sign&&head&&scan.offsets?.relief?
+    sections.filter(row=>(row.y-head.y0)*K>.112):sections;
   if(!rows.length)throw Error('Keep both arms apart from the torso and show both feet.');
   const n=sign?76:320,base=pos.length/3;
   for(const [i,r] of rows.entries()){
@@ -305,35 +310,19 @@ export function surface(scan,images,{animated=false}={}){
  geometry.setIndex(faces);
  const result={geometry,groups,eyes:head?[(head.x0-X)*K,(a.end-head.y0)*K]:[0,(a.end-a.p[0].y)*K],
    portrait:!!head,profile:!!head?.prof,back:!!c}
- if(!animated&&head&&scan.offsets?.relief){
-  try{bakeProfile(result,scan,images,photos,linear)}
+ if(head&&scan.offsets?.relief){
+  try{
+   result.face=graft(result,scan,images,photos,animated);
+   if(!animated&&result.face.knot)bakeKnot(geometry,result.face,photos,linear)
+  }
   catch(e){geometry.dispose();throw e}
  }
  geometry.computeVertexNormals();geometry.computeBoundingBox();
  return result
 }
 
-// Bake the same rest shape into the inspection mesh. Only positions,
-// normals and vertex colors survive export. No texture or morph buffers.
-function bakeProfile(result,scan,images,photos,linear){
- const g=result.geometry;
- const face=sculpt(result,scan,images.portrait);
- const {lateral,capture,position,color}=g.attributes;
- const layers=[[lateral,'profile'],[capture,'portrait']];
- for(let i=0;i<result.groups[0].count;i++){
-  for(const [uv,name] of layers){
-   const weight=uv.getZ(i);
-   if(!photos[name]||weight<.001)continue;
-   const {width:w,height:h}=images[name];
-   const rgb=photos[name](uv.getX(i)*w,(1-uv.getY(i))*h,w*.5,h*.44);
-   for(let k=0;k<3;k++){
-    const j=4*i+k;
-    color.array[j]=Math.round(mix(color.array[j],65535*linear[Math.round(rgb[k])],weight))
-   }
-  }
- }
- g.deleteAttribute('capture');g.deleteAttribute('lateral');g.morphAttributes={};g.morphTargetsRelative=false;
- if(!face.knot)return;
+function bakeKnot(g,face,photos,linear){
+ const {position,color}=g.attributes;
  // The live rig carries a separate knot on the head joint. Include its
  // solid core in the static mesh with the profile's hair color.
  const {center,radius}=face.knot;
@@ -385,6 +374,7 @@ export function glb(g){
   extensionsUsed:['KHR_materials_unlit'],
   materials:[{doubleSided:true,pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:1},extensions:{KHR_materials_unlit:{}}}],
   buffers:[{byteLength:size}],bufferViews:views,accessors};
+ if(g.userData.gnm)json.asset.copyright=notice;
  const data=new TextEncoder().encode(JSON.stringify(json)),padded=Math.ceil(data.length/4)*4;
  const bytes=new Uint8Array(28+padded+size),view=new DataView(bytes.buffer);
  const put=(i,n)=>view.setUint32(i,n,true);

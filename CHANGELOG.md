@@ -1,5 +1,12 @@
 # Release history
 
+## Selene VII • anatomical photo reconstruction
+
+- Fitted a shared head shape across the portrait, front face crop and optional left profile. Replaced the ring head on supported scans. Kept the simpler two-view fallback, wardrobe editor and Chat.
+- Added anatomical lid and mouth deformation, separate refracting eyes, a scalp surface and a stitched neck. Included head licenses in the build and fitted GLB.
+- Show the portrait residual in pixels. Retain a working animation during a failed replacement within one photo set. Clearing the set releases it.
+- See [technical notes and open issues](docs/ANATOMY.md). This development build keeps the Companion 3.1 application version.
+
 ## Selene VI • side profile
 
 - Separated the upper bun from the head and registered the forehead, nose, jaw and nape to the current views. Live and exported reconstructions now share the fitted head surface.

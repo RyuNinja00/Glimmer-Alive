@@ -44,11 +44,12 @@ export function rigSurface(surface,face,scan){
  }
  const trunk=['hips','spine','chest','upperChest','neck','head'];
  const spans=[hip+.015,mix(hip,chest,.43),chest,mix(chest,shoulder,.86),shoulder+.068,face.cy-face.unit*1.98];
- for(let i=0;i<core.count;i++){
+ for(let i=0;i<core.first+core.count;i++){
   const y=p.getY(i);
   let k=0;
   while(k<4&&y>spans[k+1])k++;
-  blend(i,trunk[k],trunk[k+1],smooth(spans[k],Math.max(spans[k]+.021,spans[k+1]),y))
+  if(i<core.first)blend(i,'neck','head',smooth(face.cy-face.mm*158,face.cy-face.mm*109,y))
+  else blend(i,trunk[k],trunk[k+1],smooth(spans[k],Math.max(spans[k]+.021,spans[k+1]),y))
  }
  const cut=new Uint8Array(p.count),digits=[];
  for(const dir of [-1,1]){
