@@ -33,3 +33,7 @@ Other third-party portions identified in the upstream NOTICE relate to the separ
 - `avatar/hair.js` adapts the outside contact calculation from [three-vrm](https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/packages/three-vrm-springbone/src/VRMSpringBoneColliderShapeCapsule.ts), Copyright (c) 2019-2026 pixiv Inc. This implementation projects hair vertices in head space with a fallback for a point on the centerline.
 
 Both MIT licenses are reproduced in [Motion-LICENSES.txt](Motion-LICENSES.txt).
+
+## Neural cloth
+
+[Neural Deformable Optimizer (NeDO)](https://github.com/zhojyu/nedo/tree/b857e4536ba1306a8d610349a8e7eb1da46634e9), by Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin and Anka He Chen. Distributed under the [Apache License, Version 2.0](NeDO-LICENSE.txt). The bundled avatar/nedo-weights.js contains transposed and padded FP32 inference tensors from checkpoints/2026-12-05.pt. The browser implementation in avatar/nedo.js adapts the authors' graph optimizer to WGSL with tiled matrix products, a capped step size and a different contact projection. Selene supplies the garment energy, constraints, finite elements, coupling and runtime. The upstream training data and CUDA runtime are excluded.

@@ -1,5 +1,11 @@
 # Start here in a new development chat
 
+## Selene VIII on main • neural cloth and volumetric tissue
+
+Start with [the renderer and physics handoff](SELENE-RENDERING.md). The comparison baseline is 5b0f45f. This main update brings forward the Selene development history from a23d478, including the starter replacement and earlier reviewed Chat tools. The Windows evaluation archive retains its existing filename. Keep a separate installation for rollback. Older branch instructions below are historical.
+
+Run [the physics checks](TESTING.md#neural-cloth-and-volumetric-tissue) before changing the shader, chart mapping or contact logic. Native Windows timing with Glimmer loaded, continuous collision detection and measured garment response remain open. Fresh avatar photos and imported VRMs still use their own geometry paths.
+
 ## Cloth and portrait pass
 
 Based on 133432b on dev/realistic-human. See [the controls](../Companion-2.5/AVATAR.md) and [test commands](TESTING.md). No model weights or network setup required. Legacy size and motion settings are accepted. Earlier versions ignore the new shape fields and can discard them on save. Keep a separate installation for rollback.

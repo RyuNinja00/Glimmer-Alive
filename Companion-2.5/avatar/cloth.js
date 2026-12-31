@@ -2,16 +2,16 @@
 // and a finite leash to its pattern point. Zero inverse mass means sewn.
 import * as T from './three.js';
 const {min,max,sqrt}=Math;
-export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow=42,thickness=0}={}){
+export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow=42,thickness=0,physics}={}){
  const count=w*h,buf=()=>new Float64Array(count*3);
- const x=buf(),v=buf(),old=buf(),goal=buf(),from=buf(),normal=buf(),anchor=buf();
+ const x=buf(),v=buf(),old=buf(),goal=buf(),from=buf(),normal=buf(),anchor=buf(),reaction=buf();
  const mass=new Float32Array(count).fill(1),gap=mass.slice(),slide=mass.slice(),lift=mass.slice();
- const ends=[],flex=[];
+ const ends=[],flex=[],graph=[];
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){
   const a=y*w+i;
   function edge(dx,dy,c){
    if(y+dy>=h||(!wrap&&(i+dx<0||i+dx>=w)))return;
-   ends.push(a,(y+dy)*w+(i+dx+w)%w);flex.push(c)
+   ends.push(a,(y+dy)*w+(i+dx+w)%w);flex.push(c);graph.push(+(dy<=1&&dx>=0&&dx<=1))
   }
   edge(1,0,stretch);edge(0,1,.75*stretch);
   edge(1,1,stretch*3);edge(-1,1,stretch*3);
@@ -19,6 +19,8 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
  }
  const pairs=new Uint32Array(ends),compliance=new Float64Array(flex);
  const rest=new Float64Array(flex.length),lambda=rest.slice();
+ const net=physics&&{x,goal,normal,mass,gap,slide,lift,rest,pairs,compliance,follow,graph,
+  start:buf(),predicted:buf(),snapshot:buf(),trial:buf(),correction:buf()};
  let last,pose,ready=false,strain=0,travel=0,contacts=0;
  function measure(){
   for(let j=0;j<rest.length;j++){
@@ -61,7 +63,10 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
    const length=sqrt(tx*tx+ty*ty+tz*tz);
    // Coulomb-like tangential resistance at the collision surface.
    const depth=max(0,-gap[i]-r);
-   if(depth>0)contacts++;
+   if(depth>0){
+    contacts++;
+    reaction[a]+=depth*nx;reaction[b]+=depth*ny;reaction[c]+=depth*nz
+   }
    const k=length>1e-10?min(slide[i],max(0,length-.23*depth))/length:0;
    const q=min(lift[i],r+depth);
    x[a]=anchor[a]+tx*k+nx*q;x[b]=anchor[b]+ty*k+ny*q;x[c]=anchor[c]+tz*k+nz*q
@@ -70,8 +75,8 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
  function step(time,key,held=false){
   if(!ready)measure();
   const dt=time-last,reset=held||key!==pose||!(dt>=0&&dt<=.15);
-  if(!reset&&dt===0)return;
-  pose=key;last=held?undefined:time;contacts=0;travel=strain=0;
+  if(!reset&&dt===0){reaction.fill(0);return}
+  reaction.fill(0);pose=key;last=held?undefined:time;contacts=0;travel=strain=0;
   if(reset){x.set(goal);from.set(goal);v.fill(0);return}
   const n=Math.ceil(dt*90-1e-7),ds=dt/n,inv=1/(ds*ds),drag=Math.exp(-damping*ds);
   for(let sub=1;sub<=n;sub++){
@@ -80,7 +85,11 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
     anchor[j]=from[j]+(goal[j]-from[j])*sub/n;
     x[j]+=v[j]*drag*ds+ds*ds*(follow*(anchor[j]-x[j])-(j%3===1?9.81:0))
    }
+   if(net&&sub===n)net.predicted.set(x);
    contact();
+   if(net&&sub===n){
+    net.inv=inv;net.start.set(x);physics.collect(net)
+   }
    for(let iter=0;iter<4;iter++){
     for(let j=0;j<rest.length;j++){
      const i=pairs[2*j],k=pairs[2*j+1],a=i*3,b=k*3;
@@ -92,6 +101,16 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
      const l=dl*mass[i]/d,r=dl*mass[k]/d;
      x[a]+=dx*l;x[a+1]+=dy*l;x[a+2]+=dz*l;
      x[b]-=dx*r;x[b+1]-=dy*r;x[b+2]-=dz*r
+    }
+    if(net&&iter===3&&sub===n&&net.stamp!==undefined){
+     const age=time-net.stamp;net.stamp=undefined;
+     if(age>0&&age<=.105){
+      // Bound lagged information to one local trust region and retain the
+      // current guide contact projection as the final operation.
+      const share=.84*Math.min(1,.033/age);
+      for(let j=0;j<x.length;j++)x[j]+=share*max(-.003,min(.003,net.correction[j]));
+      physics.stats.applied++
+     }
     }
     if(thickness&&iter===3)separate();
     contact()
@@ -110,18 +129,19 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
    const dx=x[j]-goal[j],dy=x[j+1]-goal[j+1],dz=x[j+2]-goal[j+2];
    travel=max(travel,sqrt(dx*dx+dy*dy+dz*dz))
   }
+  for(let i=0;i<reaction.length;i++)reaction[i]*=inv/n;
   from.set(goal)
  }
- return {x,goal,normal,gap,slide,lift,mass,step,measure,reset(){last=undefined},
+ return {x,goal,normal,reaction,gap,slide,lift,mass,step,measure,reset(){last=undefined},
   get stats(){return {particles:count,travel,strain,contacts}}}
 }
 
 // The dense render grid carries the pleat detail. Interpolate particle
 // displacements, so reducing solver resolution does not flatten the folds.
-export function loose(mesh,sign,tail=false){
+export function loose(mesh,sign,physics,tail=false){
  const g=mesh.geometry,{position:p,skinIndex:idx,skinWeight:wt}=g.attributes;
  const cols=tail?37:108,rows=tail?8:32,sx=tail?1:2,sy=2,w=cols/sx+1,h=rows/sy+1;
- const sim=sheet(w,h,tail?{stretch:.000032,damping:11,follow:145}:{thickness:.0035});
+ const sim=sheet(w,h,tail?{stretch:.000032,damping:11,follow:145,physics}:{thickness:.0035,physics});
  const {mass,goal,normal,x}=sim;
  const mat=new T.Matrix4(),inv=new T.Matrix4(),m0=mat.clone(),m1=mat.clone();
  const v=new T.Vector3(),n=new T.Vector3();
@@ -182,7 +202,7 @@ export function loose(mesh,sign,tail=false){
 
 // Five periodic patterns. Sample actual skinned points in each chart and
 // transmit normal lift, in-plane slip and compression to the dense shell.
-export function fitted(mesh){
+export function fitted(mesh,bodyContact,physics){
  const g=mesh.geometry,{position,normal,skinIndex,skinWeight,cut}=g.attributes;
  const coords=g.userData.chart;
  delete g.userData.chart;
@@ -221,7 +241,7 @@ export function fitted(mesh){
   function create(){
    const stiff=plan?.bodice==='corset'&&!zone;
    const elastic=plan?.textile==='rib'||!plan;
-   const sim=sheet(w,h,{wrap:true,stretch:stiff?.000005:elastic?.000065:.000021,
+   const sim=sheet(w,h,{wrap:true,physics,stretch:stiff?.000005:elastic?.000065:.000021,
     bend:stiff?.00024:.0013,follow:210,damping:13});
    const {x,goal,normal:dir,mass,slide,lift,gap}=sim;
    for(let a=0;a<indices.length;a++){
@@ -246,6 +266,10 @@ export function fitted(mesh){
     }
     sim.step(time,stance,held);
     for(let a=0;a<indices.length;a++){
+     if(!zone&&bodyContact){
+      const r=sim.reaction,s=3*a,i=indices[a],p=g.attributes.skinPoint;
+      if(r[s]||r[s+1]||r[s+2])bodyContact(p.getX(i),p.getY(i),p.getZ(i),r[s],r[s+1],r[s+2])
+     }
      const col=a%w,j=a+1-(col===w-1?w:0),k=a+w<indices.length?a+w:a-w;
      const at=4*((y0+(a/w|0))*width+col);
      n.fromArray(dir,3*a);pt.fromArray(goal,3*a);delta.fromArray(x,3*a).sub(pt);

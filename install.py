@@ -5,25 +5,27 @@ HERE=Path(__file__).resolve().parent
 APP='Companion-2.5'
 LAUNCH='Start-Companion-2.5.cmd'
 VRM=APP+'/avatar/selene.vrm'
+PACKED=(VRM,APP+'/avatar/head-data.js')
 
-def packed_vrm(folder):
-    # Only the distribution ZIP compresses this one asset. Always verify
-    # the ordinary model in staged and installed folders against SHA256.json.
-    packed=folder/(VRM+'.xz')
+def packed_asset(folder,name):
+    # Only accept a packed asset in the extracted distribution. Verify
+    # the raw bytes in staged and installed folders against SHA256.json.
+    if name not in PACKED:return None
+    packed=folder/(name+'.xz')
     if folder!=HERE or not (packed.exists() or packed.is_symlink()):
         return None
     import lzma
-    raw=folder/VRM
+    raw=folder/name
     if (raw.exists() or raw.is_symlink() or packed.resolve()!=packed or
             not packed.is_file() or packed.stat().st_size>16*1024**2):
-        raise ValueError('Invalid wardrobe model package')
+        raise ValueError('Invalid avatar asset package')
     decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=64*1024**2)
     try:
         data=decoder.decompress(packed.read_bytes(),max_length=16*1024**2+1)
     except lzma.LZMAError as exc:
-        raise ValueError('Damaged wardrobe model package') from exc
+        raise ValueError('Damaged avatar asset package') from exc
     if not decoder.eof or decoder.unused_data or len(data)>16*1024**2:
-        raise ValueError('Incomplete or oversized wardrobe model package')
+        raise ValueError('Incomplete or oversized avatar asset package')
     return data
 
 def inventory(folder):
@@ -34,8 +36,8 @@ def inventory(folder):
                 raise ValueError('Unexpected file path')
         elif name!=LAUNCH:raise ValueError('Unexpected file')
         p=folder/name
-        if name==VRM:
-            data=packed_vrm(folder)
+        if name in PACKED:
+            data=packed_asset(folder,name)
             if data is not None:
                 if hashlib.sha256(data).hexdigest()!=wanted:
                     raise ValueError('Failed package check for '+name)
@@ -78,7 +80,7 @@ def install(target):
         (tmp/APP/'adaptive').mkdir(parents=True)
         (tmp/APP/'avatar').mkdir()
         for name in names:
-            data=packed_vrm(HERE) if name==VRM else None
+            data=packed_asset(HERE,name)
             if data is None:shutil.copyfile(HERE/name,tmp/name)
             else:(tmp/name).write_bytes(data)
         install_vision(HERE,tmp)

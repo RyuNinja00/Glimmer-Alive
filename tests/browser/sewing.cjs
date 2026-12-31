@@ -25,6 +25,12 @@ const assert=require('node:assert/strict');
   }
   await p.goto(process.argv[2]);await open();
   assert.equal(await p.inputValue('#studioBust'),'100');
+  assert.equal(await p.inputValue('#studioSolver'),'4');
+  await set('studioSolver',0);
+  await p.waitForFunction(()=>document.querySelector('#solverStatus').textContent==='XPBD');
+  await p.click('#solverMeasure');
+  await p.waitForFunction(()=>document.querySelector('#solverStatus').textContent.includes('posed frames/s'));
+  assert.equal(await p.isDisabled('#studioSolver'),false);
   await set('studioBust',50);await set('studioMotion',false);
   await p.click('#studioReset');
   assert(await p.isChecked('#studioMotion'));

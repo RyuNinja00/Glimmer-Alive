@@ -113,7 +113,7 @@ export function living(scan,images){
    if(!outfit)throw Error('Choose the studio example first.');
    return outfit.wear(pattern)
   }
-  return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,wear,fit:face.fit,
+  return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,physics:outfit?.physics,wear,fit:face.fit,
    get studioShape(){return outfit?.shape},
    setStudioShape(settings){
     if(!outfit)throw Error('Choose the studio example first.');

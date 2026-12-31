@@ -45,6 +45,40 @@ export function mountLace(host,focus,bridge){
  motion.type='checkbox';motion.id='studioMotion';
  effect.append(' Natural movement');
  const bodyNote=add(body,'small');
+ const quality=add(body,'select');
+ quality.id='studioSolver';quality.setAttribute('aria-label','Cloth solver');
+ for(const [value,label] of [[4,'NeDO · real time (4)'],[10,'NeDO · detail (10)'],[30,'NeDO · research (30)'],[0,'XPBD · CPU']]){
+  const option=add(quality,'option',label);option.value=value
+ }
+ const feedback=add(body,'small');feedback.id='solverStatus';
+ const benchmark=button(body,'Measure 10 seconds','solverMeasure',measureSolver);
+ let sampleTimer,reportTimer;
+ function report(){
+  const s=active?.physics?.stats;
+  if(!s)return;
+  feedback.textContent=s.status+(s.mode&&s.ms?' · '+s.particles+' particles · '+s.ms.toFixed(1)+' ms last batch · '+(s.bytes/1048576).toFixed(1)+' MiB buffers':'')
+ }
+ quality.onchange=async()=>{
+  if(!active)return;
+  clearInterval(reportTimer);reportTimer=setInterval(report,1000);
+  const ready=active.physics.enable(Number(quality.value));
+  report();await ready;report()
+ };
+ function measureSolver(){
+  const scene=active,s=scene.physics.stats;
+  const start=performance.now(),base=s.steps,hits=s.applied,poses=s.poses,stale=s.stale;
+  benchmark.disabled=quality.disabled=true;
+  clearInterval(reportTimer);
+  feedback.textContent='Measuring. Keep the animation playing and this window visible.';
+  sampleTimer=setTimeout(()=>{
+   if(scene!==active)return;
+   const duration=(performance.now()-start)/1000;
+   feedback.textContent=s.status+' · '+((s.poses-poses)/duration).toFixed(1)+' posed frames/s · '+
+    (s.steps-base)+' completed batches · '+(s.applied-hits)+' panel updates · '+
+    (s.stale-stale)+' stale batches · '+(s.bytes/1048576).toFixed(1)+' MiB buffers';
+   benchmark.disabled=quality.disabled=false
+  },10000)
+ }
  const saveEstimate=button(body,'Save estimated shape','studioSaveEstimate',storeShape);
  saveEstimate.hidden=true;
  const row=add(pane,'div');row.className='laceRow';
@@ -252,11 +286,15 @@ export function mountLace(host,focus,bridge){
    saveEstimate.hidden=!bridge
   },
   attach(scene,initial=false){
+   clearInterval(reportTimer);clearTimeout(sampleTimer);
+   benchmark.disabled=quality.disabled=false;
    saveEstimate.hidden=true;
    forget();active=scene;pane.hidden=!scene;pane.dataset.worn='false';
    worn=false;pattern=teal;history=[];records=[];enabled=false;
    if(brief)brief.value='';
    if(!scene)return;
+   quality.value=String(scene.physics.stats.mode);
+   report();reportTimer=setInterval(report,1000);
    let settings=baseline;
    try{settings=shape(bridge?.readShape()??baseline)}catch{}
    active.setStudioShape(settings);displayShape(settings);

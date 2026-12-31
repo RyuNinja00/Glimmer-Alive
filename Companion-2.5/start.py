@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         if self.headers.get('Host')!=self.server.addr:return self.send(403)
-        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','facemap.js','scan.js','inspector.js','living.js','dress.js','seam.js','foundation.js','bust.js','cloth.js','dermis.js','embroidery.js','couture.js','lace-panel.js','complexion.js','fibers.js','head-data.js','head-fit.js','full-fit.js','studio-head.js','anatomy.js','binding.js','selene-studio.png','selene-studio.json','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','facemap.js','scan.js','inspector.js','living.js','dress.js','seam.js','foundation.js','bust.js','tissue.js','coupling.js','nedo.js','nedo-weights.js','cloth.js','dermis.js','embroidery.js','couture.js','lace-panel.js','complexion.js','fibers.js','head-data.js','head-fit.js','full-fit.js','studio-head.js','anatomy.js','binding.js','selene-studio.png','selene-studio.json','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
         if self.path=='/avatar/Selene-Vision.pack':
             name='Selene-Vision.pack'
             for path in (ROOT/'avatar'/name,ROOT.parent/name):

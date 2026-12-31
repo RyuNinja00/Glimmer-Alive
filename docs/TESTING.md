@@ -1,5 +1,30 @@
 # Testing and release guide
 
+## Neural cloth and volumetric tissue
+
+Use a clean development checkout with Node 22.15 or newer, Playwright, Chromium and a Python environment containing NumPy and SciPy. Use the browser harness's GLIMMER_TEST_CHROMIUM variable to select an installed Chromium if needed. PYTHON can select a particular Python executable. The application and the tests use different environments.
+
+```sh
+node tests/tissue.mjs
+node tests/feedback.mjs
+node tests/bust.mjs
+node tests/cloth.mjs
+node tests/solver.mjs
+node tests/couture.mjs --shell --gpu
+node tests/couture.mjs --shell --reference --iterations=10
+node tests/couture.mjs --shell --reference --iterations=30
+node tests/couture.mjs --stride --reference
+node tests/couture.mjs --shell
+node tests/couture.mjs --limits --sizes
+node tests/living.mjs
+node tests/full_gnm.mjs
+```
+
+- Tissue checks matrix symmetry and positive pivots, 24 extreme shapes, contact direction, inertial stability, repeated time, stale jobs, invalid output and pause. The separate bust test exercises support, settling and 15–120 Hz sampling.
+- Solver compares the packed WGSL network with an independent NumPy/SciPy calculation. It tests partial tiles, multiple reduction groups, pins, contact bounds and all three iteration counts. The smaller fixed fixture comes from untransposed source weights. Both GPU tests require an actual WebGPU implementation. On Linux the harness explicitly permits SwiftShader for correctness testing. Timings there cannot predict a hardware result.
+- The GPU shell test waits for the network on sampled frames and checks that corrections reach each pose. The two higher budgets use the same shell test with the CPU reference. The stride check uses the CPU reference to inspect loose pieces during continuous motion and live refits. The ordinary shell and 435-case sweeps exercise the fallback. See [scope and counts](SELENE-RENDERING.md#verification-and-interpretation).
+- Run the isolated browser cases **sewing** and **photofit** below. Sewing also tests the budget control, 10-second measurement and return to ordinary controls. For real hardware, measure an isolated single scene with the model idle and loaded.
+
 ## Cloth, shape and skin
 
 - Run `node tests/cloth.mjs` for anchored cloth, collision planes, elasticity, gravity, frame rates, reset, silhouette inference, field orientation and synthetic portrait sampling.

@@ -1,5 +1,9 @@
 # Dependencies and compatibility
 
+## Studio physics
+
+The [NeDO integration](SELENE-RENDERING.md) includes local FP32 network weights and an Apache-2.0 licence. WebGPU is optional. The render path still requires WebGL 2. Only the developer reference tests use NumPy and SciPy. The packaging tool needs NumPy and the exact upstream checkpoint. No model server, GPU Python package or network download is required to simulate the example.
+
 ## Selene VIII optional offline solver
 
 The [standalone fitter](FULL-GNM.md) pins Google GNM aa3c115 and the v4 checkpoint hashes in tools/gnm_setup.py. Python 3.12 dependencies including CPU JAX, LiteRT, OpenCV and Pillow are pinned separately in tools/gnm_requirements.txt. The runtime needs only the baked example or a local fit. Weights are not bundled. The notes below cover the portable template and browser path.

@@ -67,14 +67,27 @@ function measure(live,crossings){
  const overlap=crossings(live.scene.getObjectByName('Lace ensemble').children,[proxy]);
  return {count,errors,bad,accessories:overlap.length,examples:overlap.slice(0,3)}
 }
-export function shellSweep(live,stride,look,crossings){
+export async function shellSweep(live,stride,look,crossings,gpu,quality=4){
  let total=0,errors=0;
  for(const size of [145,50,100]){
   const extreme=size===145?100:size===50?-100:0;
   live.setStudioShape({size,width:extreme,drop:extreme,spacing:extreme,fullness:extreme,motion:true});
   for(const stance of ['walk','reach','sit','lean','stand']){
+   const applied=live.physics.stats.applied,steps=live.physics.stats.steps;
    for(let j=0;j<12;j++){
+    if(gpu&&j===9)await live.physics.enable(quality,true,gpu);
     stride.time=.25+j/60;live.pose(stride,look,stance,false,0)
+    if(gpu&&j===10){
+     await live.physics.pending;
+     const s=live.physics.stats;
+     console.log('NeDO',s.particles,s.accepted,s.peak,s.before,s.after,s.bytes);
+     assert(s.accepted>0&&s.before>s.after&&s.peak>0&&s.particles===6242,s.status)
+    }
+   }
+   if(gpu){
+    assert(live.physics.stats.applied>applied&&live.physics.stats.steps>steps);
+    await live.physics.pending;
+    await live.physics.enable(0)
    }
    live.rig.skeleton.update();
    const result=measure(live,crossings);

@@ -1,3 +1,4 @@
+import {solid} from './tissue.js';
 // Secondary motion in the local frame of the upper chest. Lengths are
 // metres, time is seconds and size is relative to the authored projection.
 import {Vector3,Quaternion} from './three.js';
@@ -20,15 +21,18 @@ export function shape(input){
 function particle(sign){
  return {sign,previous:new Vector3(),anchor:new Vector3(),speed:new Vector3(),offset:new Vector3(),velocity:new Vector3(),delta:new Vector3()}
 }
-const axes=['x','y','z'];
+
 export function dynamics(bone){
  const sides=[particle(-1),particle(1)],inverse=new Quaternion();
  const point=new Vector3(),sample=new Vector3(),velocity=new Vector3(),force=new Vector3(),gravity=new Vector3();
+ let model=solid(baseline);
+ for(const b of sides)b.tissue=model.state();
  let current=baseline,last,interval=0,priorInterval=0,pose,support=1.18,tension=0;
  function sync(){
   const amount=current.size/100-1;
   for(const b of sides){
    // Values are controls for a continuous rest field in metres, not cup sizes.
+   b.rx=model.rx;b.ry=model.ry;
    b.girth=.105*amount+.00034*current.width;
    b.height=.174*amount;
    b.full=.015*amount+.00014*current.fullness;
@@ -38,7 +42,7 @@ export function dynamics(bone){
  }
  function reset(){
   last=undefined;interval=priorInterval=0;
-  for(const b of sides){b.offset.setScalar(0);b.velocity.setScalar(0);b.speed.setScalar(0)}
+  for(const b of sides){b.tissue.reset();b.offset.setScalar(0);b.velocity.setScalar(0);b.speed.setScalar(0)}
   sync()
  }
  function step(time,stance,held){
@@ -51,8 +55,6 @@ export function dynamics(bone){
   // The authored shape includes gravity in the upright pose.
   gravity.set(0,-9.81,0).applyQuaternion(inverse);gravity.y+=9.81;
   const scale=current.size/100;
-  const omega=2*Math.PI*2.19*(support+tension)/Math.sqrt(scale);
-  const damping=.46+.28*(support-1);
   for(const b of sides){
    point.set(b.sign*.064,-.059,.120+.035*(scale-1)).applyMatrix4(bone.matrixWorld);
    if(last!==undefined){
@@ -74,19 +76,8 @@ export function dynamics(bone){
     }
     b.speed.copy(velocity);
     force.add(gravity).clampLength(0,4);
-    const n=Math.ceil(dt*180),h=dt/n;
-    for(const axis of axes){
-     const w=omega*(axis==='x'?1.18:axis==='y'?1:1.26);
-     const limit=(axis==='x'?.006:axis==='y'?.013:.009)*Math.sqrt(scale);
-     let x=b.offset[axis],v=b.velocity[axis];
-     // Semi-implicit integration, bounded timestep and progressive restraint.
-     for(let k=0;k<n;k++){
-      v+=h*(force[axis]-2*damping*w*v-w*w*x*(1+.85*(x/limit)**2));
-      x+=v*h;
-      if(Math.abs(x)>limit){x=clamp(x,-limit,limit);v=0}
-     }
-     b.offset[axis]=x;b.velocity[axis]=v
-    }
+    b.tissue.integrate(dt,force,support+tension);
+    b.offset.fromArray(b.tissue.q)
    }
    b.anchor.copy(point)
   }
@@ -94,8 +85,27 @@ export function dynamics(bone){
  }
  sync();
  return {step,sides,get settings(){return {...current}},
-  set(settings){current=shape(settings);reset()},
-  load(strain){tension=.16*clamp(strain*9)},
+  set(settings){
+   const value=shape(settings);
+   model=solid(value);current=value;
+   for(const b of sides)b.tissue=model.state();
+   reset()
+  },
+  load(strain){tension=.10*clamp(strain*9)},
+  // Transfer the negative of the cloth contact impulse to the local
+  // Galerkin basis. Lump 0.2 kg/m² over a 20 x 17 mm pattern cell.
+  contact(x,y,z,fx,fy,fz){
+   if(!current.motion||last===undefined||y<1.15||y>1.355||z<.07||Math.abs(x+.01)>.136)return;
+   const side=sides[+(x>-.01)],u=(x+.01-.070*side.sign)/model.rx,w=(y-1.237)/model.ry;
+   const weight=clamp(1.22-.62*(u*u+w*w));
+   if(weight===0)return;
+   sample.set(fx,fy,fz).applyQuaternion(inverse).clampLength(0,85).multiplyScalar(-.000068*weight);
+   const a=side.tissue.external;
+   for(let k=0;k<3;k++){
+    const f=sample.getComponent(k);
+    a[k]+=f;a[k+3]+=f*u;a[k+6]+=f*w
+   }
+  },
   garment(plan){
    tension=0;
    support=!plan?1.18:plan.bodice==='corset'?1.43:
@@ -125,7 +135,7 @@ export function bindBust(g,depth,weight){
  }
  const ids=new Uint32Array(indices),map=new Float32Array(coeff);
  const positions=new Float32Array(ids.length*3),normals=positions.slice();
- const previous=new Float64Array(9);
+ const previous=new Float64Array(21),tilt=new Float64Array(12);
  function capture(){
   const v=p.array,m=n.array;
   for(let i=0;i<ids.length;i++)for(let j=0;j<3;j++){
@@ -137,29 +147,42 @@ export function bindBust(g,depth,weight){
  function apply(sides){
   const {girth,height,full}=sides[0];
   const a=sides[0].delta,b=sides[1].delta;
-  if(previous[0]===a.x&&previous[1]===a.y&&previous[2]===a.z&&
+  let changed=false;
+  for(let j=0;j<12;j++){
+   tilt[j]=sides[j<6?0:1].tissue.q[3+j%6];
+   if(tilt[j]!==previous[j+9])changed=true
+  }
+  if(!changed&&previous[0]===a.x&&previous[1]===a.y&&previous[2]===a.z&&
      previous[3]===b.x&&previous[4]===b.y&&previous[5]===b.z&&
      previous[6]===girth&&previous[7]===height&&previous[8]===full)return;
+  previous.set(tilt,9);
   previous[6]=girth;previous[7]=height;previous[8]=full;
   a.toArray(previous);b.toArray(previous,3);
   const v=p.array,m=n.array;
-  const flat=a.lengthSq()+b.lengthSq()===0&&!girth&&!height&&!full;
+  const flat=!tilt.some(Boolean)&&a.lengthSq()+b.lengthSq()===0&&!girth&&!height&&!full;
   for(let i=0;i<ids.length;i++){
    const k=ids[i],r=3*i,c=12*i,A=map[c],B=map[c+1],C=map[c+6],D=map[c+7];
    const w=A+B,dy=positions[r+1]-1.237,t=Math.tanh(-dy/.054);
    const dx=(positions[r]+.010)*girth,h=dy*height,f=t*full;
-   v[k]=positions[r]+a.x*A+b.x*B+w*dx;
-   v[k+1]=positions[r+1]+a.y*A+b.y*B+w*h;
-   v[k+2]=positions[r+2]+a.z*C+b.z*D+(C+D)*f;
+   const rx=sides[0].rx,ry=sides[0].ry;
+   const u=(positions[r]+.080)/rx,vv=dy/ry,l=(positions[r]-.060)/rx;
+   const lx=a.x+dx+tilt[0]*u+tilt[3]*vv,rx1=b.x+dx+tilt[6]*l+tilt[9]*vv;
+   const ly=a.y+h+tilt[1]*u+tilt[4]*vv,ry1=b.y+h+tilt[7]*l+tilt[10]*vv;
+   const lz=a.z+f+tilt[2]*u+tilt[5]*vv,rz1=b.z+f+tilt[8]*l+tilt[11]*vv;
+   v[k]=positions[r]+lx*A+rx1*B;
+   v[k+1]=positions[r+1]+ly*A+ry1*B;
+   v[k+2]=positions[r+2]+lz*C+rz1*D;
    const x=normals[r],y=normals[r+1],z=normals[r+2];
    if(flat){m[k]=x;m[k+1]=y;m[k+2]=z;continue}
    // Cofactor of the local deformation gradient. Preserve the separate
    // reach corrective and avoid recalculating the entire body's normals.
    const ax=map[c+2],bx=map[c+3],ay=map[c+4],by=map[c+5];
-   const wx=ax+bx,wy=ay+by;
-   const xx=1+a.x*ax+b.x*bx+dx*wx+w*girth,yx=a.y*ax+b.y*bx+h*wx,zx=(a.z+f)*map[c+8]+(b.z+f)*map[c+9];
-   const xy=a.x*ay+b.x*by+dx*wy,yy=1+a.y*ay+b.y*by+h*wy+w*height;
-   const zy=(a.z+f)*map[c+10]+(b.z+f)*map[c+11]-(C+D)*full*(1-t*t)/.054;
+   const xx=1+lx*ax+rx1*bx+w*girth+(tilt[0]*A+tilt[6]*B)/rx;
+   const xy=lx*ay+rx1*by+(tilt[3]*A+tilt[9]*B)/ry;
+   const yx=ly*ax+ry1*bx+(tilt[1]*A+tilt[7]*B)/rx;
+   const yy=1+ly*ay+ry1*by+w*height+(tilt[4]*A+tilt[10]*B)/ry;
+   const zx=lz*map[c+8]+rz1*map[c+9]+(tilt[2]*C+tilt[8]*D)/rx;
+   const zy=lz*map[c+10]+rz1*map[c+11]+(tilt[5]*C+tilt[11]*D)/ry-(C+D)*full*(1-t*t)/.054;
    const X=yy*x-yx*y+(yx*zy-zx*yy)*z,Y=xx*y-xy*x+(xy*zx-xx*zy)*z,Z=(xx*yy-xy*yx)*z;
    const inv=1/Math.sqrt(X*X+Y*Y+Z*Z);
    m[k]=X*inv;m[k+1]=Y*inv;m[k+2]=Z*inv

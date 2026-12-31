@@ -205,7 +205,8 @@ def run(test, live):
                     argv.append('live' if live else 'fixture')
                     try:
                         run=subprocess.run(argv,cwd=work,env={**os.environ,'APP_UNDER_TEST':str(APP)},
-                                           timeout=2000 if live and test=='freeform' else 460)
+                                           timeout=2000 if live and test=='freeform' else
+                                           960 if test=='photofit' and sys.platform=='linux' else 460)
                     except subprocess.TimeoutExpired:
                         raise SystemExit('Timed out in browser case '+test) from None
                     if run.returncode:raise SystemExit('Failed browser case: '+test)

@@ -2,7 +2,7 @@
 
 ## Studio cloth
 
-After posing, avatar/dress.js evaluates the rest shape and local springs, updates the body and trims, then samples the posed surface. The fitted layer sends its measured positive torso strain back to the spring stiffness on the next frame. This is a reduced coupling, with no finite element solve.
+After posing, avatar/dress.js applies the rest shape and a reduced tetrahedral finite element solve, updates the body and trims, then samples the posed surface. The fitted layer returns torso strain and opposing contact forces for the next step. WebGPU can run NeDO on the active garment panels asynchronously. See [the model, source map and tests](SELENE-RENDERING.md).
 
 avatar/cloth.js integrates world-space particles under gravity. Each substep lasts at most 1/90 second. Four extended position-based dynamics iterations solve horizontal, vertical, diagonal and second-neighbour distance constraints with separate compliances. Moving collision planes constrain displacement and tangential friction against each pattern guide. Pleats also separate nearby non-neighbour particles with a spatial hash. Pinned points follow the skeleton. There is no general continuous triangle contact solver, inter-garment friction or external furniture collider.
 
@@ -10,11 +10,11 @@ Five closed charts sample the torso and limbs. Refitting updates their rest leng
 
 avatar/dermis.js measures trimmed cheek and forehead color in sRGB, converts to linear light, and blends into the collar. It estimates grain and pigment density from dark local residuals. Stationary 3D noise in rest coordinates supplies the spatial distribution. A future full-body pipeline could use exposed skin regions with confidence weighting after white balance and clothing segmentation.
 
-The solver follows the [XPBD formulation](https://mmacklin.com/xpbd.pdf). The shape controls draw on [3D shape analysis](https://link.springer.com/article/10.1186/s40691-026-00474-x). [NeDO](https://ankachan.github.io/Projects/NeDO/) and [NatuPy](https://github.com/mino-minomushi/NatuPy) are research references. No model weights or code from either are bundled.
+The solver follows the [XPBD formulation](https://mmacklin.com/xpbd.pdf). The shape controls draw on [3D shape analysis](https://link.springer.com/article/10.1186/s40691-026-00474-x). [NeDO](https://ankachan.github.io/Projects/NeDO/) contributes the packed network weights and optimizer architecture. [NatuPy](https://github.com/mino-minomushi/NatuPy) is a research reference only.
 
 ## Studio body deformation
 
-The shared rig calls the local spring solver in avatar/bust.js after updating bone matrices. Two rib anchors supply inertial acceleration and tilt relative to upright gravity. Size and garment support change the response. Bounded integration steps, pose resets and a motion switch prevent stale velocities when resuming playback. The rest surface already accounts for gravity while standing.
+The shared rig calls the local tissue solver through avatar/bust.js and avatar/tissue.js after updating bone matrices. Two rib anchors supply inertial acceleration and tilt relative to upright gravity. Size and garment support change the response. Bounded integration steps, pose resets and a motion switch prevent stale velocities when resuming playback. The rest surface already accounts for gravity while standing.
 
 The body and chest trim use the same precomputed front surface weights. Each frame starts with cached bind positions and transforms normals by the cofactor of the deformation gradient. A reach transition refreshes the cache with the corrected shoulders. Material coordinates stay attached to the mesh. Different falloffs for depth and lateral displacement protect the outer crease.
 

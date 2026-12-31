@@ -16,6 +16,12 @@ Analyze a full-length front view with the arms clear of the waist. A usable outl
 
 The studio takes skin color and local contrast from the bundled portrait. Body freckles are generated in fixed surface coordinates. A personal silhouette preview leaves the studio portrait in place.
 
+### Measuring the solver
+
+Start a walk and expand **Selene Atelier**. The selector requests a cloth budget. The line underneath reports the active adapter or fallback. **NeDO · real time (4)** is the starting setting. Try **detail (10)** or **research (30)** to spend more compute on each cloth update. **XPBD · CPU** skips neural work. The reduced tissue solver stays active with Natural movement. The quality selection lasts for this studio session.
+
+Click **Measure 10 seconds** and leave playback visible. Look for completed batches and applied panel updates. A count of zero means the neural work made no contribution during the measurement. High stale counts mean the solver fell behind. Reduce the budget or choose XPBD. The reported buffer size excludes rendering, the browser and any language model. For a repeatable hardware check, use the [measurement procedure](../docs/SELENE-RENDERING.md#checking-an-rtx-4070-ti).
+
 ### Watching the fabric
 
 Use **Walk** to see the pleats and ribbon tails lag behind the moving body. The fitted material can lift, slip and stretch. A structured bodice limits movement more than a soft top. The lining follows the body at tight folds, including the seated lap and underarms. A held pose uses the authored drape. Switching poses or pausing for a long interval resets inertia.
@@ -55,7 +61,7 @@ With your own images, provide a straight-on portrait plus front and side full-le
 
 **Save look** and **Export fit** work with the editable wardrobe and its numeric measurements. **Export GLB** saves the still scan. None of these saves an animated copy of the photo scene.
 
-For Windows ZIP installs, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) next to **Start-Companion-2.5.cmd** in the installation folder. The source checkout and standalone Photo fit viewer include the pack. You can import a fit or adjust sliders without it.
+For Windows ZIP installs, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/main/Companion-2.5/avatar/Selene-Vision.pack) next to **Start-Companion-2.5.cmd** in the installation folder. The source checkout and standalone Photo fit viewer include the pack. You can import a fit or adjust sliders without it.
 
 Open **Avatar → Fit from photos** with the bundled Selene selected. Choose photos of the same consenting adult. Use fitted, opaque clothing against a plain contrasting background. Keep the camera level at mid-body height, avoid wide-angle selfies and include the head, hands and feet. Use even light and stand upright with the arms slightly apart.
 

@@ -177,7 +177,31 @@ assert.deepEqual(shared.attributes.position.array,rest);
 // Use the animated bones too, so a disconnected solver or an accessory
 // that updates only while resizing cannot pass on synthetic traces alone.
 const stride=presence(()=>.4,true),look={expression:'auto',pose:'natural'};
+if(process.argv.includes('--pressure')){
+ const contact=globalThis.__testContact;
+ assert(contact,'Use node tests/feedback.mjs');
+ const trajectories=[];
+ for(const enabled of [false,true]){
+  contact.enabled=enabled;contact.count=0;
+  live.setStudioShape({size:145,motion:true});
+  stride.time=0;live.pose(stride,look,'walk',true,0);
+  const sample=[];
+  for(let i=0;i<120;i++){
+   stride.time=i/60;live.pose(stride,look,'walk',false,0);
+   sample.push([p.getX(peak),p.getY(peak),p.getZ(peak)])
+  }
+  assert(contact.count>0);trajectories.push(sample)
+ }
+ const [a,b]=trajectories;
+ const diff=a.map((pt,i)=>Math.hypot(...pt.map((x,j)=>1000*(x-b[i][j]))));
+ const peakDelta=Math.max(...diff);
+ console.log('Peak surface difference with torso reaction enabled, mm',peakDelta);
+ assert(diff[0]===0&&peakDelta>.0001&&peakDelta<10);
+ live.dispose();process.exit(0)
+}
 if(process.argv.includes('--stride')){
+ const neural=process.argv.includes('--reference');
+ if(neural)await live.physics.enable(4,false,(await import('./neural_cpu.mjs')).reference());
  // Two uninterrupted steps, a resize in each direction and settling.
  // Inspect the instant after changing a control as well as the posed frame.
  const parts=scene.getObjectByName('Lace ensemble').children;
@@ -196,14 +220,25 @@ if(process.argv.includes('--stride')){
    probe(i,'resize')
   }
   stride.time=i/60;
-  live.pose(stride,look,'walk',false,0);probe(i,'posed')
+  live.pose(stride,look,'walk',false,0);probe(i,'posed');
+  if(neural)await live.physics.pending
+ }
+ if(neural){
+  const s=live.physics.stats;
+  console.log(s);assert(s.applied>100&&s.steps>100&&s.after<s.before,s.status)
  }
  console.log('Continuous walk and resize',{probes,crossed});
  live.dispose();assert.equal(crossed,0);process.exit(0)
 }
 if(process.argv.includes('--shell')){
  const {shellSweep}=await import('./shell.mjs');
- shellSweep(live,stride,look,crossings);live.dispose();process.exit(0)
+ const quality=Number(process.argv.find(a=>a.startsWith('--iterations='))?.split('=')[1]??4);
+ assert([4,10,30].includes(quality));
+ const gpu=process.argv.includes('--gpu')?await (await import('./neural.mjs')).gpuTest():
+  process.argv.includes('--reference')?(await import('./neural_cpu.mjs')).reference():null;
+ try{await shellSweep(live,stride,look,crossings,gpu,quality)}
+ finally{live.dispose();await gpu?.close?.()}
+ process.exit(0)
 }
 let travel=0,follow=0,hem=0,panel=0;
 const bowRest=trim.getY(140);
@@ -248,7 +283,7 @@ for(const size of sizes)for(const variant of trials){
  let samples=0,total=0;
  for(const stance of ['stand','walk','sit','reach','lean']){
   for(const time of (stance==='walk'?Array.from({length:16},(_,k)=>1.216*k/16):stance==='stand'?[0,1,2,3,4,5,6,7,8,9]:[.32])){
-   // Start each sampled stance with a short history so the springs
+   // Start each sampled stance with a short history so the tissue elements
    // feel actual acceleration even at sparsely sampled timestamps.
    if(state.time>=time||time-state.time>.12||stance!=='walk'){
     for(let j=8;j>0;j--){

@@ -1,5 +1,9 @@
 # Release history
 
+## Selene VIII • neural cloth and volumetric tissue
+
+The Atelier studio example runs the NeDO garment optimizer on compatible WebGPU adapters alongside the existing constraints. Two reduced tetrahedral solids replace the spring response. Torso contact and tension feed back into the motion. New controls select the compute budget and measure active playback. The [technical guide](docs/SELENE-RENDERING.md) records the checkpoint, tested cases, hardware limits and known differences from the research demo.
+
 ## Selene Atelier • cloth and portrait matching
 
 Added a browser cloth solver, simulated fitted panels, moving skirt pleats and satin tails. Studio size now changes the silhouette across multiple axes. Width, vertical position, fullness and spacing can be adjusted independently. Compatible full-length silhouettes can suggest a starting fit. The studio samples portrait color and contrast for body shading and procedural freckles.
