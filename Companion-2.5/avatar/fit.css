@@ -1,0 +1,39 @@
+.sf{--line:#d9c9cc;--weak:#725e65;--brand:#843753;--tile:#f5ecea;--focus:#91405b;line-height:1.45}
+#vSettings .sf{--line:#65515e;--weak:#dec8cd;--brand:#f4c1a3;--tile:#362831;--focus:#eaad90}
+.sf [hidden]{display:none!important}
+.sf .sfIntro,.sf .sfStatus{font:normal 14px/1.46 system-ui;margin:12px 0}
+.sf .sfIntro,.sf .sfPrivacy,.sfTile small{color:var(--weak)}
+.sf .sfPrivacy{display:block;font:normal 12px/1.47 system-ui;margin:12px 0}
+.sf .sfGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0}
+.sf .sfTile{position:relative;display:flex;flex-direction:column;text-align:center;min-width:0;padding:0 0 9px;border:1px dashed var(--line);background:var(--tile);border-radius:14px;overflow:hidden}
+.sf .sfTile:focus-within,.sf .sfImport:focus-within{outline:2px solid var(--focus)}
+.sf .sfTile label,.sf .sfImport{position:relative;cursor:pointer}
+.sf .sfTile label{margin:0;display:flex;align-items:center;flex-direction:column;padding:10px 0 2px;font:600 14px system-ui;gap:4px}
+.sf .sfThumb{display:grid;place-items:center;height:50px}
+.sf .sfThumb:empty:before{content:'+';font:300 24px/30px system-ui;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;color:var(--brand)}
+.sf .sfThumb canvas{width:auto;height:50px;display:block;border-radius:6px}
+.sf .sfTile small{font:normal 12px/1.3 system-ui;display:block;padding:0 6px}
+.sf .sfTile input,.sf .sfImport input{display:block;position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.sf .sfStatus{color:var(--brand);min-height:2.6em}
+.sf .sfError{font-weight:650}
+.sf .sfActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+.sf .sfActions label{display:inline-flex;align-items:center;gap:6px}
+.sf input[type=checkbox],.sf input[type=range]{accent-color:var(--brand)}
+.sf .sfActions button,.sf .sfImport,.sf .sfPrimary,#vSettings .sf .sfActions button,#vSettings .sf .sfPrimary{border-radius:12px;border:1px solid var(--line);background:transparent;padding:10px 12px;color:inherit;font:550 13px system-ui;min-height:40px;cursor:pointer}
+.sf .sfActions button:hover,.sf .sfImport:hover{border-color:var(--brand)}
+.sf .sfActions .sfPrimary,.sf .sfPrimary,#vSettings .sf .sfPrimary{background:#843753;color:#fff;border-color:transparent}
+.sf .sfPrimary:hover{background:#702944}
+.sf .sfDel,#vSettings .sf .sfDel{display:none;position:absolute;right:4px;top:4px;font:18px/26px system-ui;color:inherit;width:28px;min-height:28px;background:none;border:0;padding:0;border-radius:50%}
+.sf .sfAdded~.sfDel,#vSettings .sf .sfAdded~.sfDel{display:block}
+.sf .sfReview{padding:14px 0;border-block:1px solid var(--line)}
+.sf .sfReview h3{font:normal 23px Georgia,serif;margin:0 0 14px}
+.sf .sfReview details{border:0;margin:8px 0;padding:0}
+.sf .sfReview summary,#vSettings .sf .sfReview summary{font:600 14px system-ui;cursor:pointer;color:var(--brand);padding-block:6px}
+.sf .sfRange{display:grid;grid-template-columns:minmax(92px,1fr) minmax(50px,1.1fr) 43px;align-items:center;gap:6px;font:normal 13px system-ui;margin-block:10px}
+.sf .sfRange output{font-size:12px;color:var(--weak);text-align:right}
+.sf .sfRange input,#vSettings .sf .sfRange input{display:block;margin:0;padding:0;min-width:0;width:100%;height:25px}
+.sf .sfReview>.sfPrimary{width:100%;margin-top:8px}
+.sf .sfPack{font:normal 14px system-ui}
+.sf .sfPack input{display:block;max-width:100%}
+.sf button:disabled{opacity:.55;cursor:default}
+.sf[aria-busy=true] .sfTile{pointer-events:none}

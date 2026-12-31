@@ -20,11 +20,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Referrer-Policy','no-referrer')
         panel=self.path.startswith('/adaptive/')
         extras="style-src 'self' 'unsafe-inline'; frame-ancestors 'self'" if panel else "style-src 'self'; frame-src 'self'; frame-ancestors 'none'"
-        self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'; base-uri 'none'; form-action 'none'; "+extras)
+        if self.path=='/avatar/photo-worker.js':
+            self.send_header('Content-Security-Policy',"default-src 'none'; connect-src blob:; script-src blob: 'wasm-unsafe-eval'; base-uri 'none'")
+        else:
+            self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self' blob:; img-src 'self' data: blob:; script-src 'self'; base-uri 'none'; form-action 'none'; "+extras)
         self.end_headers()
     def do_GET(self):
         if self.headers.get('Host')!=self.server.addr:return self.send(403)
-        avatar={'/avatar/'+x for x in ('studio.js','studio.css','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        if self.path=='/avatar/Selene-Vision.pack':
+            name='Selene-Vision.pack'
+            for path in (ROOT/'avatar'/name,ROOT.parent/name):
+                if path.is_file() and not path.is_symlink() and path.stat().st_size<=12580000:
+                    self.send(200,'application/octet-stream')
+                    self.wfile.write(path.read_bytes())
+                    return
+            return self.send(404)
         if self.path in avatar:
             path=ROOT/self.path[1:]
             if not path.is_file():return self.send(404)

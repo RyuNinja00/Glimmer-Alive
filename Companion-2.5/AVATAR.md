@@ -1,5 +1,24 @@
 # Selene • development build
 
+## Fit from photos
+
+For Windows ZIP installs, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) next to **Start-Companion-2.5.cmd** in the installation folder. The source checkout and standalone Photo fit viewer include the pack. You can import a fit or adjust sliders without it.
+
+Open **Avatar → Fit from photos** with the bundled Selene selected. Choose photos of the same consenting adult. Use fitted, opaque clothing against a plain contrasting background. Keep the camera level at mid-body height, avoid wide-angle selfies and include the head, hands and feet. Use even light and stand upright with the arms slightly apart.
+
+| Input | Best use |
+| --- | --- |
+| Front | Start here for shoulder span, leg and torso lengths and visible widths. A sufficiently clear face also contributes. |
+| Side | Turn 90 degrees so the shoulders overlap in the picture. Move the arms away from the waist. Supplies chest, waist and hip depth. |
+| Back | Stand squarely with hair out of the way. Adds a second measurement of length and width. |
+| Portrait | Face the camera straight on, with a neutral expression and closed mouth. This takes priority over the smaller face in the front photo. |
+
+Use JPG, PNG or WebP up to 24 MiB per view. **Analyze photos** runs locally. Check the message below each view. Replace unusable views and retry if needed. You can start with one view or use **Adjust by hand**. **Fit strength** scales adjustments around the starter. Expand the Body and Face sections to change individual sliders. Values are percentages of each control's available range. Select the areas you want and choose **Preview on Selene**. A full-length fit keeps the current clothes. **Check in shorts** selects a fitted camisole and shorts as a separate wardrobe change.
+
+Use **Undo fit** to compare, **Clear photos** to release the references and **Save look** in the installed app to retain the new shape. **Export fit** saves Selene-Fit.json for **Import fit** in the app or standalone viewer. Importing a preset opens the same review step. The standalone viewer keeps changes in the tab until you export. **Remove fit** clears unlocked photo adjustments. Existing body and face menus can override a fitted value. Return that menu to **Fitted** to restore it. Unpin a Fixed field before fitting it.
+
+This is an approximate character sculpt. It cannot recover exact identity, true height, skin texture or anatomy obscured by clothing. Outlines include fabric and can merge with limbs. A skirt can obscure the thighs and hands near the waist can exaggerate its width. Inspect the profile, seated fit, eye closure and hair after strong changes. If the worker cannot start, use recent Chrome or Edge with hardware acceleration, import a preset or use manual adjustments.
+
 ## See the updated silhouette
 
 Choose **Full length** on the bundled character. The shoulders now sit lower and closer together, the waist tapers into the hips and one boot rests a little forward. Compare **Waves** and **Bun** to see the shoulder line. Rotate the dress to compare satin highlights with velvet. Existing saved looks use the revised proportions when they load. Your field selections and permissions stay the same.

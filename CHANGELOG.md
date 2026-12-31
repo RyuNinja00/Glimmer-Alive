@@ -1,5 +1,11 @@
 # Release history
 
+## Selene • photo fit
+
+- Added offline front, side, back and close portrait inputs. Each view contributes only the features it can measure. A local vision worker produces up to 21 continuous adjustments.
+- Preview the changes, adjust their strength, switch to a fitted outfit, undo or transfer a numeric fit preset. The installed app respects Fixed controls. Imported characters keep the existing editor.
+- Added an optional vision pack, separate from the Windows installer ZIP, and included its notices. The fit requires a current browser with WebAssembly SIMD, workers and WebGL 2. Existing Chat and manual avatar editing work without the vision worker.
+
 ## Selene III • figure and movement
 
 - Refit the jaw, shoulders, waist, hips, legs and boots. Existing outfit identifiers and imported character geometry are preserved.

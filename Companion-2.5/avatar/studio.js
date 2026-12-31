@@ -2,7 +2,7 @@
 window.atelier=(()=>{
  const $v=id=>document.getElementById('v'+id),blank=()=>({id:'mira',list:{},active:false,looks:{},previous:{},history:[],rules:{},fabrics:{},mappings:{},samples:{},creative:{},aliases:{},reasons:{},favorites:[],taste:{},style:'',initiative:'manual'});
  let store=blank(),revision=0,initialized=false,mod,design,viewer,model,info={},request=null,loaded='',opening=false,dead=false;
- let patternEditor=null,saveFailed=false;
+ let patternEditor=null,saveFailed=false,photo=null,fitLib;
  let current={},prior=[],serial=Promise.resolve();
  const tell=(s,bad=false)=>{if(dead&&!bad)return;$v('Info').textContent=s;$v('Info').className=bad?'error':''};
  function fail(msg){tell(msg,true);$v('Enable').checked=false;store.active=false;viewer?.show(false);document.body.classList.remove('withAvatar');$v('Dock').hidden=true}
@@ -36,7 +36,14 @@ window.atelier=(()=>{
   $v('Enable').checked=store.active
  }
  function normalize(x){return normalizeFor(info,x)}
- function normalizeFor(fields,x){return Object.fromEntries(Object.entries(fields).map(([k,values])=>[k,design.accepts(k,values,x?.[k])?x[k]:values[0]]))}
+ function normalizeFor(fields,x){
+  const normalized=Object.fromEntries(Object.entries(fields).map(([k,values])=>[k,design.accepts(k,values,x?.[k])?x[k]:values[0]]));
+  if(fields.garment&&x?.photoFit&&fitLib){
+   const fit=fitLib.cleanFit(x.photoFit);
+   if(Object.keys(fit).length)normalized.photoFit=fit
+  }
+  return normalized
+ }
  const names={bun:'Ponytail',wrap_dress:'Halter dress',lingerie:'Ruffled skirt set',underwear:'Tank and shorts',base_layer:'Camisole and shorts'};
  const nice=k=>Object.hasOwn(names,k)?names[k]:k.replace(/([A-Z])/g,' $1').replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
  const rules=()=>store.rules[loaded]??={};
@@ -283,8 +290,14 @@ window.atelier=(()=>{
    return false
   }
   if(remember){prior.unshift({look:current,why:$v('Why').textContent});prior=prior.slice(0,20)}
-  current=next;refreshCut();viewer.look(current,meta?.tone);
-  for(const [k,v] of Object.entries(current)){const e=document.getElementById('field-'+k);if(e)e.value=v}
+  current=next;photo?.sync();refreshCut();viewer.look(current,meta?.tone);
+  for(const [k,v] of Object.entries(current)){const e=document.getElementById('field-'+k);if(e){
+   e.value=v;
+   if(e.options?.[0]?.value==='original'){
+    const fit=current.photoFit;
+    e.options[0].textContent=fit&&(Object.hasOwn(fit,k)||Object.hasOwn(fit,k+'Depth')||k==='hips'&&Object.hasOwn(fit,'hipDepth'))?'Fitted':nice('original')
+   }
+  }}
   $v('Why').textContent=why;return true
  }
  async function open(id,file,confirmed=false){
@@ -302,6 +315,7 @@ window.atelier=(()=>{
     id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
    }
    const choices=design.fields(candidate,store.fabrics[id],store.mappings[id],allowedSwatches(id));
+   if(candidate.starter)fitLib??=await import('./fit.js');
    const first=!loaded;
    const previous=store.looks[id]||{};
    const outfit=normalizeFor(choices,{...previous,...(!first&&id!==loaded?{expression:current.expression,pose:current.pose}:{})});
@@ -311,6 +325,7 @@ window.atelier=(()=>{
     const result=await api(file);if(id!==result.id)throw Error('Model changed during import.');
     store.list[id]=file.name.slice(0,70)
    }
+   photo?.clear();$v('Photo').open=false;$v('Photo').hidden=!candidate.starter;
    viewer.put(candidate);model=candidate;candidate=null;
    $v('Detail').hidden=!model.wardrobe;
    detail(false);
@@ -325,6 +340,26 @@ window.atelier=(()=>{
    updateList();return false
   }finally{opening=false}
  }
+ $v('Photo').ontoggle=async()=>{
+  if(!$v('Photo').open||photo||!model?.starter)return;
+  try{
+   const {mountFit}=await import('./fitting.js');
+   if(!model?.starter||photo)return;
+   photo=mountFit($v('PhotoPanel'),{
+    get:()=>current,locked:k=>permission(k)==='pin',
+    put(next,why){
+     if(!model?.starter||opening||busy||request||dead||locked()||tab!=='atelier')return false;
+     if(!preview(next,why))return false;
+     tell('Preview only · Save look to keep it.');return true
+    },
+    focus(face){
+     $v('Fit').value='stand';const wide=viewer.fit('stand');
+     if(wide===face)viewer.zoom();
+     detail(face);viewer.center();$v('Zoom').textContent=face?'Full length':'Portrait'
+    }
+   })
+  }catch{tell('Could not open photo fitting. Verify the installation.',true)}
+ };
  function sync(){
   if(!initialized||!state||!$v('Stage'))return;
   if($v('Learned').dataset.rev!==String(state.rev))$v('Learned').textContent='';
@@ -335,7 +370,7 @@ window.atelier=(()=>{
   if($v('Stage').parentNode!==parent)parent.append($v('Stage'));
   document.body.classList.toggle('withAvatar',dock&&!!model);
   $v('Dock').hidden=!dock||!model;
-  if(!studio){$v('Fit').value='stand';viewer?.fit('stand')}
+  if(!studio){if($v('Photo').open){photo?.clear();$v('Photo').open=false}$v('Fit').value='stand';viewer?.fit('stand')}
   viewer?.look(current,meta.tone);viewer?.show(studio||dock);visit()
  }
  let turns=0,welcomed=false,lastModel='',pendingSwap=null;
@@ -506,7 +541,7 @@ window.atelier=(()=>{
   tell('Glimmer is considering a look.');
   if(auto)$v('Hint').textContent='Choosing a look…';
   const surfaces=choices.panels?design.charts(model.rig):[];
-  const ok=await run({op:'style_plan',brief:shortBrief(prompt),choices,prior:current,surfaces,originate,taste:summary(),partial:!swap,drawing:!swap,evolve,useNotes:!swap&&!!pref().useNotes});
+  const ok=await run({op:'style_plan',brief:shortBrief(prompt),choices,prior:{...current,photoFit:undefined},surfaces,originate,taste:summary(),partial:!swap,drawing:!swap,evolve,useNotes:!swap&&!!pref().useNotes});
   if(!ok&&request===ticket){tell('No change. See the message above.',true);$v('Hint').textContent='Previous look kept'}
   if(request===ticket)request=null;
   if(pendingSwap){const [id,why]=pendingSwap;pendingSwap=null;await switchTo(id,why)}
@@ -570,7 +605,7 @@ window.atelier=(()=>{
    for(const k of ['fabric','motif','scale','placement','variant','border'])delete look[k]
   }
   if(model.starter)look.starter='selene';
-  delete look.panels;delete look.stitches;delete look.contour;
+  delete look.photoFit;delete look.panels;delete look.stitches;delete look.contour;
   return look
  }
 

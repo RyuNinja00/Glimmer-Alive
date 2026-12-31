@@ -4,6 +4,12 @@
 
 The shipped runtime is under `Companion-2.5/`. Modules below are relative to it. There is no JavaScript build pipeline for the running app. The browser loads local JavaScript, CSS, a bundled renderer and a starter VRM from a Windows Python server.
 
+## Multi-view fitting
+
+The single-use classic worker in avatar/photo-worker.js verifies a bounded gzip payload before creating any code URLs. Its policy permits only blob resources and WebAssembly. It uses local MediaPipe pose, segmentation and face tasks. The dedicated segmenter avoids blank or unsupported float masks seen in the pose graph on software WebGL. The fitter in avatar/fit.js samples only runs containing joint anchors and combines unitless front and rear results with 60% and 40% weight when both are present. Single views use their own values. Side depth has separate axes. Face ratios come from the portrait when available.
+
+The shared UI in avatar/fitting.js lets users adjust or reject the proposal. avatar/form.js maps it onto the captured rig in rest space. Every edit derives from original geometry and follows the existing clothing and joint pipeline. The optional photoFit object is a finite integer map between −100 and 100. It is validated separately from AI choices. Older versions can read the original appearance fields but ignore or discard the offsets. Export the fit before rolling back.
+
 ## Chat tools in 3.1
 
 The Chat route in start.py checks intent before ordinary response planning. chat_tools.py restricts each proposal to the requested operation. Local Glimmer emits structured arguments for natural language requests. Explicit commands and simple arithmetic can skip generation. The server validates proposals, bounds arithmetic and restricts Workshop to existing operations. Studio's global tool and MCP settings stay off.

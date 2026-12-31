@@ -2,6 +2,8 @@
 
 ## Selene development branch
 
+Photo fitting builds on 6e2ee9a. Start with [fitting instructions](../Companion-2.5/AVATAR.md#fit-from-photos) and [the testing guide](TESTING.md). Qualify detection on consented clothed references on the target GPU. The next calibration priority is separating arms from the waist when they touch. Recheck eye placement and fabric at the ends of each fit range.
+
 Work on `dev/realistic-human`, forked from 40a392e. The 3.1 and earlier entries below describe previous versions. Install downloads/Glimmer-Alive-Selene-Dev-Windows.zip into a new parent. Keep existing profiles separate. Read [starter changes and compatibility](../Companion-2.5/AVATAR.md) and [asset provenance](../Companion-2.5/AVATAR-SOURCES.md). Verify at portrait distance first. The immediate follow-up is a real Windows run while Muse Glimmer shares the 4070 Ti, with a disposable profile and no real device. Measure p90 frame time, free VRAM, voice onset, blinks, lip closure, seating and wardrobe seams. Keep the existing texture cap until measured.
 
 The third Selene pass builds on b10989b. It pairs surface version 2 with figure 3 and keeps the starter slot and profile format. Review [17 source projects and candidate changes](AVATAR-RESEARCH.md) and run the tests in [Testing](TESTING.md). The next visual work is eyelid contact, speech articulation and clipped hair or cloth in extreme fits. Keep the two MIT notices and r169 shader adapters with the renderer.

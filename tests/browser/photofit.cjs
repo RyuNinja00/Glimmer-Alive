@@ -1,0 +1,73 @@
+// Render a test subject from the shipped rig. Never read personal photos.
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await require('./launch.cjs')();
+ try{
+  const p=await browser.newPage({viewport:{width:1230,height:820},deviceScaleFactor:.83});
+  p.setDefaultTimeout(55000);
+  const external=[],errors=[],writes=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,130))});
+  p.on('request',r=>{
+   if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))external.push(r.url().slice(0,140));
+   if(r.method()==='POST')writes.push(r.postData()||'')
+  });
+  await p.goto(process.argv[2]);
+  async function open(){
+   await p.waitForFunction(()=>!!state&&!busy);
+   await p.click('[data-tab=atelier]');
+   await p.waitForSelector('#field-waist',{state:'attached'});
+   await p.click('#vPhoto summary');
+   await p.waitForSelector('#fitAnalyze')
+  }
+  await open();
+  await p.click('#vPose');await p.click('#vZoom');
+  const pick=(k,val)=>p.$eval('#field-'+k,(el,v)=>{el.value=v;el.dispatchEvent(new Event('change'))},val);
+  await pick('garment','base_layer');await pick('hairstyle','bun');
+  const snapshot=async()=>{
+   await p.waitForTimeout(540);
+   return p.locator('#vDisplay').screenshot()
+  };
+  const full=await snapshot();
+  await p.click('#vDetail');const face=await snapshot();
+  await pick('garment','wrap_dress');await pick('waist','relaxed');
+  await p.selectOption('#rule-waist','pin');
+  const upload=(slot,buffer)=>p.setInputFiles('#fit-'+slot,{name:'test-private-'+slot+'.png',mimeType:'image/png',buffer});
+  await upload('front',full);await upload('portrait',face);
+  await p.waitForFunction(()=>document.querySelectorAll('.sfAdded').length===2);
+  const count=writes.length;
+  await p.click('#fitAnalyze');
+  await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false');
+  console.log(await p.textContent('#fitStatus'),await p.locator('.sfTile small').allTextContents());
+  assert.equal(writes.length,count);
+  assert(await p.isVisible('#fitPreview'));
+  assert(await p.isDisabled('#fitValue-waist'));
+  await p.click('#fitPreview');
+  assert.equal(await p.inputValue('#field-waist'),'relaxed');
+  assert.equal(await p.textContent('#field-jaw option:first-child'),'Fitted');
+  assert.equal(await p.inputValue('#field-garment'),'wrap_dress');
+  await p.click('#vKeep');
+  await p.waitForFunction(()=>document.querySelector('#vInfo').textContent.includes('Saved'));
+  await p.reload();await open();
+  assert.equal(await p.textContent('#field-jaw option:first-child'),'Fitted');
+  assert.equal(await p.inputValue('#field-waist'),'relaxed');
+  assert.equal(await p.locator('.sfAdded').count(),0);
+  await p.check('#vEnable');
+  assert(!Object.hasOwn(await p.evaluate(()=>window.atelier.appearance()),'photoFit'));
+  // A ZIP-only install can supply the exact pack for this session.
+  await p.route('**/avatar/Selene-Vision.pack',r=>r.fulfill({status:404,body:''}));
+  await upload('portrait',face);
+  await p.waitForSelector('.sfAdded');
+  await p.click('#fitAnalyze');
+  await p.waitForSelector('.sfPack input',{state:'visible'});
+  await p.setInputFiles('.sfPack input',require('node:path').join(process.env.APP_UNDER_TEST,'avatar','Selene-Vision.pack'));
+  await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('Ready'));
+  await p.click('#fitAnalyze');
+  await p.waitForSelector('#fitPreview');
+  assert.equal(await p.locator('#fitValue-jaw').count(),1);
+  assert.equal(await p.locator('#fitValue-waist').count(),0);
+  assert(writes.every(body=>!body.includes('test-private')&&!body.includes('data:image')&&!body.includes('landmarks')));
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log('PASS local worker, full figure and face, pinned waist, clothing, save and reload, optional pack, isolation')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.stack.slice(0,540));process.exitCode=1})

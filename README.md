@@ -8,6 +8,8 @@ Glimmer Alive gives a local Muse Glimmer model a consistent character, editable 
 
 ## Try Selene
 
+**Photo fit** lets you approximate an adult reference from several angles. For automatic measurement with the Windows ZIP, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) beside **Install.cmd** before installation. The source tree includes it. Choose **Avatar → Fit from photos** on the bundled Selene. Preview the estimated shape and adjust the sliders. See [photo directions and privacy](Companion-2.5/AVATAR.md#fit-from-photos).
+
 **Selene III** brings her shoulders inward, refits the wardrobe and adds a smoother in-place walk. Try **Full length**, then switch between standing, walking, leaning and reaching. See the [17-project source review](docs/AVATAR-RESEARCH.md) for the implementation, code credits and next experiments.
 
 Use a **fresh installation folder** and a disposable profile for evaluation. Open **Avatar**, rotate the preview and compare **Close-up**, **Portrait** and **Full length**. Leave **Auto** on for gaze shifts and timed expressions. The Waves hairstyle follows the head with a short delay. Choose an expression or use Auto, then try a new hairstyle, garment or custom panel. Selene is a 30-year-old fictional character with a skinned body, textured face, independent eyes, procedural jewelry and an editable wardrobe. The model label has no effect on the name of your companion.

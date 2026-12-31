@@ -15,6 +15,26 @@ def inventory(folder):
         if not p.is_file() or p.resolve().parent not in (folder,folder/APP,folder/APP/'adaptive',folder/APP/'avatar') or hashlib.sha256(p.read_bytes()).hexdigest()!=wanted:
             raise ValueError('Failed package check for '+name)
     return files
+def install_vision(source,stage):
+    """Optional offline module, checked again by the worker before first use."""
+    name='Selene-Vision.pack'
+    for p in (source/APP/'avatar'/name,source/name):
+        if not p.exists():continue
+        if p.resolve()!=p or not p.is_file() or p.stat().st_size>12580000:
+            raise ValueError('Check '+name)
+        import gzip,io,zlib
+        data=p.read_bytes()
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as g:
+                raw=g.read(21398558)
+        except (OSError,EOFError,zlib.error) as exc:
+            raise ValueError('Check '+name) from exc
+        if len(raw)!=21398557 or hashlib.sha256(raw).hexdigest()!='24619d4588fc326944b4934cddab1292c884b9b6ed9cc18ba4eaab953b3401e5':
+            raise ValueError('Check '+name)
+        (stage/APP/'avatar'/name).write_bytes(data)
+        print('Verified optional photo fitting module.')
+        return
+
 def install(target):
     folder=target.resolve()
     folder.mkdir(exist_ok=True,parents=True)
@@ -30,6 +50,7 @@ def install(target):
         (tmp/APP/'adaptive').mkdir(parents=True)
         (tmp/APP/'avatar').mkdir()
         for name in names:shutil.copyfile(HERE/name,tmp/name)
+        install_vision(HERE,tmp)
         inventory(tmp)
         os.rename(tmp/APP,folder/APP)
         try:os.rename(tmp/LAUNCH,folder/LAUNCH)

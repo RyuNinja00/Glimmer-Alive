@@ -2,7 +2,9 @@
 
 ## Selene
 
-The development build embeds a local VRM generated from CC0 inputs. See [asset notes](../Companion-2.5/AVATAR-SOURCES.md). The shaders adapt Three.js r169 and selected Apache-2.0 routines from three.ws. Gaze damping and hair contact adapt MIT routines from Popmotion and three-vrm. The [motion licenses](../Companion-2.5/Motion-LICENSES.txt) and rendering notices ship with the app. See the [source review](AVATAR-RESEARCH.md). There is no new runtime dependency. The generator requires two pinned checkouts and the existing Playwright test environment.
+Photo fitting uses MediaPipe Tasks Vision 0.10.35 and three local models. See [files, versions and license](../Companion-2.5/Vision-NOTICE.md). The [optional local pack](INSTALL.md#optional-photo-fitting) ships separately from the Windows ZIP. Once installed, no package manager or downloads are required at runtime. For development, place the three model files from the notice beside node_modules in a clean build directory, install the exact package version and run `python -I -B tools/photo-pack.py path/to/build`. The recipe validates all six original files. Gzip output can vary by toolchain. The worker pins the expanded payload. Keep filenames, expanded length, hashes and attribution together on updates.
+
+The development build embeds a local VRM generated from CC0 inputs. See [asset notes](../Companion-2.5/AVATAR-SOURCES.md). The shaders adapt Three.js r169 and selected Apache-2.0 routines from three.ws. Gaze damping and hair contact adapt MIT routines from Popmotion and three-vrm. The [motion licenses](../Companion-2.5/Motion-LICENSES.txt) and rendering notices ship with the app. See the [source review](AVATAR-RESEARCH.md). The portrait shaders use the bundled renderer. The generator requires two pinned checkouts and the existing Playwright test environment.
 
 
 [Installation](INSTALL.md) · [Support](OPERATIONS.md) · [Back to home](../README.md)

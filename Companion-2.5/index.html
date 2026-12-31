@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"></head>
+<title>Glimmer · Companion</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="/avatar/studio.css"><link rel="stylesheet" href="/avatar/fit.css"></head>
 <body>
 <aside>
 <header><div class="emblem">✦</div><div>Glimmer<small>COMPANION  /  <span id="buildnum">3.1 · Preview</span></small></div></header>
@@ -40,6 +40,11 @@
  <small>Use a self-contained VRM up to 64 MiB. Large textures are reduced for display. Keep your editable .vroid project. Copies are protected separately on this PC.</small>
  <details id="vReport"><summary>Model compatibility</summary><pre id="vReportText"></pre></details>
  </div>
+ <details class="vCard" id="vPhoto" hidden>
+ <summary>Fit from photos</summary>
+ <div id="vPhotoPanel"></div>
+ <small>Preview, then choose Save look below to keep it. Fixed controls stay unchanged.</small>
+ </details>
  <div class="vCard"><h3>Let Glimmer choose</h3>
  <textarea rows="2" id="vBrief" maxlength="380" placeholder="An occasion, a mood or a request…" aria-label="Styling request"></textarea>
  <div class="vRow"><button class="primary" id="vAsk">Surprise me</button><button id="vDraft">Design from scratch</button><button id="vUndo">Undo</button><button id="vKeep">Save look</button><button id="vPrevious" hidden>Try previous save</button></div>

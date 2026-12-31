@@ -1,5 +1,11 @@
 # Testing and release guide
 
+## Selene photo fitting
+
+Run `node tests/photo_fit.mjs` and `python -I -B tests/browser/run.py photofit` on Windows. On Linux use the simulated account wrapper below and a compatible Chromium. The browser case captures the local starter wearing a fitted outfit, analyzes it through the real worker, checks a pinned waist and verifies save, reload and prompt isolation. It also simulates an installation without the optional module, selects the pack manually and runs a portrait-only fit. Synthetic references do not establish accuracy on human photographs.
+
+Manually check the same person's clothed front, profile, rear and close portrait in even lighting. Repeat with a rotated, cropped and unreadable view. Check cancellation, review, strength, Fixed settings, exported fits and a switch to an imported VRM. No personal photos belong in tests.
+
 ## Selene branch
 
 For the third Selene pass use the following checks from the source checkout.

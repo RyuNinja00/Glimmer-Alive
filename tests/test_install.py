@@ -34,6 +34,24 @@ class Setup(unittest.TestCase):
         self.file = self.base / 'Local model.gguf'
         self.file.write_bytes(b'GGUFfixture')
 
+    def test_vision_addon(self):
+        folder = self.base/'staged'/install.APP/'avatar'
+        folder.mkdir(parents=True)
+        name='Selene-Vision.pack'
+        install.install_vision(self.base,self.base/'staged')
+        self.assertFalse((folder/name).exists())
+        pack=self.base/name
+        pack.write_bytes(b'invalid')
+        with self.assertRaisesRegex(ValueError,'Check Selene-Vision'):
+            install.install_vision(self.base,self.base/'staged')
+        self.assertFalse((folder/name).exists())
+        original=ROOT/install.APP/'avatar'/name
+        for source in (self.base,ROOT):
+            if source==self.base:pack.write_bytes(original.read_bytes())
+            install.install_vision(source,self.base/'staged')
+            self.assertEqual((folder/name).read_bytes(),original.read_bytes())
+            (folder/name).unlink()
+
     def test_choose(self):
         for inputs, expected in [([''],0),(['missing.gguf'],1),([str(self.file.with_name('missing.gguf'))],1),
                                  (['"'+str(self.file)+'"','cancel'],0)]:

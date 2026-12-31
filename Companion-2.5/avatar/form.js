@@ -1,3 +1,4 @@
+import {cleanFit,fitKey,owner} from './fit.js';
 // Coordinates here are in the normalized, front-facing rest pose. Keep them
 // independent of the camera, the current animation frame and local joint axes.
 import * as T from './three.js';
@@ -112,19 +113,25 @@ const tints={porcelain:0xffeddf,honey:0xfac795,bronze:0xc78861,umber:0x97563f,es
  onyx:0x342b38,sand:0xe0b788,wine:0x99355d,cream:0xfff6db};
 const colors=Object.fromEntries(Object.entries(tints).map(([k,v])=>[k,new T.Color(v)]));
 const deltaKeys='headSize headShape faceLength chin jaw cheeks brows eyes eyeSize eyeSpacing ears nose lips lipTint hairLength hairVolume skin freckles neck shoulders bust torso waist hips arms armBuild hands legs thighs calves feet shoeTint'.split(' ');
-export const formKey=x=>deltaKeys.map(k=>x[k]).join('/');
+export const formKey=x=>deltaKeys.map(k=>x[k]).join('/')+'|'+fitKey(x.photoFit);
 export function deformation(r,x){
  const {hip,neck,head,scales:s,size:S,limbs}=r;
- const hs=size(x.headSize)*.5,hw=({narrow:-.065,soft:.025,wide:.072})[x.headShape]||0;
- const faceLen=length(x.faceLength)*.7,chin=length(x.chin),cheek=options(x.cheeks,'slim','round',.092);
- const jaw=options(x.jaw,'soft','broad',.12),ear=size(x.ears);
- const eyes=size(x.eyeSize),spacing=options(x.eyeSpacing,'closer','wider',.12);
- const brows=options(x.brows,'lower','higher',.009),nose=size(x.nose)*1.7,lips=options(x.lips,'fine','full',.28);
+ const fit=r.starter?cleanFit(x.photoFit):{};
+ // The native preset takes precedence until the user returns it to Fitted.
+ const amount=(k,limit,preset=0)=>fit[k]!=null&&(!x[owner(k)]||x[owner(k)]==='original')?limit*fit[k]/100:preset;
+ const hs=size(x.headSize)*.5,hw=amount('headShape',.07,({narrow:-.065,soft:.025,wide:.072})[x.headShape]||0);
+ const faceLen=amount('faceLength',.063,length(x.faceLength)*.7),chin=amount('chin',.09,length(x.chin));
+ const cheek=amount('cheeks',.092,options(x.cheeks,'slim','round',.092));
+ const jaw=amount('jaw',.12,options(x.jaw,'soft','broad',.12)),ear=size(x.ears);
+ const eyes=amount('eyeSize',.13,size(x.eyeSize)),spacing=amount('eyeSpacing',.12,options(x.eyeSpacing,'closer','wider',.12));
+ const brows=amount('brows',.009,options(x.brows,'lower','higher',.009));
+ const nose=amount('nose',.22,size(x.nose)*1.7),lips=amount('lips',.28,options(x.lips,'fine','full',.28));
  const locks=length(x.hairLength)*2,volume=build(x.hairVolume);
- const shoulder=options(x.shoulders,'slim','broad',.083),bust=build(x.bust)*1.46;
- const waist=options(x.waist,'fitted','relaxed',.105),hips=build(x.hips);
- const leg=length(x.legs),arm=length(x.arms),torso=length(x.torso);
- const neckLength=length(x.neck)*1.6,armWidth=build(x.armBuild),thigh=build(x.thighs),calf=build(x.calves);
+ const shoulder=amount('shoulders',.083,options(x.shoulders,'slim','broad',.083)),bust=amount('bust',.153,build(x.bust)*1.46);
+ const waist=amount('waist',.105,options(x.waist,'fitted','relaxed',.105)),hips=amount('hips',.105,build(x.hips));
+ const waistZ=amount('waistDepth',.115,waist*.47),hipZ=amount('hipDepth',.11,hips*.56);
+ const leg=amount('legs',.09,length(x.legs)),arm=amount('arms',.09,length(x.arms)),torso=amount('torso',.09,length(x.torso));
+ const neckLength=length(x.neck)*1.6,armWidth=build(x.armBuild),thigh=amount('thighs',.105,build(x.thighs)),calf=amount('calves',.105,build(x.calves));
  const fingers=size(x.hands),shoe=size(x.feet);
  const lift=(s.hips-s.ankle)*leg+s.ankle*shoe;
  const neckLift=(s.neck-s.hips)*torso,topLift=neckLift+lift;
@@ -206,7 +213,7 @@ export function deformation(r,x){
   if(y<hip.y){
    if(role==='panel'){
     const taper=bell(hip.y-y,.20);
-    return xyz(out,dx*hips*taper,(Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,dz*hips*.52*taper)
+    return xyz(out,dx*hips*taper,(Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,dz*(fit.hipDepth==null?hips*.52:hipZ)*taper)
    }
    const l=limbs.leftleg,h=limbs.rightleg;
    const seg=l&&h?(abs(l.a.x-px)<abs(h.a.x-px)?l:h):l||h;
@@ -216,10 +223,12 @@ export function deformation(r,x){
    const rad=Math.min(1,X/.065);
    return xyz(out,mix(dx*hips,(center*hips+(dx-center)*width)*rad,k),
     (Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,
-    dz*mix(hips*.56,width,k))
+    dz*mix(hipZ,width,k))
   }
   const width=hips*bell(y-hip.y,.114)+waist*bell(y-s.waist,.097)+shoulder*bell(y-s.shoulderY,.102);
-  return xyz(out,dx*width,lift+torso*(y-hip.y),dz*(width*.47+(dz>0?bust*bell(y-s.bust,.086):0)))
+  const depth=width*.47+(waistZ-waist*.47)*bell(y-s.waist,.097)+
+   (fit.hipDepth==null?0:hipZ-hips*.47)*bell(y-hip.y,.114);
+  return xyz(out,dx*width,lift+torso*(y-hip.y),dz*(depth+(dz>0?bust*bell(y-s.bust,.086):0)))
  }
  return transform
 }
@@ -284,7 +293,7 @@ function restore(e){
 export function reshape(m,x){
  const r=m.rig,key=formKey(x)+x.hairTint+JSON.stringify(r.calibration)+(m.starter?x.garment+x.hairstyle:'');
  if(r.key===key)return;
- const active=!!(r.hairColor||r.eyeColor)||deltaKeys.some(k=>k!=='eyes'&&x[k]&&x[k]!=='original');
+ const active=!!(r.hairColor||r.eyeColor||r.starter&&Object.values(cleanFit(x.photoFit)).some(Boolean))||deltaKeys.some(k=>k!=='eyes'&&x[k]&&x[k]!=='original');
  const warp=deformation(r,x);
  for(const j of r.joint)warp(j.p,j.delta,j.bone===m.bones.leftEye||j.bone===m.bones.rightEye?'eye':'');
  for(const j of r.joint){
