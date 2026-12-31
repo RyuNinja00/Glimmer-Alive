@@ -1,5 +1,9 @@
 # Release history
 
+## Selene VIII • studio proportions
+
+Increased forward bust projection by about 32 mm on the shared studio figure. The fitted layers use the underlying rib cage for pattern placement. Existing patterns, personal captures and imported rigs require no migration.
+
 ## Selene VIII • body and Atelier
 
 A shared studio mesh joins shoulders, hands, wrists and legs. Reach uses a corrective shape. Sportswear and fitted patterns share one rig. Added local cut inference, configurable construction, fit reporting, rated examples, manual and opt-in Chat design, and geometry and browser coverage.

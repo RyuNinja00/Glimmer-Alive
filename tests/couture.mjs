@@ -4,6 +4,7 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {estimate} from '../Companion-2.5/avatar/fit.js';
 import {reconstruct} from '../Companion-2.5/avatar/rebuild.js';
+import {contour} from '../Companion-2.5/avatar/foundation.js';
 import {living} from '../Companion-2.5/avatar/living.js';
 import {presence} from '../Companion-2.5/avatar/view.js';
 import {Vector3} from '../Companion-2.5/avatar/three.js';
@@ -71,6 +72,23 @@ for(const [k,[count,sign]] of edges){
 console.log('Body',p.count,'vertices, collar',rim,'winding errors',winding,'components',new Set(parent.map(root)).size);
 assert.equal(rim,320);assert.equal(winding,0);assert.equal(new Set(parent.map(root)).size,1);
 edges.clear();
+// Check both sides of the actual surface, independent of the garment.
+// The previous body reached z=153 mm. Verify the new forward extent,
+// matching pattern support, and the unchanged waist and upper back.
+for(const side of [-1,1]){
+ let front=-Infinity;
+ for(let i=0;i<p.count;i++){
+  const dx=(p.getX(i)+.010)*side;
+  if(dx>.02&&dx<.113&&p.getY(i)>1.15&&p.getY(i)<1.38)front=Math.max(front,p.getZ(i))
+ }
+ assert(front>.182&&front<.189);
+ const support=contour(1.235,side*.46);
+ assert(Math.abs(front-support.z)<.001);
+ assert(support.z>contour(1.205,side*.46).z+.011);
+ assert(support.z>contour(1.29,side*.46).z+.030)
+}
+assert(Math.abs(contour(1.100,0).z-.113)<1e-5);
+assert(Math.abs(contour(1.260,Math.PI).z+.096)<1e-5);
 for(const side of ['left','right']){
  for(const suffix of ['UpperArm','Hand']){
   const joint=rig.skeleton.bones.indexOf(rig.bones[side+suffix]);

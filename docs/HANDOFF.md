@@ -1,5 +1,9 @@
 # Start here in a new development chat
 
+## Studio bust fit
+
+The shared example uses a rounded front profile in avatar/foundation.js. Use the same contour to anchor accessories. Run `node tests/couture.mjs --limits` for body, support and clothing checks. Compare the sports top and lined lace at the side and during Reach. Personal photo surfaces and VRM controls are unchanged. For the earlier proportions, use build 91fc74d in a separate folder.
+
 ## Selene VIII • shared body and Atelier
 
 Based on 41b80c2 on dev/realistic-human. Start with [the studio guide](../Companion-2.5/AVATAR.md) and [validation](TESTING.md). New optional wardrobe data lives under sewing. No profile migration is needed. To roll back, keep exported patterns and use the previous build in its own directory. Earlier versions render only the original cut. Next validate with the actual Windows Glimmer setup, independently labeled reference crops and intermediate arm angles. Check memory and frame cost before extending the generated body to arbitrary rigs.

@@ -33,13 +33,20 @@ const trunk=sections([
  [1360,150,-98,56],[1383,143,-91,40],[1396,115,-87,32],
  [1410,75,-80,25],[1427,51,-73,20],[1448,47,-69,18]
 ]);
+// Forward offset in mm. The lower arc turns faster than the transition
+// into the upper chest. The contour sampler and the body share this curve.
+const projection=sections([
+ [1140,0],[1166,3],[1184,28],[1199,57],[1218,71],[1237,76],
+ [1257,73],[1284,60],[1317,35],[1350,11],[1390,0]
+]);
 function torso(y){
  const [rx,rear,front]=trunk(y),cz=(front+rear)*.5,rz=front-cz;
- const lift=43*bell((y-1245)/57),cleft=23*bell((y-1250)/52);
+ const [lift]=projection(y),cleft=.28*lift;
  const hip=10*bell((y-900)/76);
  function relief(x,cosine){
   if(cosine<0)return hip*(.9*bell(x/20)-.33*bell((x-82)/60))*cosine*cosine;
-  return (lift*bell((x-75)/62)-cleft*bell(x/22))*smooth(0,.62,cosine)
+  const u=(x-78)/66;
+  return (lift*bell(u)*(1+.38*sq(u))-cleft*bell(x/25))*smooth(0,.53,cosine)
  }
  return {rx,rz,cz,relief}
 }
@@ -116,7 +123,9 @@ function samples(rig){
    if(y>736&&dx<223){
     const {rx,rz,cz,relief}=body;
     const t=sqrt(max(0,1-sq(dx/rx)));
-    const q=(z-cz-relief(dx,z>=cz?t:-t))/rz;
+    // A large offset can exceed the local half-depth at the outer
+    // edge. Use the front branch only, keeping the interior connected.
+    const q=z>=cz?max(0,z-cz-relief(dx,t))/rz:(z-cz-relief(dx,-t))/rz;
     f=max(740-y,(sqrt(sq(dx/rx)+q*q)-1)*min(rx,rz))
    }
    if(y<938&&dx<231)f=join(f,limb.leg(x,z),29);
@@ -205,7 +214,11 @@ export function foundation(rig,base,first){
   if(last!==Math.round(y)){last=Math.round(y);slab=source.layer(last)}
   const m=s==='left'?slab.l:slab.r,l=source[s];
   const {cz,rx,rz}=slab.body;
-  let zone=0,angle=atan2(dx/rx,(z-cz)/rz)*150;
+  // Keep the garment pattern tied to the rib cage as the front changes.
+  const front=z>cz&&dx<rx&&y>1140&&y<1390;
+  const surface=front?slab.body.relief(dx,sqrt(1-sq(dx/rx))):0;
+  const angle=atan2(dx/rx,(z-cz-surface)/rz)*150;
+  let zone=0;
   const arm=y>741&&y<1410&&dx>72;
   const distance=m.hand(x,z);
   const outer=smooth(136,148,dx);
