@@ -2,6 +2,8 @@
 
 ## Selene development branch
 
+The profile correction follows 40b82e4. Run `node tests/profile.mjs` before tuning the scan. Inspect both side angles, then replace the example with a fresh set. Confirm a rejected outline produces an estimate and a useful retake hint. Watch the collar, ear and hair seams during orbit. The next useful validation is a range of consented captures with different hairstyles, lenses and camera elevations on the target Windows GPU. The synthetic cases alone cannot establish performance across that range.
+
 Selene VI adds a live capture rig on top of b9b343d. Check **Try the studio example** first. Use **Return to wardrobe** before making fit edits. Test the dock, pause, gaze, voice, return to the wardrobe and a second load. Future work should target surface seams at the wrist and ear, eyelid contact, foot placement, and color consistency at large rotations. Keep original pixels and derived geometry out of prompts and persistent saves.
 
 Photo reconstruction builds on e5da359. Read [the technical comparison](PHOTO-RECONSTRUCTION.md) and distinguish the exported static color mesh from the retargeted animated rig. Start with [fitting instructions](../Companion-2.5/AVATAR.md#fit-from-photos) and [the testing guide](TESTING.md). Qualify detection on consented clothed references on the target GPU. The next calibration priority is separating arms from the waist when they touch. Recheck eye placement and fabric at the ends of each fit range.

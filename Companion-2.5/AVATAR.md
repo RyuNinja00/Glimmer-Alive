@@ -4,6 +4,10 @@
 
 **Try the studio example** loads the fictional adult and starts the reconstructed animation directly, even in the Windows ZIP without a vision pack. Choose **Close-up**, **Portrait** or **Full length**. The usual expression, gaze, speech and five pose controls drive this model. **Animate** resumes motion if paused.
 
+When starting from the studio example, the first upload clears all five demo photos. Check **Keep the other example views** first only if you intend to mix them. When switching between your own sets, choose **Clear photos** before loading the next person. Replacing one tile keeps the other selected files. Applied wardrobe controls are separate.
+
+For the close profile, face screen left with the full crown, nose, chin and nape visible. Keep the head level. **Profile fitted** means the outline passed the geometry checks. **Profile skipped** means the model uses an estimate. Retake the profile, replace that tile and choose **Analyze photos** again. The software cannot tell whether the photos show the same person.
+
 With your own images, provide a straight-on portrait plus front and side full-length views. Keep the face and wrists visible in the front view. Choose **Analyze photos** and then **Animate reconstruction**. Add the back and left-facing profile for more coverage. This mode keeps the pictured clothing and is available in Chat for the current session if avatar display is enabled. It uses its own mesh and leaves saved body controls and pins alone. Choose **Return to wardrobe**, edit a garment, clear photos or reload to end it. The captured outfit cannot be changed on this mesh.
 
 **Save look** and **Export fit** work with the editable wardrobe and its numeric measurements. **Export GLB** saves the still scan. None of these saves an animated copy of the photo scene.

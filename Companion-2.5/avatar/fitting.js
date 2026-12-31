@@ -33,9 +33,17 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  host.classList.add('sf');
  const inputs={},images={},notes={},titles={},touched={},toggles={};
  let payload=null,worker=null,timer=0,epoch=0,proposal=null,before=null,after=null;
- create(host,'p','Use photos of one adult with permission. Stand straight in fitted clothes, feet visible and arms slightly away from the waist. For a 3D surface, use front and side views. Add a close neutral portrait and a left-facing profile for the face.','sfIntro');
+ create(host,'p','Use photos of one adult with permission. Stand straight in fitted clothes, feet visible and arms slightly away from the waist. For a 3D surface, use front and side views. Add a close neutral portrait and a left-facing profile for the face. Choose Clear photos before switching people.','sfIntro');
  let scanData=null,closeScan,extra={};
- let animated=false,loadingSample=false;
+ let animated=false,loadingSample=false,exampleActive=false;
+ const keepLabel=create(host,'label','','sfDense');
+ const keepExample=create(keepLabel,'input');
+ keepExample.type='checkbox';keepExample.id='fitKeepExample';
+ create(keepLabel,'span','Keep the other example views when replacing a photo');
+ keepLabel.hidden=true;
+ const depthNote=()=>scanData?.points&&scanData.b&&!scanData.profileReady?
+  (images.profile?' Profile skipped. Depth estimated from other views. Try a left-facing photo with the crown and chin visible.':' Using estimated head depth. Add a left profile to refine it.'):'';
+
  function wardrobe(){
   if(!animated)return;
   onLive(null);animated=false;liveLabel();
@@ -54,7 +62,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
    next=living(scanData,images);
    if(onLive(next)===false){next.dispose();return report('Finish the current action before switching to the reconstruction.',true)}
    animated=true;liveLabel();focus(true);
-   report('Animated reconstruction · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')
+   report('Animated reconstruction · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote())
   }catch(e){
    if(animated)wardrobe();else next?.dispose();
    report(/^(Use |Show |Incomplete |Keep )/.test(e.message)?e.message:'Could not animate this scan. Try a neutral portrait and a standing pose.',true)
@@ -95,6 +103,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
      }
      if(i!==mask.bits.length)throw Error('Incomplete mask');
     }
+    exampleActive=true;keepLabel.hidden=false;
     proposalFrom(rows);
     if(!animate.hidden)toggleLive()
    }catch{report('Could not load the sample.',true)}
@@ -126,6 +135,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   surface.hidden=true;liveLabel();portrait?.(null)
  }
  function resetPhotos(keepLive=false){
+  exampleActive=false;keepLabel.hidden=true;keepExample.checked=false;
   forgetScan(keepLive);
   stop();proposal=null;review.hidden=true;
   for(const k of Object.keys(slots)){touched[k]=(touched[k]||0)+1;dispose(k)}
@@ -133,6 +143,9 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  }
  async function select(k,file){
   if(!file)return;
+  // Start with the actual upload, never a mixture of demo and user
+  // measurements unless the user explicitly keeps the remaining views.
+  if(!loadingSample&&exampleActive&&!keepExample.checked)resetPhotos();
   const token=touched[k]=(touched[k]||0)+1;
   forgetScan();dispose(k);review.hidden=true;proposal=null;
   notes[k].textContent='Reading…';
@@ -170,6 +183,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  const buttons=create(host,'div','','sfActions');
  const run=action(buttons,'Analyze photos',()=>scan(),'sfPrimary');run.id='fitAnalyze';
  const reset=action(buttons,'Clear photos',()=>{loadingSample=false;resetPhotos()});
+ reset.id='fitResetPhotos';
  const packLabel=create(host,'label','Choose Selene-Vision.pack once for this session.','sfPack');
  const pack=create(packLabel,'input');pack.type='file';pack.accept='.pack';packLabel.hidden=true;
  pack.onchange=async()=>{
@@ -277,14 +291,15 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   if(!n)return report(images.profile&&!images.portrait?'Use the left profile with a straight-on portrait and full body views.':'No usable view. Check the notes above and retry.',true);
   try{
    scanData=reconstruct(rows,reports);
-   if(images.profile&&images.portrait)notes.profile.textContent=profileRows(scanData.profile)?'Outline ready':'Face left, retry';
+   scanData.profileReady=!!profileRows(scanData.profile);
+   if(images.profile&&images.portrait)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
    surface.hidden=!(scanData.a&&scanData.b&&scanData.offsets.sections);
   }catch{scanData=null;surface.hidden=true}
   showProposal({...values,...scanData?.offsets});
   liveLabel();
   const pin=Object.keys(extra).some(k=>fixed(k,locked));
   const status=surface.hidden?'Use front and side views for a 3D body.':animate.hidden?'3D surface ready. For motion, include a clear face in the front view and a portrait.':'Animate with the photographed clothing for this session, or preview the fit on the wardrobe model.';
-  report(n+' adjustments estimated. '+status+(pin?' Fixed controls limit detail in that region.':''))
+  report(n+' adjustments estimated. '+status+depthNote()+(pin?' Fixed controls limit detail in that region.':''))
  }
  async function scan(){
   const keys=Object.keys(images);

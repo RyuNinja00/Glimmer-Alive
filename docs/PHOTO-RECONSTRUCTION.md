@@ -14,6 +14,14 @@ The same set of photos supports three different modes. Try the [capture guide](.
 
 These are approximations. A face can look very close straight on because its photograph supplies the color. Inspect a rotated clay view to judge the actual geometry. For the photo mesh the torso, arms and legs are five overlapping closed components. Fingertips and toes are grouped. The head includes hair as an outer surface. Armpits, creases, the nape, garment hems and hands can show joining or projection errors. The GLB export has no bones or expression targets. Do not use it for measurements, manufacturing or identification.
 
+## Switching photo sets
+
+The studio clears its sample on the first upload unless you choose to keep the other example views. Use **Clear photos** to start another personal set. Replacing one tile invalidates the active reconstruction. Analyze again to recompute the whole mesh from the visible tiles.
+
+A usable close profile needs a supported nose tip, visible forehead and lip contour, and continuous face rows. A reversed or distorted outline can fail that check. The studio reports this and estimates depth from the other views. A supported profile still cannot prove that the views match. Inspect both sides after fitting.
+
+The head solver uses separate scales above and below the nose, a bounded horizontal scale and a separate volume for gathered hair. It keeps narrow features such as the nose local to the center of the face. The live rig, static color viewer and GLB share that surface when a usable portrait and front face are available. A simpler two-view scan limits the combined front-to-back extent of head sections. Eyelids, flyaway hairs and other animated details remain specific to the live model.
+
 ## Data flow
 
 1. The worker verifies the pinned local vision payload and returns pose, foreground masks and face landmarks. The browser decodes and resizes the photos before the worker receives them. The profile uses the foreground mask. Keep the nose pointing to screen left for this close view.

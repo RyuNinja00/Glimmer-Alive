@@ -226,16 +226,38 @@ export function faceGrid(p){
   return mix(mix(grid[k],grid[k+1],s),mix(grid[k+w],grid[k+w+1],s),t)/scale
  }
 }
+// Validate a left-facing head with a supported nose tip. Ignore detached
+// blobs and isolated spikes. All tests use foreground distances, so adding
+// margins or changing the resolution cannot change the fitted head depth.
 export function profileRows(profile){
- if(!profile)return;
+ if(!profile?.bits||profile.w*profile.h!==profile.bits.length)return;
  const {get,top,end}=rowsOf(profile,profile.w,profile.h);
  const s=end-top;
  if(s<100)return;
- const edge=y=>get(y).sort((a,b)=>width(b)-width(a))[0]?.[0];
+ const main=y=>get(y).reduce((p,r)=>!p||width(r)>width(p)?r:p,null);
+ const edge=y=>main(y)?.[0];
+ const sample=(y,i=0)=>{
+  const a=[];
+  for(let j=-2;j<=2;j++){
+   const q=main(y+j*s*.0035);
+   if(q)a.push(q[i])
+  }
+  if(a.length>=4)return median(a)
+ };
  let x=Infinity,y;
- for(let i=Math.round(top+s*.36);i<top+s*.66;i++){
-  const v=edge(i);if(v<x){x=v;y=i}
+ for(let i=Math.round(top+s*.33);i<top+s*.68;i++){
+  const v=sample(i);if(v<x){x=v;y=i}
  }
- if(!(x>1&&x<profile.w*.46)||y<top+s*.38||y>top+s*.64)return;
- return {edge,x,y,top,end,get}
+ if(!(x>1&&Number.isFinite(x))||y<top+s*.35||y>top+s*.66)return;
+ const span=y-top,extent=sample(y,1)-x;
+ const eye=sample(y-.19*span),lip=sample(y+.16*span);
+ if(!(extent>.80*span&&extent<1.82*span&&eye-x>.032*span&&eye-x<.34*span&&
+    lip-x>.02*span&&lip-x<.28*span))return;
+ for(let j=-7;j<=4;j++){
+  const r=main(y+span*j*.048);
+  if(!r||r[0]<1||r[1]>=profile.w-1||width(r)<extent*.54||width(r)>extent*1.38)return
+ }
+ const island=main(top+span*.093);
+ const gathered=!!(island&&island[0]>x+extent*.58&&width(island)<extent*.55);
+ return {edge,x,y,top,end,get,main,extent,gathered}
 }

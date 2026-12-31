@@ -1,6 +1,7 @@
 // Dense photo surface. Sections live in the front camera's coordinate frame.
 // The work stays in memory until an explicit save of the colored GLB.
 import * as T from './three.js';
+import {sculpt} from './sculpt.js';
 import {average,center,width,mix,smooth,match,pair,clamp,faceGrid,profileRows} from './rebuild.js';
 
 function pixels(image){
@@ -86,6 +87,21 @@ function slices(scan,kind,sign){
     if(b.dir*(limit-side[edge])>.005*b.L)side[edge]=limit-b.dir*.005*b.L
    }
   }
+  // Dark shoes can disappear from a side mask even when the heel and
+  // toe are confidently detected. Recover the missing length only below
+  // the ankle, retaining the heel and bounding the extra projection.
+  if(leg&&q>b.ankle.y&&b.p[32]){
+   const joint=b.p[31].v>b.p[32].v?31:32;
+   const toe=b.p[joint],heel=b.p[joint-2],ankle=b.p[joint-4];
+   const length=(heel.x-toe.x)*b.dir;
+   const rise=b.end-ankle.y;
+   if(Math.min(toe.v,heel.v,ankle.v)>.74&&length>.10*b.L&&length<.23*b.L&&rise>.024*b.L){
+    const f=clamp((q-ankle.y)/rise);
+    const extend=(.66*smooth(.03,.93,f)+.34*smooth(.58,.84,f))*clamp(length*1.13-width(side),0,.135*b.L);
+    side=side.slice();
+    side[b.dir>0?0:1]-=b.dir*extend
+   }
+  }
   const t=(y-shoulder)/L;
   let cx=center(front),rx=width(front)*.5;
   const hasBack=back&&width(back)>.63*width(front)&&width(back)<width(front)*1.5;
@@ -116,7 +132,18 @@ function slices(scan,kind,sign){
    const f=smooth(.088,.134,(y-hip)/L);
    rz*=1-.91*f;rx*=1-.86*f
   }
-  if(y<shoulder-.11*L)rz=clamp(rz,.30*rx,1.65*rx);
+  if(y<shoulder-.11*L){
+   // Bound the raw shell too, including two-view scans with no portrait.
+   // A bun or a wall merged into the rear mask must not extend the skull.
+   const maxDepth=Math.min(.093*L,1.65*rx);
+   const radius=clamp(rz,.30*rx,maxDepth);
+   const anchor=(b.hip.x-b.p[0].x)*b.dir*L/b.L;
+   const front=clamp(cz+rz,anchor-.15*L,anchor+.019*L);
+   // Limit the union of all slices as well as the size of each slice.
+   // A shifted crown and a forward nose can otherwise pass separately.
+   const rear=Math.max(front-2*radius,anchor-.165*L);
+   cz=(front+rear)*.5;rz=(front-rear)*.5
+  }
   if(kind==='core'&&y<a.top+.032*L){
    const cap=Math.sqrt(clamp(.09+(y-a.top)/(.012*L)));
    rx*=cap;rz*=cap
@@ -139,7 +166,7 @@ function slices(scan,kind,sign){
  }
  return list
 }
-export function surface(scan,images){
+export function surface(scan,images,{animated=false}={}){
  const {a,b,c}=scan;
  if(!a||!b)throw Error('A full-length front and side are required.');
  const photos=Object.fromEntries(Object.entries(images).map(([k,v])=>[k,pixels(v)]));
@@ -172,6 +199,18 @@ export function surface(scan,images){
      const wt=(1-smooth(.06,.63,Math.abs(t)))*(kind==='core'&&!face?.055:1);
      // Suppress side-view sleeves projected onto the central torso.
      if(wt>0)color=blend(color,photos.side(sx,r.q,center(r.side),r.q>b.hip.y?b.s.y:r.q<b.top+b.L*.04?b.s.y:r.q),wt)
+    }
+    if(head&&c&&photos.back&&t<-.48&&y<a.s.y-.045*a.L){
+     // Sample the back directly behind the ears. Project just inside the
+     // hair boundary at the crown and line up the high rear collar.
+     const dy=(y-head.y0)*head.scale/head.e.d;
+     const py=r.p+c.L*(.012*smooth(-1.09,-2.13,dy)+.007*smooth(1.3,2.1,dy)*(1-smooth(2.48,3.02,dy)));
+     const span=c.core(py);
+     if(span){
+      const bx=center(span)-s*.44*width(span);
+      const wt=smooth(.48,.79,-t)*(1-smooth(2.65,3.06,dy));
+      color=blend(color,photos.back(bx,py,center(span),c.s.y),wt)
+     }
     }
     if(face&&head&&t>-.49){
      const v=head.at(x,y),k=smooth(.055,.45,t);
@@ -263,9 +302,61 @@ export function surface(scan,images){
   color[4*i+3]=65535
  }
  geometry.setAttribute('color',new T.BufferAttribute(color,4,true));
- geometry.setIndex(faces);geometry.computeVertexNormals();geometry.computeBoundingBox();
- return {geometry,groups,eyes:head?[(head.x0-X)*K,(a.end-head.y0)*K]:[0,(a.end-a.p[0].y)*K],
+ geometry.setIndex(faces);
+ const result={geometry,groups,eyes:head?[(head.x0-X)*K,(a.end-head.y0)*K]:[0,(a.end-a.p[0].y)*K],
    portrait:!!head,profile:!!head?.prof,back:!!c}
+ if(!animated&&head&&scan.offsets?.relief){
+  try{bakeProfile(result,scan,images,photos,linear)}
+  catch(e){geometry.dispose();throw e}
+ }
+ geometry.computeVertexNormals();geometry.computeBoundingBox();
+ return result
+}
+
+// Bake the same rest shape into the inspection mesh. Only positions,
+// normals and vertex colors survive export. No texture or morph buffers.
+function bakeProfile(result,scan,images,photos,linear){
+ const g=result.geometry;
+ const face=sculpt(result,scan,images.portrait);
+ const {lateral,capture,position,color}=g.attributes;
+ const layers=[[lateral,'profile'],[capture,'portrait']];
+ for(let i=0;i<result.groups[0].count;i++){
+  for(const [uv,name] of layers){
+   const weight=uv.getZ(i);
+   if(!photos[name]||weight<.001)continue;
+   const {width:w,height:h}=images[name];
+   const rgb=photos[name](uv.getX(i)*w,(1-uv.getY(i))*h,w*.5,h*.44);
+   for(let k=0;k<3;k++){
+    const j=4*i+k;
+    color.array[j]=Math.round(mix(color.array[j],65535*linear[Math.round(rgb[k])],weight))
+   }
+  }
+ }
+ g.deleteAttribute('capture');g.deleteAttribute('lateral');g.morphAttributes={};g.morphTargetsRelative=false;
+ if(!face.knot)return;
+ // The live rig carries a separate knot on the head joint. Include its
+ // solid core in the static mesh with the profile's hair color.
+ const {center,radius}=face.knot;
+ const knot=new T.SphereGeometry(1,48,32);
+ const p=knot.attributes.position,base=position.count;
+ const xyz=new Float32Array((base+p.count)*3),rgba=new Uint16Array((base+p.count)*4);
+ xyz.set(position.array);rgba.set(color.array);
+ const pigment=photos.portrait(face.e.x,face.e.y-face.e.d*1.61);
+ const v=new T.Vector3();
+ for(let i=0;i<p.count;i++){
+  v.fromBufferAttribute(p,i);
+  const shine=.86+.35*v.y+.13*Math.sin(29*v.x+17*v.z);
+  v.multiply(radius).add(center).toArray(xyz,3*(base+i));
+  for(let k=0;k<3;k++)rgba[(base+i)*4+k]=Math.round(65535*linear[clamp(Math.round(pigment[k]*shine+4),0,255)]);
+  rgba[(base+i)*4+3]=65535
+ }
+ const tri=new Uint32Array(g.index.count+knot.index.count);
+ tri.set(g.index.array);
+ for(let i=0;i<knot.index.count;i++)tri[g.index.count+i]=base+knot.index.array[i];
+ g.setIndex(new T.BufferAttribute(tri,1));
+ g.setAttribute('position',new T.BufferAttribute(xyz,3));
+ g.setAttribute('color',new T.BufferAttribute(rgba,4,true));
+ knot.dispose()
 }
 
 // Single binary glTF file. Linear normalized RGBA avoids separate photo files.

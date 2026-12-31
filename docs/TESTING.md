@@ -4,6 +4,8 @@
 
 Run `node tests/living.mjs` from the project root. It checks the bundled masks, rig weights, triangle indices, named components, eyelids, finger travel, mouth controls, finite joint transforms, pose reset and disposal. Its canvas stub does not validate visual fidelity. The browser `photofit` case uses the actual renderer. It checks the built-in example, missing pack, pose changes, return to the editable model, Chat handoff and absence of photo payloads in writes.
 
+Run `node tests/profile.mjs` for head depth, mirrored and missing views, extreme aspect ratios, changed hair and facial scale, isolated mask noise, margin and resolution invariance, both side cameras, repeat fits, shoe length and exported geometry. The browser photo test checks that uploading to a demo discards its other views. Also exercise **Clear photos** between personal sets, inspect the profile status, and try replacing just the profile. A rejected profile must be excluded from texture sampling.
+
 For visual checks, observe the neutral front, a smile, a blink, the hem at the neck, hands and both three-quarter views. Watch for light leaking at the hairline or doubled features near the ears. Confirm a speaking turn drives the jaw with actual audio on the target PC. A Linux simulated account, software WebGL and generated references do not establish Windows GPU performance or real-person accuracy.
 
 ## Selene V reconstruction

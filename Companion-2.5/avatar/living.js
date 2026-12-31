@@ -12,7 +12,7 @@ import {moveBody,moveFace} from './motion.js';
 export function living(scan,images){
  if(!scan?.a||!scan.b||!scan.offsets.relief||!scan.front?.[477]||!images.portrait)
   throw Error('Use a clear front portrait, front view with face visible and side view.');
- const result=surface(scan,images);
+ const result=surface(scan,images,{animated:true});
  if(!result.portrait){result.geometry.dispose();throw Error('Use matching front and portrait views.')}
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,15);
  const resources=new Set([result.geometry]);
@@ -79,9 +79,9 @@ export function living(scan,images){
    center.set(0,seated?.72:.86,0);
    if(!full){
     // Follow broad pose changes without canceling all head movement.
-    target.set(face.cx,face.cy-(detail?.019:.14),.014);
+    target.set(face.cx,face.cy-(detail?.019:.14),.002);
     fixedHead.localToWorld(target);
-    center.set(face.cx,face.cy-(detail?.019:.14)-(seated?.35:0),.014).lerp(target,stance==='lean'?.93:.76)
+    center.set(face.cx,face.cy-(detail?.019:.14)-(seated?.35:0),.002).lerp(target,stance==='lean'?.93:.76)
    }
    camera.left=-size*aspect/2;camera.right=-camera.left;
    camera.top=size/2;camera.bottom=-camera.top;

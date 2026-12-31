@@ -73,6 +73,16 @@ const assert=require('node:assert/strict');
   await p.click('#fitExample');
   await p.waitForSelector('#vDisplay canvas[data-surface=reconstructed]');
   assert.match(await p.textContent('#fitStatus'),/Animated reconstruction/);
+  // A real upload starts a fresh set by default. Keep other demo
+  // views only when the user explicitly asks for a partial replacement.
+  assert.equal(await p.locator('.sfAdded').count(),5);
+  assert(!await p.isChecked('#fitKeepExample'));
+  await upload('portrait',face);
+  await p.waitForFunction(()=>document.querySelectorAll('.sfAdded').length===1);
+  await p.waitForSelector('#vDisplay canvas[data-surface=wardrobe]');
+  assert(await p.isHidden('#fitSurface')&&await p.isHidden('#fitLive'));
+  await p.click('#fitExample');
+  await p.waitForSelector('#vDisplay canvas[data-surface=reconstructed]');
   assert.equal(await p.inputValue('#field-waist'),'relaxed');
   await p.selectOption('#vFit','walk');
   await p.click('#vPose');await p.waitForTimeout(410);await p.click('#vPose');

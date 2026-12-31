@@ -61,12 +61,12 @@ const fragmentShader=`
    vec3 teeth=mix(vec3(.039,.009,.008),vec3(.41,.30,.24),smoothstep(.001,.013,-slit)*open);
    tex=mix(tex,teeth,cavity*smile);
    float spill=(1.-smoothstep(.034,.147,abs(tex.r-tex.b)))*smoothstep(.106,.33,tex.b);
-   if(length(xy)>.96 && spill>.0) tex=mix(tex,c,spill);
+   tex=mix(tex,c,spill*smoothstep(.9,1.08,length(xy)));
    if(abs(xy.x)>.91 && xy.y>.25 && xy.y<1.01 && tex.b>.25 && tex.r-tex.b<.23) tex=mix(tex,c,.91);
    c=mix(c,tex,portrait.z);
    if(xy.y<-.40 && length(xy)>1.28){
     float streak=smoothstep(.045,.133,c.b)*(1.-smoothstep(.03,.18,abs(c.r-c.b)));
-    c=mix(c,vec3(.024,.018,.017),streak);
+    c=mix(c,vec3(.024,.018,.017),streak*smoothstep(1.28,1.44,length(xy))*smoothstep(.4,.51,-xy.y));
    }
    skin=mix(skin,smoothstep(.04,.21,tex.r-tex.b),portrait.z);
    vec2 q=xy*372.;
@@ -77,7 +77,8 @@ const fragmentShader=`
   vec3 light=normalize(vec3(-.50,.67,.88));
   float diffuse=dot(n,light),rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
   float lobe=pow(max(0.,dot(n,normalize(light+v))),34.);
-  if(portrait.z<.04 && side.z>.06 && xy.y<-.39 && c.b>.093 && c.r-c.b<.106) c=mix(c,vec3(.024,.018,.017),.89);
+  float fringe=(1.-smoothstep(.0,.12,portrait.z))*smoothstep(.02,.12,side.z)*smoothstep(.4,.53,-xy.y);
+  c=mix(c,vec3(.024,.018,.017),fringe*smoothstep(.105,.27,c.b)*(1.-smoothstep(.068,.14,c.r-c.b)));
   c*=.943+.083*diffuse;
   c+=skin*(vec3(.012,.004,.002)*max(0.,.36-diffuse)+vec3(.019,.016,.014)*lobe);
   c+=vec3(.023,.014,.009)*rim*(.28+.72*skin);

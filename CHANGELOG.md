@@ -1,5 +1,11 @@
 # Release history
 
+## Selene VI • side profile
+
+- Separated the upper bun from the head and registered the forehead, nose, jaw and nape to the current views. Live and exported reconstructions now share the fitted head surface.
+- Added checks for unsupported profile contours and a depth estimate for missing or rejected close-ups. The first upload clears the example photos by default. You can opt in to keeping example views.
+- Used confident toe and heel landmarks to restore missing shoe length in a side mask.
+
 ## Selene VI • animated reconstruction
 
 - Added a session-only 52-joint rig for the measured exterior, with fitted head and neck, articulated hands and facial expressions. The current animation, gaze and speech controls drive the reconstruction.

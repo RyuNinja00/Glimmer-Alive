@@ -55,11 +55,11 @@ export function groom(face,root,image){
  if(face.gathered){
   // Follow twisted paths around a small asymmetrical knot. Use the same
   // strand buffer for tied hair and for the looser loops near the outline.
-  const center=new T.Vector3(cx+.018*unit,cy-unit*(crown+.43),face.zEye-unit*2.82);
+  const {center,radius}=face.knot;
   const knot=new T.SphereGeometry(1,48,32);
   const dye=new T.Color().setRGB(...pigment.map(c=>clamp((c*1.28+7)/255)),T.SRGBColorSpace);
   const core=new T.Mesh(knot,new T.MeshBasicMaterial({color:dye}));
-  core.name='Hair knot';core.scale.set(.735*unit,.457*unit,.56*unit);core.position.copy(center);
+  core.name='Hair knot';core.scale.copy(radius);core.position.copy(center);
   root.add(core);
   for(let i=0;i<970;i++){
    const twist=rnd()*6.28,theta=rnd()*6.28,highlight=rnd();
@@ -69,9 +69,9 @@ export function groom(face,root,image){
     const t=j/segments,alpha=theta+2.84*t,phi=twist+.55*Math.cos(alpha*1.8)+.64*t;
     const rad=ring+.023*Math.sin(t*8+phi*13);
     const k=positions.length/3;
-    positions.push(center.x+.735*unit*rad*Math.cos(alpha),
-     center.y+.457*unit*rad*Math.sin(alpha)*Math.cos(phi),
-     center.z+.56*unit*rad*Math.sin(alpha)*Math.sin(phi));
+    positions.push(center.x+radius.x*rad*Math.cos(alpha),
+     center.y+radius.y*rad*Math.sin(alpha)*Math.cos(phi),
+     center.z+radius.z*rad*Math.sin(alpha)*Math.sin(phi));
     colors.push(dye.r*tone*tone,dye.g*tone*tone,dye.b*tone*tone,.48*Math.sin(Math.PI*t)**.28);
     drift.push(i>940?.0011:.00012,twist);
     if(j)indices.push(k-1,k)
