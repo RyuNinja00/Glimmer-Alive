@@ -81,16 +81,15 @@ export function living(scan,images){
    w[6]=clamp(.65*(a.face.sad||0)+.5*(a.face.angry||0));
    w[7]=clamp(.32*w[1]);
    eyes(orient.y,orient.x-.039,w[3],w[4]);
-   outfit?.mesh.geometry.userData.reach(stance==='reach');
    if(outfit){
     if(stance!=='reach'&&stance!=='sit'){
      for(const side of ['left','right']){
       bones[side+'UpperArm'].rotateZ((side==='left'?1:-1)*outfit.clearance)
      }
     }
-    outfit.pose()
    }
-   stage.updateMatrixWorld(true)
+   stage.updateMatrixWorld(true);
+   outfit?.pose(a.time,stance,held)
   }
   const center=new T.Vector3(),target=new T.Vector3();
   function frame(aspect,full,detail,yaw,stance='stand'){
@@ -114,6 +113,11 @@ export function living(scan,images){
    if(!outfit)throw Error('Choose the studio example first.');
    return outfit.wear(pattern)
   }
-  return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,wear,fit:face.fit}
+  return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,wear,fit:face.fit,
+   get studioShape(){return outfit?.shape},
+   setStudioShape(settings){
+    if(!outfit)throw Error('Choose the studio example first.');
+    outfit.setShape(settings)
+   }}
  }catch(e){dispose();throw e}
 }

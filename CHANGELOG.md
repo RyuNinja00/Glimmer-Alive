@@ -1,5 +1,9 @@
 # Release history
 
+## Selene Atelier • adjustable studio body
+
+Added a persistent size slider, a motion switch and a reset in the studio example. Body movement responds to acceleration, posture and garment support. Fitted materials and chest ribbons follow the same size and motion changes.
+
 ## Selene VIII • studio proportions
 
 Increased forward bust projection by about 32 mm on the shared studio figure. The fitted layers use the underlying rib cage for pattern placement. Existing patterns, personal captures and imported rigs require no migration.

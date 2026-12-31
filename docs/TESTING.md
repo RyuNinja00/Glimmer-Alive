@@ -1,5 +1,9 @@
 # Testing and release guide
 
+## Studio motion and clearance
+
+Run `node tests/bust.mjs` for a synthetic acceleration trace at 15, 30, 60 and 120 Hz, relative garment support, stability, gravity and resets. Run `node tests/couture.mjs --limits --sizes` for 435 sampled fits across three sizes, five panel variants and 29 pose times. The suite checks the shared mesh and intersections between its triangles and the skinned accessories. The test is discrete. It cannot rule out contact between samples, coplanar overlap, containment, or fabric self-contact. Run the browser case `sewing` to exercise resizing, reset, preference persistence, outfit replacement and separation from prompts. In the viewer, inspect the upper attachment at both size limits, then switch between walking, reaching and sitting while watching the profile.
+
 ## Studio body and Glimmer decisions
 
 Run the collision suite below. It also checks exactly one connected component, consistent edge winding, a single open collar with 320 edges, blended wrist and arm weights, stable geometry after changes, rejection of invalid plans, preference ranking and normalization of all 8,640 input combinations. This is a rule check, not a render of each combination. Use the browser cases `photofit` and `sewing` in isolation. The former covers manual design, adjustment and deletion. The latter exercises saved examples, opt-in after reload, pins, invitation handling and Chat with a simulated model. Both use temporary accounts. For live validation repeat the AVATAR.md example on Windows, examine all five poses and reload after rating a corrected design. Record model, quantization, context, rejected outputs, latency and peak GPU use.

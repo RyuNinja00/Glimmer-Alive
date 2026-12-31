@@ -349,6 +349,14 @@ window.atelier=(()=>{
    photo=mountFit($v('PhotoPanel'),{
     sewing:{
      read:()=>store.sewing,
+     readShape:()=>store.studioShape,
+     saveShape:async next=>{
+      if(dead||locked()||!model?.starter||tab!=='atelier')return false;
+      const previous=store.studioShape;store.studioShape=next;
+      if(await write())return true;
+      if(store.studioShape===next)store.studioShape=previous;
+      return false
+     },
      save:async next=>{
       if(dead||locked()||!model?.starter||tab!=='atelier')return false;
       const previous=store.sewing;store.sewing=next;

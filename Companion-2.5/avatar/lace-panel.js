@@ -1,3 +1,4 @@
+import {sizeRange,shape,baseline} from './bust.js';
 import {techniques,choices,original,describe,draft,recall} from './seam.js';
 import {teal,complete,interpret,trace,recipe,limits} from './couture.js';
 
@@ -24,6 +25,16 @@ export function mountLace(host,focus,bridge){
  }
  const pane=add(host,'details');pane.hidden=true;pane.id='laceFit';
  add(pane,'summary','Selene Atelier · design and fit');
+ const body=add(pane,'div');body.className='sewBody';
+ const sizeLabel=add(body,'label','Bust size'),readout=add(sizeLabel,'output');
+ const size=add(body,'input');size.id='studioBust';size.type='range';
+ size.min=sizeRange[0];size.max=sizeRange[1];size.step=1;
+ sizeLabel.htmlFor=size.id;readout.setAttribute('for',size.id);
+ const options=add(body,'div');options.className='laceRow';
+ const effect=add(options,'label'),motion=add(effect,'input');
+ motion.type='checkbox';motion.id='studioMotion';
+ effect.append(' Natural movement');
+ const bodyNote=add(body,'small');
  const row=add(pane,'div');row.className='laceRow';
  const message=add(pane,'p');message.id='laceMessage';message.setAttribute('role','status');
  function button(parent,label,id,action){
@@ -34,6 +45,32 @@ export function mountLace(host,focus,bridge){
   };
   return el
  }
+ const shapeHint=bridge?'Saved with Selene, independently of patterns.':'Applies to all outfits until you close this page.';
+ function displayShape(value){
+  size.value=String(value.size);motion.checked=value.motion;
+  readout.value=value.size+'%';size.setAttribute('aria-valuetext',readout.value);
+  bodyNote.textContent=shapeHint
+ }
+ function resize(){
+  if(!active)return;
+  const settings={size:Number(size.value),motion:motion.checked};
+  if(settings.size!==active.studioShape.size||settings.motion!==active.studioShape.motion)
+   active.setStudioShape(settings);
+  readout.value=settings.size+'%';size.setAttribute('aria-valuetext',readout.value);
+  if(bridge)bridge.refresh();else focus()
+ }
+ async function storeShape(){
+  resize();
+  if(!active||!bridge)return;
+  const scene=active,value=scene.studioShape;
+  const saved=await bridge.saveShape(value);
+  if(scene===active&&value.size===scene.studioShape.size&&value.motion===scene.studioShape.motion)
+   bodyNote.textContent=saved?shapeHint:'Preview only. Could not save the body settings.'
+ }
+ size.oninput=resize;size.onchange=motion.onchange=storeShape;
+ button(options,'Reset body','studioReset',()=>{
+  displayShape(baseline);return storeShape()
+ });
  const inputs={},selectors={},files=[];
  let worn=false,history=[],records=[],enabled=false;
  const status=add(pane,'p');status.id='sewFit';
@@ -195,6 +232,9 @@ export function mountLace(host,focus,bridge){
    worn=false;pattern=teal;history=[];records=[];enabled=false;
    if(brief)brief.value='';
    if(!scene)return;
+   let settings=baseline;
+   try{settings=shape(bridge?.readShape()??baseline)}catch{}
+   active.setStudioShape(settings);displayShape(settings);
    const data=bridge?.read();
    if(Array.isArray(data?.records))for(const r of data.records.slice(0,12)){
     try{if(r?.vote===1||r?.vote===-1)records.push({pattern:recipe(r.pattern),vote:r.vote})}catch{}

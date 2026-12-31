@@ -153,8 +153,56 @@ const trials=[teal];
 if(process.argv.includes('--limits')){
  for(const flare of [18,72])for(const drop of [90,173])trials.push({...teal,flare,drop})
 }
-for(const variant of trials){
- if(variant!==teal)live.wear(variant);
+// The slider must be reversible while dressed. Probe a forward-facing
+// vertex and the chest ribbon, then recheck the original buffer exactly.
+let peak=0;
+for(let i=0;i<p.count;i++){
+ if(p.getY(i)>1.20&&p.getY(i)<1.27&&Math.abs(p.getX(i))<.11&&p.getZ(i)>p.getZ(peak))peak=i
+}
+const bow=scene.getObjectByName('Lace ensemble').children.filter(m=>m.name==='Satin loop'&&m.geometry.attributes.position.getY(0)>1.2)[0];
+const trim=bow.geometry.attributes.position;
+let prev=0,lastBow=0;
+for(const size of [50,72,100,127,145]){
+ live.setStudioShape({size,motion:true});
+ assert.equal(live.studioShape.size,size);
+ assert(p.getZ(peak)>prev+.01&&trim.getZ(140)>lastBow);
+ prev=p.getZ(peak);lastBow=trim.getZ(140);
+ assert(shared.attributes.normal.array.every(Number.isFinite));
+ assert.equal(live.foundation.geometry,shared)
+}
+assert.throws(()=>live.setStudioShape({size:150,motion:false}));
+assert.equal(live.studioShape.size,145);
+live.setStudioShape({size:100,motion:true});
+assert.deepEqual(shared.attributes.position.array,rest);
+// Use the animated bones too, so a disconnected solver or an accessory
+// that updates only while resizing cannot pass on synthetic traces alone.
+const stride=presence(()=>.4,true),look={expression:'auto',pose:'natural'};
+let travel=0,follow=0;
+const bowRest=trim.getY(140);
+for(let i=0;i<90;i++){
+ stride.time=i/60;
+ live.pose(stride,look,'walk',false,0);
+ travel=Math.max(travel,Math.abs(p.getY(peak)-rest[3*peak+1]));
+ follow=Math.max(follow,Math.abs(trim.getY(140)-bowRest))
+}
+console.log('Walking motion, mm',{body:travel*1000,ribbon:follow*1000});
+assert(travel>.0003&&travel<.014&&follow>.00001);
+live.pose(stride,look,'walk',true,0);
+assert.equal(trim.getY(140),bowRest);
+assert.deepEqual(p.array,rest);
+live.pose(stride,look,'reach',true,0);
+for(const size of [145,50,120]){
+ live.setStudioShape({size,motion:false});
+ rig.skeleton.update();
+ assert.equal(crossings(scene.getObjectByName('Lace ensemble').children,[live.foundation]).length,0)
+}
+live.pose(stride,look,'stand',true,0);
+live.setStudioShape({size:100,motion:true});
+assert.deepEqual(p.array,rest);
+const sizes=process.argv.includes('--sizes')?[50,100,145]:[100];
+for(const size of sizes)for(const variant of trials){
+ live.setStudioShape({size,motion:true});
+ live.wear(variant);
  const fitted=live.foundation;
  const state=presence(()=>.4,true);
  const parts=scene.getObjectByName('Lace ensemble').children.filter(m=>m!==fitted);
@@ -167,6 +215,14 @@ for(const variant of trials){
  let samples=0,total=0;
  for(const stance of ['stand','walk','sit','reach','lean']){
   for(const time of (stance==='walk'?Array.from({length:16},(_,k)=>1.216*k/16):stance==='stand'?[0,1,2,3,4,5,6,7,8,9]:[.32])){
+   // Start each sampled stance with a short history so the springs
+   // feel actual acceleration even at sparsely sampled timestamps.
+   if(state.time>=time||time-state.time>.12||stance!=='walk'){
+    for(let j=8;j>0;j--){
+     state.time=time-j/60;
+     live.pose(state,{pose:'natural',expression:'auto'},stance,false,0)
+    }
+   }
    state.time=time;
    live.pose(state,{pose:'natural',expression:'auto'},stance,false,0);
    rig.skeleton.update();
@@ -175,7 +231,7 @@ for(const variant of trials){
    if(points.length)console.log(stance,time,points.length,points.filter((_,i)=>i%Math.ceil(points.length/6)===0).flat().join(','))
   }
  }
- console.log({flare:variant.flare,drop:variant.drop,samples,total});
+ console.log({size,flare:variant.flare,drop:variant.drop,samples,total});
  assert.equal(total,0);
  let disposed=0;
  for(const mesh of parts)mesh.geometry.addEventListener('dispose',()=>disposed++);
@@ -185,6 +241,7 @@ for(const variant of trials){
  assert.equal(scene.getObjectsByProperty('name','Lace ensemble').length,1);
  live.wear(null);assert.equal(body.geometry.index,initial)
 }
+live.setStudioShape({size:100,motion:true});
 import {choices,original,describe,draft,recall,resolve,techniques} from '../Companion-2.5/avatar/seam.js';
 const valid={...describe(teal),bodice:'separates',sleeves:'wrist',neckline:'cross_wrap',lower:'leggings',overskirt:'none',dye:'wine'};
 for(const key of Object.keys(choices)){

@@ -1,6 +1,7 @@
 // Studio rest surface. Cross sections use millimetres in the capture frame.
 // A surface net across the union shares vertices at the wrist, shoulder,
 // groin and knuckles. No outfit participates in the field or joint weights.
+import {bindBust} from './bust.js';
 import * as T from './three.js';
 import {clamp,mix,smooth} from './rebuild.js';
 const {abs,min,max,sqrt,atan2,sin,cos}=Math;
@@ -49,6 +50,13 @@ function torso(y){
   return (lift*bell(u)*(1+.38*sq(u))-cleft*bell(x/25))*smooth(0,.53,cosine)
  }
  return {rx,rz,cz,relief}
+}
+// Use the current rest contour, independently of clothing and arm pose.
+// The rear and sides carry no displacement.
+export function bustWeight(x,y,z){
+ const {rx,cz,relief}=torso(1000*y),dx=abs(1000*x+10);
+ if(dx>=rx||z*1000<=cz)return 0;
+ return max(0,relief(dx,sqrt(1-sq(dx/rx)))/76)
 }
 export function contour(y,angle){
  const mm=y*1000,{rx,rz,cz,relief}=torso(mm),x=rx*sin(angle),t=cos(angle);
@@ -330,6 +338,8 @@ export function foundation(rig,base,first){
   }
   return {result,normals}
  }
+ const bust=bindBust(g,bustWeight);
+ g.userData.deform=bust.apply;
  let raised=false,corrective;
  g.userData.reach=enabled=>{
   if(enabled===raised)return;
@@ -343,6 +353,7 @@ export function foundation(rig,base,first){
    for(const [i,xyz] of corrective.normals)n.setXYZ(i/3,...xyz);
    n.needsUpdate=true
   }
+  bust.capture()
  };
  const cache=new Map();
  g.userData.project=(p,angle,margin=4)=>{

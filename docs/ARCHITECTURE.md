@@ -1,5 +1,11 @@
 # Architecture and maintenance map
 
+## Studio body deformation
+
+The shared rig calls the local spring solver in avatar/bust.js after updating bone matrices. Two rib anchors supply inertial acceleration and tilt relative to upright gravity. Size and garment support change the response. Bounded integration steps, pose resets and a motion switch prevent stale velocities when resuming playback. The rest surface already accounts for gravity while standing.
+
+The body and chest trim use the same precomputed front surface weights. Each frame starts with cached bind positions and transforms normals by the cofactor of the deformation gradient. A reach transition refreshes the cache with the corrected shoulders. Material coordinates stay attached to the mesh. This is an approximation for fitted garments and anchored accessories. Free cloth dynamics require a separate solver.
+
 ## Studio foundation and fitted clothing
 
 The bundled studio animation builds avatar/foundation.js once on a 3.6 mm lattice. A rolling surface net joins the torso, limbs and fingers. It uses the existing 52-joint rig and zips the open collar to matching vertices on the separate GNM surface. The reach corrective relaxes both shoulder regions in posed coordinates, then stores positions and normals in bind space. Other reconstructions keep the captured surface and hands.

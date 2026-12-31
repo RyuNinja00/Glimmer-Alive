@@ -1,5 +1,9 @@
 # Start here in a new development chat
 
+## Studio size and motion
+
+Based on 8dbb490. See [the setup guide](../Companion-2.5/AVATAR.md) and [motion checks](TESTING.md). The optional studioShape wardrobe entry defaults to the previous 100% projection with secondary motion on. Older builds ignore this entry. To roll back, use the old build in its own directory. Next compare slow and fast frame rendering on native Windows and review any new loose garments at the boundaries of the size range.
+
 ## Studio bust fit
 
 The shared example uses a rounded front profile in avatar/foundation.js. Use the same contour to anchor accessories. Run `node tests/couture.mjs --limits` for body, support and clothing checks. Compare the sports top and lined lace at the side and during Reach. Personal photo surfaces and VRM controls are unchanged. For the earlier proportions, use build 91fc74d in a separate folder.

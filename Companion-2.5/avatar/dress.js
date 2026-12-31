@@ -1,5 +1,6 @@
 import {resolve,original} from './seam.js';
-import {foundation,contour} from './foundation.js';
+import {dynamics,bindBust} from './bust.js';
+import {foundation,contour,bustWeight} from './foundation.js';
 import * as T from './three.js';
 import {smooth,mix,clamp} from './rebuild.js';
 import {recipe} from './couture.js';
@@ -50,10 +51,16 @@ export function tailor(rig,body,groups){
  const mesh=new T.SkinnedMesh(g,sports);
  mesh.name='Selene foundation';mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;
  rig.stage.add(mesh);base.setIndex(head);
- let active,updates=[],armClearance=0;
+ const bust=dynamics(rig.bones.upperChest);
+ let active,updates=[],followers=[],armClearance=0;
+ function deform(){
+  g.userData.deform(bust.sides);
+  for(const trim of followers)trim.apply(bust.sides)
+ }
  function clear(){
   if(!active)return;
   for(const mesh of active.children){mesh.geometry.dispose();mesh.material.dispose()}
+  followers=[];bust.garment(null);
   active.removeFromParent();active=null;updates=[];mesh.material.dispose();mesh.material=sports
  }
  function wear(input){
@@ -62,7 +69,7 @@ export function tailor(rig,body,groups){
   const {plan,notes}=resolve(design.construction??original);
   if(design.construction)design.construction=plan;
   let corrected=0;
-  const next=[],group=new T.Group();group.name='Lace ensemble';
+  const next=[],trims=[],group=new T.Group();group.name='Lace ensemble';
   function bind(name,g,m){
    const mesh=new T.SkinnedMesh(g,m);
    mesh.name=name;mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;group.add(mesh);
@@ -142,8 +149,9 @@ export function tailor(rig,body,groups){
        q.z+=.004+size*(tail?.004+.004*sin(PI*u):.013*sin(PI*u)+.008*(1-u))+.001*sin(PI*d);
        const near=y0===379;
        return {pos:q.toArray(),a:joint(near?'chest':'spine'),b:joint(near?'upperChest':'chest'),
-        t:near?smooth(.282,.401,(y-hips.y)/sy):smooth(.122,.284,(y-hips.y)/sy)}
+        t:near?smooth(1.179,1.296,y):smooth(.122,.284,(y-hips.y)/sy)}
       });
+      if(y0===379)trims.push(bindBust(bow,bustWeight));
       bind(tail?'Satin tail':'Satin loop',bow,new T.MeshStandardMaterial({color:design.color,side:T.DoubleSide,roughness:.31}))
      }
     }
@@ -156,9 +164,16 @@ export function tailor(rig,body,groups){
   // Clearance is angular. The wrist travels about half a metre from
   // its pivot, and the peaks extend beyond the mean flare radius.
   clear();armClearance=plan.overskirt==='none'?0:.121+.0031*Math.max(0,design.flare-46);
-  updates=next;active=group;rig.stage.add(group);mesh.material=group.userData.layer;
+  updates=next;followers=trims;bust.garment(plan);deform();active=group;rig.stage.add(group);mesh.material=group.userData.layer;
   mesh.userData.fit={corrected,notes,parts:group.children.length};
   return design
  }
- return {wear,clear,mesh,get clearance(){return active?armClearance:0},pose(){for(const update of updates)update()}}
+ return {wear,clear,mesh,get clearance(){return active?armClearance:0},
+  get shape(){return bust.settings},
+  setShape(settings){bust.set(settings);deform()},
+  pose(time,stance,held){
+   g.userData.reach(stance==='reach');
+   bust.step(time,stance,held);deform();
+   for(const update of updates)update()
+  }}
 }

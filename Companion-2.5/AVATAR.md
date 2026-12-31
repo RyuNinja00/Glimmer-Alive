@@ -4,6 +4,12 @@
 
 Open **Fit from photos** on the bundled Selene model. Select **Try the studio example**, then expand **Selene Atelier**. Try **Wear Obsession teal**, switch to **Reach**, and drag to inspect the wrists, shoulders and back. **Restore studio outfit** switches to sportswear on the same underlying figure. **Return to wardrobe** releases the reconstruction.
 
+### Adjusting the studio body
+
+Use **Bust size** in Selene Atelier to adjust the live model from 50% to 145%. The percentage scales forward projection relative to the studio shape at 100%. It is independent of bra sizing. Both the fitted layer and chest ribbons follow the adjustment. You can turn Selene to the side and drag the slider while she walks.
+
+**Natural movement** adds a damped response to motion and changes of posture. Try Walk and compare a structured bodice with a fitted top with straps. Turning movement off retains the size. **Reset body** returns to 100% with movement on. The app remembers both settings locally for the studio example. Changing, exporting or rating clothing leaves the body settings separate. Personal scans and imported models keep their own fit controls.
+
 ### Designing from photos
 
 1. Use a centered front crop from shoulders through stocking tops with separated arms and a plain background. Choose a JPG, WebP or PNG up to 16 MiB and 36 megapixels per view. A rear view can reveal the opening. A second front angle helps estimate flare. Clear an ambiguous optional view and retry if it conflicts.
