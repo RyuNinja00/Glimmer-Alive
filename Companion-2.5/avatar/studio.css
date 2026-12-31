@@ -4,6 +4,8 @@
 #vDisplay,#vDisplay canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #vDisplay canvas:active{cursor:grabbing}
 #vTools{position:absolute;bottom:13px;left:0;right:0;display:flex;gap:5px;justify-content:center}
+#vTools{flex-wrap:wrap;padding-inline:4px}
+#vTools [aria-pressed="true"]{border-color:#ebaa89;background:#593b49}
 #vTools button,#vHint{background:#211821dc;color:#ffeee6;padding:7px 11px;border:1px solid #ffceac38;font-size:12px;border-radius:18px}#vHint{position:absolute;top:12px;left:12px;pointer-events:none}
 #vSettings{min-width:0;padding:22px 0 0}#vSettings h2{margin:4px 0}#vSettings h3{font-size:21px;margin-bottom:12px}
 .vKicker{letter-spacing:.17em;font-size:11px;color:var(--rose)}

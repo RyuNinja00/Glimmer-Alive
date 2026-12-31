@@ -1,5 +1,12 @@
 # Release history
 
+## Selene • portrait and motion update
+
+- Refined face and shoulder geometry while keeping ten garment masks, existing shape controls and 25 expression targets. Baked expression normals, local occlusion and lip and nail masks.
+- Added Close-up, directional shadows, skin shading and independent eye reflections. Eye colors preserve the whites.
+- Added a long-hair overlay and five moving chains. Coordinated breathing, weight shifts, shoulder and hand movement, gaze and blinks.
+- Use a fresh installation folder. Hair intersections and seated hand contact remain possible. Verify performance on the target Windows GPU.
+
 ## Selene • development preview
 
 - Retired the primitive starter in favor of a skinned adult VRM with detailed skin, facial blendshapes, separate hair and fitted clothing. Reused the original wardrobe slot. Some older catalog options are approximations or inactive. See the avatar guide before saving a converted look.

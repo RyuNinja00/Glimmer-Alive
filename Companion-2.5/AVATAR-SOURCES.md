@@ -7,7 +7,11 @@ Selene is a fictional adult. The recipe uses the MakeHuman age setting for 30 ye
 - [VRM Avatar Maker by ffunch](https://github.com/ffunch/vrm-avatar-maker/tree/1435345c66da752e0e7a3b6cbae2c09bb1766c98) provides CC0 MakeHuman assets and the build-time MIT editor, fit and export tools. The [catalog](https://github.com/ffunch/vrm-avatar-maker/blob/1435345c66da752e0e7a3b6cbae2c09bb1766c98/web/assets/index.json) identifies the clothing, hair and face components. Selene uses the fitted adult body, eyes, eyebrow005, eyelashes01, teeth, tongue, long01, ponytail01, a Toigo bob, Toigo dresses, separates and boots, jeans shorts, sportswear and tailored separates. See the build recipe for exact item IDs.
 - The skin microdetail comes from the CC0 skin_normal texture in output/base_body.glb from [Kasper Olesen’s CharacterCreator](https://github.com/kblood/CharacterCreator/blob/e41b9b4368fe923ea2d83e4e635b898ce233d815/LICENSE-NOTES.md). Only this generated JPEG is included. The editor, other assets and GPL application code are absent.
 - The VRM includes author, redistribution and use metadata. Inspect the [VRM 1.0 license](https://vrm.dev/licenses/1.0/) and embedded meta before reusing an export. Keep the upstream credits with the project. The app uses the existing local Three.js r169 files and their license in avatar/LICENSE.txt. Glimmer supplies the wardrobe adapter, procedural jewelry, expression controls and movement code.
-- No source or character assets from Utsuwa or YuriOS are bundled.
+- The backlight term in avatar/skin.js adapts [Three.js r169 SubsurfaceScatteringShader](https://github.com/mrdoob/three.js/blob/r169/examples/jsm/shaders/SubsurfaceScatteringShader.js) by the Three.js authors under the MIT license in avatar/LICENSE.txt. The adaptation uses the physical shader, directional shadows, a baked visibility attribute and separate diffuse responses for each color channel.
+- The build uses a bounded edge midpoint based on Vlachos et al., Curved PN Triangles (2001). Surface normals are rebuilt for each facial shape. The two makeup masks come from VRM Avatar Maker. The additional long hair cards, strand texture, eyes and expression schedules are procedural.
+- Selected GLSL routines were adapted from [@three-ws/agent-3d](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/shared/realism), Copyright 2026 three.ws. See ThreeWS-LICENSE.txt for Apache 2.0. Selene uses the local ribbon coordinates for two hair highlights, calibrated eye islands for refraction, and direct lighting for transmission at thin edges. The [look-at controller](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/procedural/look-at.js) and [idle timer](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/idle-animation.js) informed her orbit response and short attention windows. No remote service or runtime from three.ws is required.
+- Movement references include [Simple Two Joint IK](https://theorangeduck.com/page/simple-two-joint) and [Conversational Gaze Aversion for Virtual Agents](https://pages.cs.wisc.edu/~bilge/pubs/2013/IVA13-Andrist.pdf). The solver operates on Selene's own bind pose. The timing rules are local heuristics.
+- No code or character assets from Virt-A-Mate, Utsuwa or YuriOS are bundled.
 
 ## Rebuilding in a development checkout
 
@@ -17,6 +21,10 @@ From the repository root run the following with the two local checkout paths.
 
 ```sh
 node tools/build-selene.cjs ../vrm-avatar-maker ../CharacterCreator
+node tests/surface.mjs
+node tests/hair.mjs
+node tests/eyes.mjs
+node tests/selene_motion.mjs
 node tests/view_fidelity.mjs
 node tests/freeform.mjs
 ```
@@ -25,4 +33,6 @@ Review the fitted looks, body masks, lip closures, hairline and boots after any 
 
 ## Development limits
 
-The app handles the eye bones, weighted humanoid and facial presets. Long hair has spring rig metadata, but the viewer currently uses skeletal motion. The shirt and skirt refits approximate motion. They do not simulate physical fabric, collisions or strand dynamics. Face and skin use real-time materials without subsurface scattering. Speech from PCM uses spectral estimates and timing. Browser SpeechSynthesis has no PCM access here and uses a timed jaw fallback. This build has no neural animation or cloud renderer.
+The viewer approximates light scattering and skin roughness in one standard-material pass. It uses a separate shadow pass. Five damped hair chains and layered ribbons follow the head. They can intersect shoulders or garments during extreme movement. The bob and bun use the original bound meshes. Fitted clothing uses pose corrections. There is no cloth or individual hair collision solver. Body extremes can alter the apparent highlight placement because skin detail remains anchored to the rest surface.
+
+Speech driven by PCM uses spectral estimates. Browser SpeechSynthesis has no PCM access here and uses a timed jaw fallback. The model and renderer work locally. A generic VRM player will only see the standard model, materials, expression data and default scene.

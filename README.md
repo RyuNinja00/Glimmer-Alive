@@ -8,7 +8,7 @@ Glimmer Alive gives a local Muse Glimmer model a consistent character, editable 
 
 ## Try Selene
 
-Use a **fresh installation folder** and a disposable profile for evaluation. Open **Avatar**, rotate the preview and compare **Portrait** and **Full length**. Choose an expression or use Auto, then try a new hairstyle, garment or custom panel. Selene is a 30-year-old fictional character with a skinned body, textured face, independent eyes, procedural jewelry and an editable wardrobe. The model label has no effect on the name of your companion.
+Use a **fresh installation folder** and a disposable profile for evaluation. Open **Avatar**, rotate the preview and compare **Close-up**, **Portrait** and **Full length**. Leave **Auto** on for gaze shifts and timed expressions. The Waves hairstyle follows the head with a short delay. Choose an expression or use Auto, then try a new hairstyle, garment or custom panel. Selene is a 30-year-old fictional character with a skinned body, textured face, independent eyes, procedural jewelry and an editable wardrobe. The model label has no effect on the name of your companion.
 
 This branch retires Mira. Existing wardrobe records keep their identifiers. Some older cuts and hairstyle names now select the closest available fitted pieces. Former garment-specific construction controls need new patterns. Read [the fit and migration notes](Companion-2.5/AVATAR.md) and [model provenance](Companion-2.5/AVATAR-SOURCES.md). Local tests use a simulated Windows account. Native Windows, live voice and your GPU still need evaluation.
 

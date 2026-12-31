@@ -1,3 +1,4 @@
+import {tintEyes} from './eyes.js';
 import * as T from './three.js';
 import {fitPattern,charts,valid} from './panels.js';
 export {charts,describe} from './panels.js';
@@ -78,7 +79,8 @@ export function dress(m,x,ui=true){
  textile(m,x);if(ui)fabricUI(m);
  for(const mat of m.fabrics)mat.color.copy(x.fabric==='original'?mat.userData.baseColor:(m.starter&&mat.map?new C('#ffffff'):new C(colorOf(x.fabric))));
  fitPattern(m,x,thread[x.thread]);
- for(const mat of m.strands)mat.color.copy(x.hairTint==='original'?mat.userData.baseColor:new C(tints[x.hairTint]).multiplyScalar(m.starter?2.6:1))
+ for(const mat of m.strands)mat.color.copy(x.hairTint==='original'?mat.userData.baseColor:new C(tints[x.hairTint]).multiplyScalar(m.starter?2.6:1));
+ tintEyes(m,x)
 }
 
 const thread={champagne:'#f8d484',silver:'#e9e5fa',copper:'#f29d71',ink:'#231b38',blush:'#ffd6e0',sage:'#89c2a1'};

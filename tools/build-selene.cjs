@@ -21,6 +21,7 @@ const out=path.join(__dirname,'../Companion-2.5/avatar/selene.vrm');
   await p.route('**/*',r=>{
    const url=new URL(r.request().url()), file=path.resolve(web,'.'+url.pathname);
    if(url.origin!==origin||!file.startsWith(web+path.sep))return r.abort();
+   if(url.pathname==='/surface.mjs')return r.fulfill({path:path.join(__dirname,'portrait-surface.mjs'),contentType:'text/javascript'});
    if(url.pathname==='/normal.jpg')return r.fulfill({body:normal,contentType:'image/jpeg'});
    if(url.pathname==='/editor/editor.js'){
     // Retain the already fitted meshes in memory before final encoding. Keep the
@@ -153,6 +154,8 @@ const out=path.join(__dirname,'../Companion-2.5/avatar/selene.vrm');
    const bufferView=doc.views.push(bytes)-1;j.bufferViews.push({});
    const source=j.images.push({bufferView,mimeType:'image/jpeg',name:'skin_normal'})-1;
    j.materials.find(m=>m.name==='body').normalTexture={index:j.textures.push({source,sampler:0})-1,scale:.36};
+   const {bakeSurface,packIndices}=await import('/surface.mjs');
+   await bakeSurface(doc);packIndices(doc);
    const result=writeGlb(doc);
    return new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(new Blob([result]))});
   });

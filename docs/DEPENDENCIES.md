@@ -2,7 +2,7 @@
 
 ## Selene
 
-The development build embeds a local VRM generated from CC0 inputs. See [asset notes](../Companion-2.5/AVATAR-SOURCES.md). There is no new runtime dependency. The generator requires two pinned checkouts and the existing Playwright test environment.
+The development build embeds a local VRM generated from CC0 inputs. See [asset notes](../Companion-2.5/AVATAR-SOURCES.md). The shaders adapt Three.js r169 and selected Apache-2.0 routines from three.ws. Their licenses ship with the app. There is no new runtime dependency. The generator requires two pinned checkouts and the existing Playwright test environment.
 
 
 [Installation](INSTALL.md) · [Support](OPERATIONS.md) · [Back to home](../README.md)

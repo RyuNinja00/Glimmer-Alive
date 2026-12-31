@@ -4,7 +4,7 @@
 
 1. Qualify the skinned starter on Windows with a real voice. Compare stills across poses, camera angles and body extremes. Repair scalp, sleeve, boot and seated contact artifacts.
 2. Restore garment-specific construction controls with validated, skinned templates. Keep mapped legacy slots, pins, new drawings and imported VRMs intact.
-3. Add authored gaze and gesture timing, spring and contact support, and measured adaptive quality. Improve eye highlights and hair materials before increasing texture sizes.
+3. Evaluate gaze timing during actual turn taking. Extend the five hair chains with contact constraints and profile shadow, strand and morph costs before increasing resolution.
 4. Trial a cancellable tool-result follow-up using existing approvals and short-lived evidence. Keep private rooms, direct device controls and STOP independent.
 
 

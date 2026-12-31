@@ -1,5 +1,11 @@
 # Selene • development build
 
+## See the updated portrait
+
+Open **Avatar → Close-up** on the bundled Selene. Choose **Auto** and **Waves** to see her gaze, asymmetric smile, relaxed eyelids and hair movement. Move the pointer slowly inside the preview. Drag horizontally to turn her. In Auto she follows small turns and lets her gaze relax at wider angles. The start of speech briefly delays an upcoming blink while allowing one in progress to finish. **Portrait** returns to the wider view. **Full length** shows how her hips and shoulders counterbalance over planted feet. Close-up resets the fit preview to standing. Imported models keep their own materials and the original framing options.
+
+The shader adds warm backlighting, cheek and lip color, small changes in surface roughness, iris depth and reflections. The reflections move with the eyes. The color selector changes iris pigment while preserving the whites. Try **Pause** to check the fit in a repeatable pose. When evaluating a new outfit, check both profiles as well as seated contact. Loose hair can pass through fabric, especially with unusual proportions or lifted panels.
+
 ## Create an outfit from a blank pattern
 
 For a first design, use **Avatar → Full length** and try this request.

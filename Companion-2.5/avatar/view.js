@@ -1,4 +1,8 @@
+import {prepareSkin} from './skin.js';
+import {prepareEyes,updateEyes} from './eyes.js';
+import {prepareHair,updateHair} from './hair.js';
 import * as T from './three.js';
+import {details,attention,moveBody,moveFace,orbitGaze,focus} from './motion.js';
 import {capture,releaseForm} from './form.js';
 import {seatPattern} from './panels.js';
 import {GLTFLoader} from './loader.js';
@@ -109,7 +113,7 @@ export async function parse(buf,starter){
   }
  }
  if(wardrobe){
-  for(const o of parts)for(const key of ['mouthSmileLeft','mouthSmileRight','browOuterUpLeft']){
+  for(const o of parts)for(const key of details){
    const i=o.morphTargetDictionary?.[key];if(i!==undefined)add(key,o,i,1)
   }
  }
@@ -135,7 +139,12 @@ export async function parse(buf,starter){
   const inv=bone.getWorldQuaternion(new T.Quaternion()).invert();
   c.axes=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(0,0,1)].map(v=>v.applyQuaternion(inv))
  }
- return {stage,parts,bones,cache,exp,head,starter,wardrobe,rig,textures:fitTextures(parts),version:e.VRMC_vrm?'1.0':'0.x',extra:{},name:String(v.meta?.name||v.meta?.title||'Imported character').slice(0,60)}
+ const model={stage,parts,bones,cache,exp,head,starter,wardrobe,rig,textures:fitTextures(parts),version:e.VRMC_vrm?'1.0':'0.x',extra:{},name:String(v.meta?.name||v.meta?.title||'Imported character').slice(0,60)};
+ if(wardrobe){
+  prepareSkin(model);prepareEyes(model);prepareHair(model,json);
+  if(model.updateHair)model.textures.mib+=Math.ceil(640*640*16/3/1048576)
+ }
+ return model
 }
 function release(node){
  const seen=new Set();
@@ -144,12 +153,12 @@ function release(node){
   m.dispose()
  }})
 }
-export function dispose(m){if(m){m.releasePattern?.();releaseForm(m);m.cleanup?.();m.releaseCut?.();release(m.stage)}}
+export function dispose(m){if(m){m.releasePattern?.();m.releaseHair?.();releaseForm(m);m.cleanup?.();m.releaseCut?.();release(m.stage)}}
 
 // Measure the posed surface once per look or stance, before idle motion. Bounds
 // include visible accessories and fitted panels. Some exports share attributes
 // across primitives, so ignore vertices outside the active index buffer.
-export function measureFrame({stage,bones}){
+export function measureFrame({stage,bones,wardrobe}){
  stage.updateMatrixWorld(true);
  const position=b=>new T.Vector3().setFromMatrixPosition(b.matrixWorld);
  const pivot=position(bones.hips),head=position(bones.head);
@@ -171,19 +180,19 @@ export function measureFrame({stage,bones}){
   }
  });
  if(!Number.isFinite(top+bottom+radius+crown+eyes)||top<=bottom)throw Error('Check visible avatar geometry.');
- return {top,bottom,eyes,pivot,head,radius:Math.sqrt(radius),crown:Math.sqrt(crown)}
+ return {top,bottom,eyes,pivot,head,portrait:!!wardrobe,radius:Math.sqrt(radius),crown:Math.sqrt(crown)}
 }
 
 // A cylinder around the resting pose fits every orbit without a zoom pulse.
 // In portrait the eyes sit near the upper third unless hair needs more room.
-export function frameCamera(camera,bounds,full,yaw){
+export function frameCamera(camera,bounds,full,yaw,detail=false){
  const {top,bottom,pivot,head,eyes,radius,crown}=bounds;
  const anchor=full?pivot:head,c=Math.cos(yaw),s=Math.sin(yaw);
  const slope=Math.tan(camera.fov*Math.PI/360),horizontal=.92*slope*camera.aspect;
  const widthFit=(full?radius:crown)*Math.hypot(1,1/horizontal);
  const distance=full?Math.max(widthFit,radius+(top-bottom)/(.92*2*slope)):
-  Math.max(widthFit,1.68,crown+(top-eyes)/(.72*slope));
- const center=full?(top+bottom)/2:Math.max(eyes-.34*distance*slope,top-.90*(distance-crown)*slope);
+  Math.max(widthFit,bounds.portrait?(detail?.84:1.23):1.68,crown+(top-eyes)/((detail?.82:.72)*slope));
+ const center=full?(top+bottom)/2:Math.max(eyes-(detail?.29:.34)*distance*slope,top-.90*(distance-crown)*slope);
  camera.position.set(c*anchor.x+s*anchor.z,center,distance+c*anchor.z-s*anchor.x)
 }
 
@@ -216,9 +225,9 @@ export function expressionTarget(expression,tone,exp){
  return {weights,roll,pitch,manual:expression!=='auto'}
 }
 const ease=(value,target,dt,speed)=>value+(target-value)*(1-Math.exp(-speed*dt));
-const smooth=n=>T.MathUtils.smoothstep(n,0,1);
-export function presence(){
- return {time:0,blinkAt:2+Math.random()*3,glanceAt:1.5+Math.random()*3,glance:0,
+export function presence(random=Math.random){
+ return {time:0,random,blinkAt:2+random()*3,blinkDuration:.18,glanceAt:2+random()*2,glance:0,
+  fixAt:.72+random()*.56,fixX:0,fixY:0,returned:-10,
   eyeX:0,eyeY:0,headX:0,headY:0,roll:0,pitch:0,face:{},mouth:0}
 }
 export function advancePresence(a,dt,target,x,y,mouth,held){
@@ -229,13 +238,11 @@ export function advancePresence(a,dt,target,x,y,mouth,held){
  }
  dt=clamp(dt,0,.10);
  a.time+=dt;
- if(a.time>=a.glanceAt){
-  a.glance=a.glance?0:(Math.random()<.5?-1:1)*(.042+.048*Math.random());
-  a.glanceAt=a.time+(a.glance?.30+.3*Math.random():2+Math.random()*4)
- }
- a.eyeX=ease(a.eyeX,x+a.glance,dt,25);
- a.eyeY=ease(a.eyeY,y+Math.abs(a.glance)*.32,dt,23);
- a.headX=ease(a.headX,x+a.glance*.35,dt,5);
+ const blink=attention(a);
+ const glance=a.focusUntil>a.time?0:a.glance;
+ a.eyeX=ease(a.eyeX,x+glance,dt,25);
+ a.eyeY=ease(a.eyeY,y+Math.abs(glance)*.32,dt,23);
+ a.headX=ease(a.headX,x+glance*.35,dt,5);
  a.headY=ease(a.headY,y*.6,dt,5);
  a.roll=ease(a.roll,target.roll,dt,3.2);
  a.pitch=ease(a.pitch,target.pitch,dt,3.2);
@@ -243,9 +250,7 @@ export function advancePresence(a,dt,target,x,y,mouth,held){
  if(target.manual)a.face={...target.weights};
  else for(const name of ['happy','relaxed','sad','surprised','angry'])
   a.face[name]=ease(a.face[name]||0,target.weights[name]||0,dt,5);
- const age=a.time-a.blinkAt;
- if(age>.18)a.blinkAt=a.time+2.25+Math.random()*3.9;
- return smooth(age/.055)*(1-smooth((age-.069)/.111))
+ return blink
 }
 function applyWeights(exp,values){
  for(const list of Object.values(exp))for(const {obj,i} of list)obj.morphTargetInfluences[i]=0;
@@ -257,9 +262,29 @@ export function viewer(host,fail){
  const canvas=renderer.domElement;host.replaceChildren(canvas);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frame);fail('3D rendering paused. Reload the page to retry.')});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(25,1,.02,50);
- scene.add(new T.HemisphereLight(0xfff3eb,0xe0c3ce,1.24));
- const light=(color,power,x,y,z)=>{const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l)};
- light(0xffefda,2.26,3.9,3,4);light(0xffc397,2.33,-2,3,-3);light(0xd0e1ff,.64,-4,1.6,2);
+ const ambient=new T.HemisphereLight(0xfff3eb,0xe0c3ce,1.24);scene.add(ambient);
+ const light=(color,power,x,y,z)=>{const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);return l};
+ const key=light(0xffefda,2.26,3.9,3,4),rim=light(0xffc397,2.33,-2,3,-3),fill=light(0xd0e1ff,.64,-4,1.6,2);
+ scene.add(key.target);
+ renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const shadow=key.shadow;
+ shadow.mapSize.set(1024,1024);shadow.bias=-.00018;shadow.normalBias=.0016;shadow.intensity=.58;
+ function lighting(m){
+  const studio=!!m.wardrobe;
+  key.castShadow=renderer.shadowMap.enabled=studio;
+  key.target.position.y=studio?1.36:0;
+  key.position.set(...(studio?[3.55,4.5,4.2]:[3.9,3,4]));
+  key.color.setHex(studio?0xfff2e5:0xffefda);key.intensity=studio?2.87:2.26;
+  rim.position.set(...(studio?[-2.5,2.7,-3.8]:[-2,3,-3]));
+  rim.color.setHex(studio?0xffbd96:0xffc397);rim.intensity=studio?3.65:2.33;
+  fill.intensity=studio?.52:.64;ambient.intensity=studio?.83:1.24;
+  if(studio)for(const o of m.parts){
+   const name=o.material.name;
+   o.receiveShadow=true;
+   o.castShadow=/^(body|cloth_|hair_)/.test(name)
+  }
+ }
+ let detail=false;
  let dirty=true,last=0,full=false,m=null,yaw=0,drag=null,gaze=0,vertical=0,held=false,check='stand',look={},tone='',sound=null,voice=false,frame=0;
  let bounds=null,a=presence();
  function detach(){
@@ -272,7 +297,7 @@ export function viewer(host,fail){
  }
  function draw(dt){
   if(!m||!host.clientWidth||!host.clientHeight||document.hidden)return;
-  const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.5,devicePixelRatio,980/Math.max(w,h));
+  const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1.6,devicePixelRatio,(m.wardrobe?1440:980)/Math.max(w,h));
   if(canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale)){
    dirty=true;renderer.setSize(w*scale,h*scale,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
@@ -294,8 +319,8 @@ export function viewer(host,fail){
    if(stance==='reach')rotate(arm,2,dir*2.02);
    else if(m.draft?.meshes.length&&arm)rotate(arm,2,dir*(seated?.41:.105));
    if(m.wardrobe){
-    if(seated)rotate(arm,0,-.32);
-    rotate(bones[side+'LowerArm'],0,seated?-1.32:-.17);
+    if(seated)rotate(arm,0,-.20);
+    rotate(bones[side+'LowerArm'],0,seated?-1.10:-.17);
     rotate(bones[side+'Hand'],2,-dir*.065);
     for(const digit of ['Index','Middle','Ring','Little']){
      rotate(bones[side+digit+'Proximal'],2,-dir*.21);
@@ -303,13 +328,14 @@ export function viewer(host,fail){
     }
    }
    if(walking){rotate(thigh,0,.25*step);rotate(knee,0,.25*Math.max(0,step));rotate(arm,1,.25*wave)}
-   if(seated){rotate(thigh,0,-1.48);rotate(knee,0,1.51);rotate(arm,1,-dir*.42)}
+   if(seated){rotate(thigh,0,-1.48);rotate(knee,0,1.51);rotate(arm,1,-dir*(m.wardrobe?.49:.42))}
   }
   m.drape?.(seated);
   seatPattern(m,seated);
   if(!bounds){
    stage.rotation.y=0;
    applyWeights(exp,m.extra);
+   updateHair(m,0,true);
    bounds=measureFrame(m)
   }
   let mouth=0;
@@ -319,33 +345,42 @@ export function viewer(host,fail){
    mouth=vowelFrame(a,pcm,spectrum,rate,dt)
   }else if(voice&&!held)mouth=.12+.54*Math.abs(Math.sin(13*t+.55*Math.sin(4*t)));
   const target=expressionTarget(look.expression,tone,exp);
-  const blink=advancePresence(a,dt,target,gaze,vertical,mouth,held);
-  const tilt=look.pose==='inquisitive'?.095:look.pose==='gentle'?-.066:0;
-  if(bones.chest)bones.chest.position.y+=.003*Math.sin(1.57*t+.14*Math.sin(.53*t))/stage.scale.y;
-  const turn=m.wardrobe&&look.expression==='auto'?.065+a.roll*.52:0;
-  rotate(bones.head,1,.024*Math.sin(t*.72)+a.headX+turn);
-  rotate(bones.head,2,.017*Math.sin(t*.87)+tilt+(tilt?0:a.roll));
-  rotate(bones.head,0,.013*Math.sin(t*1.61)+a.headY+(look.pose==='gentle'?.05:a.pitch));
+  const orbit=m.wardrobe&&!target.manual&&!held?orbitGaze(yaw):0;
+  const blink=advancePresence(a,dt,target,gaze+orbit,vertical,mouth,held);
   const value={...m.extra,...a.face,blink,blinkLeft:exp.blink?0:blink,blinkRight:exp.blink?0:blink};
-  const gx=a.eyeX-.55*a.headX-turn*.9,gy=a.eyeY-.5*a.headY+(m.wardrobe?.039:0);
-  if(bones.leftEye&&bones.rightEye){
-   for(const k of ['leftEye','rightEye']){
-    rotate(bones[k],1,gx);rotate(bones[k],0,gy)
-   }
+  if(m.wardrobe){
+   moveBody(m,a,stance,held);
+   moveFace(m,a,look,held,value)
   }else{
-   value[gx>=0?'lookLeft':'lookRight']=Math.min(.6,Math.abs(gx)*3.1);
-   value[gy>=0?'lookDown':'lookUp']=Math.min(.5,Math.abs(gy)*3.5)
-  }
-  if(m.wardrobe&&look.expression==='auto'){
-   const strength=(a.face.happy||0)*(1-a.mouth);
-   value.mouthSmileLeft=.38*strength;
-   value.mouthSmileRight=.14*strength;
-   value.browOuterUpLeft=.35*strength
+   const tilt=look.pose==='inquisitive'?.095:look.pose==='gentle'?-.066:0;
+   if(bones.chest)bones.chest.position.y+=.003*Math.sin(1.57*t+.14*Math.sin(.53*t))/stage.scale.y;
+   rotate(bones.head,1,.024*Math.sin(t*.72)+a.headX);
+   rotate(bones.head,2,.017*Math.sin(t*.87)+tilt+(tilt?0:a.roll));
+   rotate(bones.head,0,.013*Math.sin(t*1.61)+a.headY+(look.pose==='gentle'?.05:a.pitch));
+   const gx=a.eyeX-.55*a.headX,gy=a.eyeY-.5*a.headY;
+   if(bones.leftEye&&bones.rightEye){
+    for(const k of ['leftEye','rightEye']){
+     rotate(bones[k],1,gx);rotate(bones[k],0,gy)
+    }
+   }else{
+    value[gx>=0?'lookLeft':'lookRight']=Math.min(.6,Math.abs(gx)*3.1);
+    value[gy>=0?'lookDown':'lookUp']=Math.min(.5,Math.abs(gy)*3.5)
+   }
   }
   mixMouth(a,exp,value);
   applyWeights(exp,value);
-  stage.rotation.y=yaw+(held?0:.021*Math.sin(t*.55));
-  frameCamera(camera,bounds,full,yaw);
+  updateEyes(m,dt,held);
+  stage.rotation.y=yaw+(held||m.wardrobe?0:.021*Math.sin(t*.55));
+  updateHair(m,dt,held);
+  frameCamera(camera,bounds,full,yaw,detail);
+  if(m.wardrobe){
+   const range=full?1.34:.58;
+   const c=shadow.camera;
+   if(c.top!==range){
+    c.top=c.right=range;c.left=c.bottom=-range;c.near=3;c.far=10;c.updateProjectionMatrix();
+   }
+   const y=full?.9:1.36;key.target.position.y=y;key.position.y=y+3.14
+  }
   renderer.render(scene,camera)
  }
  function loop(ts){frame=requestAnimationFrame(loop);if(ts-last<32)return;const elapsed=ts-last;last=ts;try{draw(elapsed*.001)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}}
@@ -354,20 +389,23 @@ export function viewer(host,fail){
   dirty=true;
   if(drag!==null){yaw+=(e.clientX-drag)*.012;drag=e.clientX}
   else{
+   if(m?.wardrobe&&!held)focus(a);
    gaze=clamp(e.offsetX/canvas.clientWidth-.5,-.5,.5)*.22;
    vertical=clamp(e.offsetY/canvas.clientHeight-.5,-.5,.5)*.14
   }
  };
  canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>{gaze=vertical=0;dirty=true};
  return {
-  put(x){dirty=true;bounds=null;a=presence();if(m){scene.remove(m.stage);dispose(m)}m=x;scene.add(m.stage);yaw=0;this.show(true)},
+  put(x){dirty=true;bounds=null;a=presence();if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
+  detail(yes){dirty=true;detail=!!yes},
   show(yes){dirty=true;cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},
   fit(v){dirty=true;if(v!==check)bounds=null;check=v;if(check!=='stand')full=true;return full},
   look(x,feel){dirty=true;if(look!==x)bounds=null;look=x;tone=feel},
   // SpeechSynthesis supplies start/end events but no PCM for this analyser.
-  voice(v){voice=v;if(v)a.vowels=null},
+  voice(v){if(v&&!voice&&m?.wardrobe&&!held)focus(a,true);voice=v;if(v)a.vowels=null},
   audio(node,ctx){
    detach();voice=false;a.vowels=null;
+   if(m?.wardrobe&&!held)focus(a,true);
    const an=ctx.createAnalyser(),rate=ctx.sampleRate;
    // About 22 ms per window. Keep the spectral resolution similar across devices.
    an.fftSize=2**clamp(Math.round(Math.log2(rate*.022)),5,15);
@@ -376,7 +414,7 @@ export function viewer(host,fail){
    node.connect(an);node.addEventListener('ended',detach)
   },
   quiet(){detach();voice=false;a.mouth=0;a.vowels=null},pause(){dirty=true;return held=!held},zoom(){dirty=true;return full=!full},center(){dirty=true;yaw=gaze=vertical=0},
-  close(){cancelAnimationFrame(frame);detach();dispose(m);m=null;renderer.dispose();canvas.remove()}
+  close(){cancelAnimationFrame(frame);detach();dispose(m);m=null;shadow.dispose();renderer.dispose();canvas.remove()}
  }
 }
 

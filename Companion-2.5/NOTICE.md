@@ -12,3 +12,17 @@ The standalone memory, recap, relationship and project features were implemented
 ## Avatar renderer
 
 Three.js r169, GLTFLoader and BufferGeometryUtils are bundled under the MIT license in avatar/LICENSE.txt. The two add-ons use local module paths. Upstream source is at https://github.com/mrdoob/three.js/tree/r169 . Companion supplies its own VRM binding code and wardrobe adapter. The Selene model combines CC0 MakeHuman assets processed by VRM Avatar Maker and a CC0 pore normal from CharacterCreator. See [asset provenance and rebuild steps](AVATAR-SOURCES.md). No online avatar service is required.
+
+The backlight computation in avatar/skin.js adapts [SubsurfaceScatteringShader.js from r169](https://github.com/mrdoob/three.js/blob/r169/examples/jsm/shaders/SubsurfaceScatteringShader.js). Copyright © 2010-2024 three.js authors. See [the included MIT license](avatar/LICENSE.txt).
+
+### @three-ws/agent-3d
+
+Copyright 2026 three.ws
+
+Licensed under the Apache License, Version 2.0. See [ThreeWS-LICENSE.txt](ThreeWS-LICENSE.txt). [Source revision eb26adc99c9f439c9606836071187db5147fec0f](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/shared/realism). The following files contain modified shader routines.
+
+- `avatar/hair.js` adapts `hair-shading.js` for a known ribbon UV layout. It takes jitter from the existing strand atlas and uses the three directional lights in the local scene.
+- `avatar/eyes.js` adapts `eye-shading.js` for a two-eye atlas. The eye joint frame replaces the generic UV reconstruction and the original tint controls remain active.
+- `avatar/skin.js` adapts the thin-edge lighting from `skin-sss.js` and the cavity response from `skin-detail.js` to the r169 standard material and baked surface visibility.
+
+Other third-party portions identified in the upstream NOTICE relate to the separate viewer, Sonar and QR generator. These portions are absent from this build.

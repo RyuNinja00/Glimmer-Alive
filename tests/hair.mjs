@@ -1,0 +1,61 @@
+// Run with node tests/hair.mjs. Load the bundled rig and skip image decoding.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {prepareHair,updateHair} from '../Companion-2.5/avatar/hair.js';
+import {reshape} from '../Companion-2.5/avatar/form.js';
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:64,height:64,close(){}});
+globalThis.ProgressEvent??=class{};
+const {parse,dispose}=await import('../Companion-2.5/avatar/view.js');
+const bytes=readFileSync(new URL('../Companion-2.5/avatar/selene.vrm',import.meta.url));
+const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
+const load=starter=>parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),starter);
+const own=await load(false);
+prepareHair(own,json);updateHair(own,1/60,false);
+assert(!own.stage.getObjectByName('SeleneLocks')&&!own.updateHair);
+dispose(own);
+
+const m=await load(true);
+prepareHair(m,json);
+const piece=m.stage.getObjectByName('SeleneLocks'),waves=m.parts.find(o=>o.name==='hair_waves');
+assert.equal(piece.parent,m.bones.head);
+prepareHair(m,json);
+assert.equal(m.bones.head.children.filter(n=>n.name===piece.name).length,1);
+const roots=json.extensions.VRMC_springBone.springs.map(s=>m.stage.getObjectByName(json.nodes[s.joints[0].node].name));
+assert.equal(roots.length,5);
+const initial=roots.map(r=>r.quaternion.clone()),head=m.bones.head,neutral=head.quaternion.clone();
+const p=piece.geometry.attributes.position;
+const bounded=()=>assert(p.array.every(n=>Number.isFinite(n)&&Math.abs(n)<.85));
+waves.visible=true;reshape(m,{hairstyle:'waves'});updateHair(m,0,true);
+bounded();
+const original=p.array.slice(),chestnut=piece.material.color.clone();
+assert(piece.material.map.image.data.some((n,i)=>i%4===3&&n>0&&n<255));
+assert(piece.geometry.index.count/3<15000);
+function response(fps){
+ head.quaternion.copy(neutral);updateHair(m,0,true);
+ head.rotation.set(.04,.24,-.08);
+ for(let i=0;i<fps/5;i++)updateHair(m,1/fps,false);
+ bounded();return roots.map((b,i)=>b.quaternion.angleTo(initial[i]))
+}
+const angles=response(30);
+assert(angles.every(a=>a>.01&&a<.25),'each chain follows the moving head');
+for(const fps of [60,120])assert(response(fps).every((n,i)=>Math.abs(n-angles[i])<.002));
+updateHair(m,0,true);
+const still=p.array.slice();
+assert.notDeepEqual(still,original);
+response(60);updateHair(m,.5,false);
+assert.deepEqual(p.array,still,'a suspended frame clears spring velocity');
+waves.visible=false;updateHair(m,1/60,false);
+assert(!piece.visible&&roots.every((b,i)=>b.quaternion.equals(initial[i])));
+head.quaternion.copy(neutral);waves.visible=true;waves.material.color.setHex(0x888899);
+reshape(m,{hairstyle:'waves',hairLength:'longer',hairVolume:'full',torso:'shorter',bust:'full'});
+updateHair(m,1/60,false);bounded();
+assert(piece.visible&&!piece.material.color.equals(chestnut));
+assert.notDeepEqual(p.array,original);
+const resources=[piece.geometry,piece.material,piece.material.map],released=[];
+for(const r of resources)r.addEventListener('dispose',()=>released.push(r));
+m.releaseHair();updateHair(m,0,true);dispose(m);
+assert(!piece.parent&&!m.updateHair&&!m.releaseHair);
+assert.equal(released.length,3);
+assert(resources.every(r=>released.includes(r)));
+console.log('PASS starter-only hair, five chains at 30/60/120 fps, pause, refit, tint, visibility and disposal');

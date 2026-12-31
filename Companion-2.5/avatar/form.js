@@ -128,11 +128,11 @@ export function deformation(r,x){
  const fingers=size(x.hands),shoe=size(x.feet);
  const lift=(s.hips-s.ankle)*leg+s.ankle*shoe;
  const neckLift=(s.neck-s.hips)*torso,topLift=neckLift+lift;
- const eyeY=r.eye.y+(r.calibration.eyes||0)*.001,mouthY=eyeY-.063*S+(r.calibration.mouth||0)*.001;
+ const eyeY=r.eye.y+(r.calibration.eyes||0)*.001,mouthY=eyeY-(r.starter?.060*r.unit:.063*S)+(r.calibration.mouth||0)*.001;
  const eyeX=clamp(r.half,.028,.063)+(r.calibration.spacing||0)*.001;
  const faceZ=head.z+(r.calibration.depth||0)*.001;
  const tint=colors[x.skin],lip=colors[x.lipTint],boot=colors[x.shoeTint];
- function transform(v,out,role='',color=null){
+ function transform(v,out,role='',color=null,lipMask){
   const {x:px,y,z:pz}=v,dx=px-hip.x,dz=pz-hip.z,X=abs(dx);
   const side=dx>0?'left':'right';
   // Infer sides from exported geometry. Some authoring programs mirror X.
@@ -166,7 +166,7 @@ export function deformation(r,x){
      if(lip&&role!=='eye'&&role!=='brows'){
       // A lip surface can share a face atlas. Keep the color mask much
       // narrower than the deformation kernel around the mouth.
-      const vermilion=front*bell(A,.024)*bell((y-mouthY)/S,.0054);
+      const vermilion=lipMask??front*bell(A,.024)*bell((y-mouthY)/S,.0054);
       color.lerp(lip,role==='mouth'?1:clamp(vermilion*1.16,0,1))
      }
      if(role==='surface'&&cheekMask>.25&&A<.086&&Y>-.058&&Y<-.013){
@@ -234,7 +234,9 @@ function write(e,r,warp,paint){
  const role=r.rank.get(mat)||e.type;
  if(paint&&mat.color&&role!=='cloth'&&(role!=='hair'||r.hairColor)&&(role!=='eye'||r.eyeColor)){
   if(!e.rgb)e.rgb=new T.BufferAttribute(new Float32Array(p.count*3),3);
-  if(!e.paint){e.paint=mat.clone();e.paint.vertexColors=true}
+  if(!e.paint){e.paint=mat.clone();e.paint.vertexColors=true;
+   e.paint.onBeforeCompile=mat.onBeforeCompile;e.paint.customProgramCacheKey=mat.customProgramCacheKey
+  }
   e.paint.color.copy(mat.color);o.material=e.paint;
   g.setAttribute('color',e.rgb)
  }else{
@@ -246,7 +248,7 @@ function write(e,r,warp,paint){
  const color=o.material===e.paint?c:null;
  for(let i=0;i<p.count;i++){
   if(color)c.setRGB(1,1,1);
-  warp(v.fromArray(rest,i*3),d,role,color);
+  warp(v.fromArray(rest,i*3),d,role,color,r.starter?g.attributes._complexion?.getY(i):undefined);
   if(skin){
    for(let j=0;j<4;j++){
     const w=weights.getComponent(i,j);if(!w)continue;
@@ -266,7 +268,9 @@ function write(e,r,warp,paint){
  }
  e.pos.needsUpdate=true;if(color)e.rgb.needsUpdate=true;
  g.setAttribute('position',e.pos);
- if(normal){g.setAttribute('normal',e.normalEdit);g.computeVertexNormals()}
+ // Preserve the welded normals and their matching morph offsets across UV
+ // seams and split wardrobe boundaries on the baked adult body.
+ if(normal&&!g.attributes.portraitRest){g.setAttribute('normal',e.normalEdit);g.computeVertexNormals()}
  g.computeBoundingSphere();g.computeBoundingBox()
 }
 function restore(e){

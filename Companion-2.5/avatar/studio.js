@@ -312,6 +312,8 @@ window.atelier=(()=>{
     store.list[id]=file.name.slice(0,70)
    }
    viewer.put(candidate);model=candidate;candidate=null;
+   $v('Detail').hidden=!model.wardrobe;
+   detail(false);
    store.id=loaded=id;info=choices;prior=[];current=outfit;
    if(!first&&matchMedia('(prefers-reduced-motion: no-preference)').matches)$v('Display').animate([{opacity:.25},{opacity:1}],{duration:240});
    controls();creativeUI();apply(current,store.reasons[id]||'',false);updateList();memoryUI();sync();
@@ -585,9 +587,21 @@ window.atelier=(()=>{
  $v('Undo').onclick=()=>{const last=prior[0];
   if(!last)tell('No earlier preview for this model.');
   else if(preview(last.look,last.why,false))prior.shift()};
- $v('Zoom').onclick=()=>{$v('Zoom').textContent=viewer?.zoom()?'Portrait':'Full length'};
+ function detail(on){
+  viewer?.detail(on);
+  $v('Detail').setAttribute('aria-pressed',String(on));
+  $v('Detail').textContent=on?'Portrait':'Close-up'
+ }
+ $v('Detail').onclick=()=>{
+  if(!viewer||!model?.wardrobe)return;
+  $v('Fit').value='stand';
+  if(viewer.fit('stand'))viewer.zoom();
+  $v('Zoom').textContent='Full length';
+  detail($v('Detail').getAttribute('aria-pressed')!=='true')
+ };
+ $v('Zoom').onclick=()=>{detail(false);$v('Zoom').textContent=viewer?.zoom()?'Portrait':'Full length'};
  $v('Reset').onclick=()=>viewer?.center();
- $v('Fit').onchange=()=>{if(viewer?.fit($v('Fit').value))$v('Zoom').textContent='Portrait'};
+ $v('Fit').onchange=()=>{detail(false);if(viewer?.fit($v('Fit').value))$v('Zoom').textContent='Portrait'};
  $v('Pose').onclick=()=>{$v('Pose').textContent=viewer?.pause()?'Animate':'Pause'};
  $v('Enable').onchange=()=>{if(!viewer||!model||dead){$v('Enable').checked=false;return}store.active=$v('Enable').checked;sync();write()};
  $v('Models').onchange=async e=>{if(await open(e.target.value))write();else updateList()};

@@ -2,6 +2,17 @@
 
 ## Selene branch
 
+For the second Selene pass use the following checks from the source checkout.
+
+| Command | What it checks |
+| --- | --- |
+| `node tests/surface.mjs` | Reads GLB accessors independently. Checks masks, skin weights, triangle area, reconstructed normals on all facial shapes, full closure and winks. |
+| `node tests/selene_motion.mjs` | Exercises 1,800 standing poses plus blink timing at 30, 60 and 120 Hz. Checks stance, gaze, camera turns, speech onset during a blink, mouth blending, manual overrides and pause. |
+| `node tests/hair.mjs` | Exercises spring reset, refit, switching, dye and resource disposal at three simulation rates. |
+| `node tests/eyes.mjs` | Reads WebGL pixels in isolated Chromium. Checks five tints, unchanged whites, restored pigment, gaze, blink and import isolation. Requires Playwright. |
+
+The Linux tests use software WebGL. They establish neither native Windows frame rates nor memory headroom with an active language model. The timing tests exercise the solver independently of display rate.
+
 Run `node tests/view_fidelity.mjs`, `node tests/freeform.mjs`, `node tests/fit_stress.mjs` and `node tests/reference.mjs` in addition to the offline suites below. Check avatar, imports, evolution, freeform, conflicts and tools in the browser harness. The headless geometry suite stubs bitmap decoding. Chromium exercises actual textures. The evolution test now checks reuse and disposal of 25 skinned primitives through 36 refits and ten coverage masks. Synthetic vowel pairs test routing and easing. They cannot establish the quality of natural speech. Earlier acceptance results for different models and rigs below are historical.
 
 On Windows verify the default portrait, turn through both profiles, check the five poses and switch each garment. Reopen a copy of an older look and verify policies, custom panels and persistence. Exercise both voice backends and an interrupted answer with a disposable account.
