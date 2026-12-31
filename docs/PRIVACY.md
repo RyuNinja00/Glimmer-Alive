@@ -1,6 +1,6 @@
 # Data map and privacy controls
 
-**Studio body** stores size and the secondary movement switch under studioShape in the local wardrobe. Reset body restores their defaults. These controls are separate from garment JSON, ratings, design prompts and profile memory.
+**Studio body** stores size, width, vertical position, fullness, spacing and the movement switch under studioShape in the local wardrobe. Reset body restores their defaults. These controls are separate from garment JSON, ratings, design prompts and profile memory. Transferring a silhouette to the studio clears the selected photos. The estimate stays in the current preview until you save it or change a body control. The skin shader uses temporary statistics from the studio portrait. It does not write a skin map or copy identifying marks from photographs.
 
 **Selene Atelier** reads garment references in the browser. Local JSON exports contain dimensions, color and optional construction choices. The Like and Dislike controls explicitly save up to 12 rated designs in the protected wardrobe alongside the optional automatic styling switch. Clear ratings to remove them. Remove exported JSON separately. Model design requests include the brief, choices, color and summary of preferences, including the construction of a similar liked design if available. The existing notes option controls additional preferences. The automatic studio opt-in also enables a short description of the worn design in appearance context. Photo pixels, local filenames and mesh arrays stay out of the prompt.
 

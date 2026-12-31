@@ -1,5 +1,11 @@
 # Start here in a new development chat
 
+## Cloth and portrait pass
+
+Based on 133432b on dev/realistic-human. See [the controls](../Companion-2.5/AVATAR.md) and [test commands](TESTING.md). No model weights or network setup required. Legacy size and motion settings are accepted. Earlier versions ignore the new shape fields and can discard them on save. Keep a separate installation for rollback.
+
+The moving surface constraints are calibrated for the bundled studio figure. The seated pose uses the fitted lining at the lap fold. Next, profile the solver on native Windows, test transitions with denser collision sampling and compare the photo estimates with consented, measured reference silhouettes. An independent loose dress would require a new pattern, seam topology and obstacle tests.
+
 ## Studio size and motion
 
 Based on 8dbb490. See [the setup guide](../Companion-2.5/AVATAR.md) and [motion checks](TESTING.md). The optional studioShape wardrobe entry defaults to the previous 100% projection with secondary motion on. Older builds ignore this entry. To roll back, use the old build in its own directory. Next compare slow and fast frame rendering on native Windows and review any new loose garments at the boundaries of the size range.

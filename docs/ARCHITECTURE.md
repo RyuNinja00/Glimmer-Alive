@@ -1,10 +1,22 @@
 # Architecture and maintenance map
 
+## Studio cloth
+
+After posing, avatar/dress.js evaluates the rest shape and local springs, updates the body and trims, then samples the posed surface. The fitted layer sends its measured positive torso strain back to the spring stiffness on the next frame. This is a reduced coupling, with no finite element solve.
+
+avatar/cloth.js integrates world-space particles under gravity. Each substep lasts at most 1/90 second. Four extended position-based dynamics iterations solve horizontal, vertical, diagonal and second-neighbour distance constraints with separate compliances. Moving collision planes constrain displacement and tangential friction against each pattern guide. Pleats also separate nearby non-neighbour particles with a spatial hash. Pinned points follow the skeleton. There is no general continuous triangle contact solver, inter-garment friction or external furniture collider.
+
+Five closed charts sample the torso and limbs. Refitting updates their rest lengths. An RGBA8 map carries lift, two slip components and strain to a separate outer shell with the body's topology. Its fitted lining also carries the pattern at sewn contact regions. The shell uses a shorter draw range at the seated hip fold. Two pleat sheets and four tail sheets in the teal pattern use the same solver and interpolate the results to denser meshes. Bow loops keep their structured shape.
+
+avatar/dermis.js measures trimmed cheek and forehead color in sRGB, converts to linear light, and blends into the collar. It estimates grain and pigment density from dark local residuals. Stationary 3D noise in rest coordinates supplies the spatial distribution. A future full-body pipeline could use exposed skin regions with confidence weighting after white balance and clothing segmentation.
+
+The solver follows the [XPBD formulation](https://mmacklin.com/xpbd.pdf). The shape controls draw on [3D shape analysis](https://link.springer.com/article/10.1186/s40691-026-00474-x). [NeDO](https://ankachan.github.io/Projects/NeDO/) and [NatuPy](https://github.com/mino-minomushi/NatuPy) are research references. No model weights or code from either are bundled.
+
 ## Studio body deformation
 
 The shared rig calls the local spring solver in avatar/bust.js after updating bone matrices. Two rib anchors supply inertial acceleration and tilt relative to upright gravity. Size and garment support change the response. Bounded integration steps, pose resets and a motion switch prevent stale velocities when resuming playback. The rest surface already accounts for gravity while standing.
 
-The body and chest trim use the same precomputed front surface weights. Each frame starts with cached bind positions and transforms normals by the cofactor of the deformation gradient. A reach transition refreshes the cache with the corrected shoulders. Material coordinates stay attached to the mesh. This is an approximation for fitted garments and anchored accessories. Free cloth dynamics require a separate solver.
+The body and chest trim use the same precomputed front surface weights. Each frame starts with cached bind positions and transforms normals by the cofactor of the deformation gradient. A reach transition refreshes the cache with the corrected shoulders. Material coordinates stay attached to the mesh. Different falloffs for depth and lateral displacement protect the outer crease.
 
 ## Studio foundation and fitted clothing
 
@@ -12,7 +24,7 @@ The bundled studio animation builds avatar/foundation.js once on a 3.6 mm lattic
 
 The local image reader in avatar/couture.js estimates bounded measurements and suggests a cut from hue, row extent, occupancy and gaps. avatar/seam.js normalizes named techniques and ranks explicit local ratings. avatar/lace-panel.js versions asynchronous requests and file selections. The studio bridge in avatar/studio.js reuses style_plan and wardrobe revisions, checks permissions before and after inference, and leaves the regular wardrobe, imported models and face controls separate.
 
-avatar/embroidery.js shades fitted layers in rest coordinates. avatar/dress.js binds separate ribbons and pleats and projects hip vertices against the body field. Standing and walking follow the hip rotation. Sitting uses a separate lap and seat shape. This is pose-specific deformation. The previous fitting stays active until a candidate is built. Changing or removing the outfit retires accessories, material and texture resources without changing the body topology.
+avatar/embroidery.js shades fitted layers in rest coordinates. avatar/dress.js binds separate ribbons and pleats and projects hip vertices against the body field. Standing and walking follow the hip rotation. Sitting uses a separate lap and seat shape. The moving guides supply the contact constraints for the cloth solver. The previous fitting stays active until a candidate is built. Changing or removing the outfit retires accessories, material and texture resources without changing the body topology.
 
 [Handoff](HANDOFF.md) · [Validation](TESTING.md) · [Privacy](PRIVACY.md)
 

@@ -177,15 +177,48 @@ assert.deepEqual(shared.attributes.position.array,rest);
 // Use the animated bones too, so a disconnected solver or an accessory
 // that updates only while resizing cannot pass on synthetic traces alone.
 const stride=presence(()=>.4,true),look={expression:'auto',pose:'natural'};
-let travel=0,follow=0;
+if(process.argv.includes('--stride')){
+ // Two uninterrupted steps, a resize in each direction and settling.
+ // Inspect the instant after changing a control as well as the posed frame.
+ const parts=scene.getObjectByName('Lace ensemble').children;
+ let probes=0,crossed=0;
+ function probe(i,label){
+  rig.skeleton.update();
+  const result=crossings(parts,[live.foundation]);
+  if(result.length)console.log(label,i,result.length,result.slice(0,4));
+  probes++;crossed+=result.length
+ }
+ for(let i=0;i<150;i++){
+  if(i>=12&&i<=132&&i%3===0){
+   const u=(i-12)/120,p=.5-.5*Math.cos(2*Math.PI*u);
+   live.setStudioShape({size:50+Math.round(p*95),motion:true,width:Math.round(p*140-70),
+    drop:Math.round(p*160-80),spacing:Math.round(60*Math.sin(u*2*Math.PI)),fullness:Math.round(p*150-75)});
+   probe(i,'resize')
+  }
+  stride.time=i/60;
+  live.pose(stride,look,'walk',false,0);probe(i,'posed')
+ }
+ console.log('Continuous walk and resize',{probes,crossed});
+ live.dispose();assert.equal(crossed,0);process.exit(0)
+}
+if(process.argv.includes('--shell')){
+ const {shellSweep}=await import('./shell.mjs');
+ shellSweep(live,stride,look,crossings);live.dispose();process.exit(0)
+}
+let travel=0,follow=0,hem=0,panel=0;
 const bowRest=trim.getY(140);
 for(let i=0;i<90;i++){
  stride.time=i/60;
  live.pose(stride,look,'walk',false,0);
  travel=Math.max(travel,Math.abs(p.getY(peak)-rest[3*peak+1]));
- follow=Math.max(follow,Math.abs(trim.getY(140)-bowRest))
+ follow=Math.max(follow,Math.abs(trim.getY(140)-bowRest));
+ const drape=scene.getObjectByName('Lace ensemble').children[0].userData.cloth;
+ hem=Math.max(hem,drape.travel);
+ panel=Math.max(panel,live.foundation.userData.panels[0].travel);
+ assert(Number.isFinite(drape.strain)&&drape.strain<.25);
 }
-console.log('Walking motion, mm',{body:travel*1000,ribbon:follow*1000});
+console.log('Walking motion, mm',{body:travel*1000,ribbon:follow*1000,pleat:hem*1000,panel:panel*1000});
+assert(hem>.004&&hem<.022&&panel>.0001&&panel<.007);
 assert(travel>.0003&&travel<.014&&follow>.00001);
 live.pose(stride,look,'walk',true,0);
 assert.equal(trim.getY(140),bowRest);

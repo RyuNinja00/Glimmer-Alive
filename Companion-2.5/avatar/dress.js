@@ -1,6 +1,8 @@
+import {pigment,complexionChart} from './dermis.js';
+import {loose,fitted} from './cloth.js';
 import {resolve,original} from './seam.js';
 import {dynamics,bindBust} from './bust.js';
-import {foundation,contour,bustWeight} from './foundation.js';
+import {foundation,contour,bustWeight,spread} from './foundation.js';
 import * as T from './three.js';
 import {smooth,mix,clamp} from './rebuild.js';
 import {recipe} from './couture.js';
@@ -38,7 +40,7 @@ function flounce(color){
  return m
 }
 
-export function tailor(rig,body,groups){
+export function tailor(rig,body,groups,photo,points){
  const base=body.geometry,first=groups[0].first;
  const {hips,upperChest}=rig.positions,sy=(upperChest.y-hips.y)/.406;
  const head=[];
@@ -46,11 +48,57 @@ export function tailor(rig,body,groups){
   const [a,b,c]=base.index.array.subarray(j,j+3);
   if(Math.min(a,b,c)<first)head.push(a,b,c)
  }
- const tone=new T.Color().fromBufferAttribute(base.attributes.color,first).lerp(new T.Color(0xe8ae91),.43);
+ const collar=new T.Color();
+ for(let i=0;i<320;i++)collar.add(new T.Color().fromBufferAttribute(base.attributes.color,first+i));
+ collar.multiplyScalar(1/320);
+ const tone=pigment(photo,points,collar);
  const g=foundation(rig,base,first),sports=activewear(tone);
+ complexionChart(g,base,first);
+ const joins=g.attributes.joinTint;
+ for(let i=0;i<joins.count-320;i++)if(g.attributes.position.getY(i)>1.38)joins.setXYZ(i,collar.r,collar.g,collar.b);
  const mesh=new T.SkinnedMesh(g,sports);
+ mesh.userData.pigment=tone;
  mesh.name='Selene foundation';mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;
  rig.stage.add(mesh);base.setIndex(head);
+ const fabric=fitted(mesh);
+ // At the axilla and inseam, sew the outer panel directly to the
+ // fitted lining. A second thickness here collides as the arm closes.
+ const panels=new T.BufferGeometry(),indices=[],fold=[],cut=g.attributes.cut;
+ for(const [name,attr] of Object.entries(g.attributes))panels.setAttribute(name,attr);
+ const seam=new Float32Array(cut.count);
+ for(let i=0;i<cut.count;i++){
+  const y=cut.getY(i),x=Math.abs(cut.getZ(i)),zone=cut.getW(i);
+  const armhole=smooth(304,340,y)*smooth(94,118,x)*smooth(191,163,x);
+  const inner=smooth(-65,-88,y)*smooth(43,21,x);
+  const wrist=zone===1?smooth(-10,35,y):1;
+  seam[i]=(1-armhole)*(1-inner)*wrist*smooth(-784,-741,y)*smooth(524,471,y)
+ }
+ panels.setAttribute('ease',new T.BufferAttribute(seam,1));
+ for(let i=0;i<g.index.count;i+=3){
+  const a=g.index.array[i],b=g.index.array[i+1],c=g.index.array[i+2];
+  if(Math.min(seam[a],seam[b],seam[c])<=.02)continue;
+  // The lap compresses against the pelvis when seated. In the hinge
+  // keep only the continuously fitted lining with no added thickness.
+  if([a,b,c].some(i=>{
+   const y=cut.getY(i),x=Math.abs(cut.getZ(i));
+   return y<0&&(y>-164||y>-264&&x<46)
+  }))fold.push(a,b,c);
+  else indices.push(a,b,c)
+ }
+ const freeCount=indices.length;
+ panels.setIndex(indices.concat(fold));
+ const shell=new T.SkinnedMesh(panels,sports);
+ shell.name='Fitted fabric';shell.bind(rig.skeleton,new T.Matrix4());shell.frustumCulled=false;
+ rig.stage.add(shell);
+ function dress(material,plan){
+  if(shell.material!==sports)shell.material.dispose();
+  material.uniforms.foldMap={value:fabric.map};material.uniforms.outer={value:false};
+  mesh.material=material;
+  shell.material=new T.ShaderMaterial({vertexShader:material.vertexShader,fragmentShader:material.fragmentShader,
+   uniforms:{...material.uniforms,outer:{value:true}},side:T.DoubleSide});
+  fabric.assign(plan)
+ }
+ dress(sports,null);
  const bust=dynamics(rig.bones.upperChest);
  let active,updates=[],followers=[],armClearance=0;
  function deform(){
@@ -61,7 +109,7 @@ export function tailor(rig,body,groups){
   if(!active)return;
   for(const mesh of active.children){mesh.geometry.dispose();mesh.material.dispose()}
   followers=[];bust.garment(null);
-  active.removeFromParent();active=null;updates=[];mesh.material.dispose();mesh.material=sports
+  active.removeFromParent();active=null;updates=[];mesh.material.dispose();dress(sports,null)
  }
  function wear(input){
   if(!input){clear();return}
@@ -108,7 +156,9 @@ export function tailor(rig,body,groups){
     for(let i=0;i<out.count;i++)wt.setXYZW(i,1,0,0,0);
     const p0=new T.Vector3(),theta=new T.Quaternion();
     const anchors=new Map();
-    next.push(()=>{
+    const skirt=bind(side+' pleated mesh',panel,flounce(design.color));
+    const drape=loose(skirt,sign);
+    next.push((time,stance,held)=>{
      const seated=bone.rotation.x<-.9;
      for(let i=0;i<out.count;i++){
       p0.fromBufferAttribute(rest,i);
@@ -132,9 +182,8 @@ export function tailor(rig,body,groups){
       }
       out.setXYZ(i,p0.x,p0.y,p0.z)
      }
-     out.needsUpdate=true;panel.computeVertexNormals()
+     drape.solve(time,stance,held)
     });
-    const skirt=bind(side+' pleated mesh',panel,flounce(design.color));
     skirt.renderOrder=2;
     }
     if(plan.ribbons==='none')continue;
@@ -151,8 +200,10 @@ export function tailor(rig,body,groups){
        return {pos:q.toArray(),a:joint(near?'chest':'spine'),b:joint(near?'upperChest':'chest'),
         t:near?smooth(1.179,1.296,y):smooth(.122,.284,(y-hips.y)/sy)}
       });
-      if(y0===379)trims.push(bindBust(bow,bustWeight));
-      bind(tail?'Satin tail':'Satin loop',bow,new T.MeshStandardMaterial({color:design.color,side:T.DoubleSide,roughness:.31}))
+      const ribbon=bind(tail?'Satin tail':'Satin loop',bow,new T.MeshStandardMaterial({color:design.color,side:T.DoubleSide,roughness:.31}));
+      const strip=tail?loose(ribbon,sign,true):null;
+      if(strip)next.push(strip.solve);
+      if(y0===379)trims.push(bindBust(strip?.guide??bow,bustWeight,spread));
      }
     }
    }
@@ -164,16 +215,22 @@ export function tailor(rig,body,groups){
   // Clearance is angular. The wrist travels about half a metre from
   // its pivot, and the peaks extend beyond the mean flare radius.
   clear();armClearance=plan.overskirt==='none'?0:.121+.0031*Math.max(0,design.flare-46);
-  updates=next;followers=trims;bust.garment(plan);deform();active=group;rig.stage.add(group);mesh.material=group.userData.layer;
+  updates=next;followers=trims;bust.garment(plan);deform();active=group;rig.stage.add(group);dress(group.userData.layer,{...plan,waist:design.waist});
   mesh.userData.fit={corrected,notes,parts:group.children.length};
   return design
  }
  return {wear,clear,mesh,get clearance(){return active?armClearance:0},
   get shape(){return bust.settings},
-  setShape(settings){bust.set(settings);deform()},
+  setShape(settings){
+   bust.set(settings);deform();
+   fabric.refit();fabric.solve(0,'resize',true);
+   for(const update of updates)update(0,'resize',true)
+  },
   pose(time,stance,held){
+   panels.setDrawRange(0,stance==='sit'?freeCount:panels.index.count);
    g.userData.reach(stance==='reach');
    bust.step(time,stance,held);deform();
-   for(const update of updates)update()
+   bust.load(fabric.solve(time,stance,held));
+   for(const update of updates)update(time,stance,held)
   }}
 }

@@ -30,11 +30,23 @@ export function mountLace(host,focus,bridge){
  const size=add(body,'input');size.id='studioBust';size.type='range';
  size.min=sizeRange[0];size.max=sizeRange[1];size.step=1;
  sizeLabel.htmlFor=size.id;readout.setAttribute('for',size.id);
+ const advanced=add(body,'details');
+ add(advanced,'summary','Adjust shape');
+ const shapeInputs={};
+ for(const [key,label] of Object.entries({width:'Base width',drop:'Lower position',fullness:'Lower fullness',spacing:'Spacing'})){
+  const l=add(advanced,'label',label),out=add(l,'output'),input=add(advanced,'input');
+  input.id=l.htmlFor='studio'+key[0].toUpperCase()+key.slice(1);
+  input.type='range';input.min=-100;input.max=100;input.step=1;
+  input.oninput=resize;input.onchange=storeShape;
+  shapeInputs[key]={input,out}
+ }
  const options=add(body,'div');options.className='laceRow';
  const effect=add(options,'label'),motion=add(effect,'input');
  motion.type='checkbox';motion.id='studioMotion';
  effect.append(' Natural movement');
  const bodyNote=add(body,'small');
+ const saveEstimate=button(body,'Save estimated shape','studioSaveEstimate',storeShape);
+ saveEstimate.hidden=true;
  const row=add(pane,'div');row.className='laceRow';
  const message=add(pane,'p');message.id='laceMessage';message.setAttribute('role','status');
  function button(parent,label,id,action){
@@ -47,6 +59,7 @@ export function mountLace(host,focus,bridge){
  }
  const shapeHint=bridge?'Saved with Selene, independently of patterns.':'Applies to all outfits until you close this page.';
  function displayShape(value){
+  for(const [key,{input,out}] of Object.entries(shapeInputs))out.value=input.value=value[key]??0;
   size.value=String(value.size);motion.checked=value.motion;
   readout.value=value.size+'%';size.setAttribute('aria-valuetext',readout.value);
   bodyNote.textContent=shapeHint
@@ -54,7 +67,10 @@ export function mountLace(host,focus,bridge){
  function resize(){
   if(!active)return;
   const settings={size:Number(size.value),motion:motion.checked};
-  if(settings.size!==active.studioShape.size||settings.motion!==active.studioShape.motion)
+  for(const [key,{input,out}] of Object.entries(shapeInputs)){
+   out.value=input.value;settings[key]=Number(input.value)
+  }
+  if(Object.keys(settings).some(k=>settings[k]!==active.studioShape[k]))
    active.setStudioShape(settings);
   readout.value=settings.size+'%';size.setAttribute('aria-valuetext',readout.value);
   if(bridge)bridge.refresh();else focus()
@@ -64,7 +80,8 @@ export function mountLace(host,focus,bridge){
   if(!active||!bridge)return;
   const scene=active,value=scene.studioShape;
   const saved=await bridge.saveShape(value);
-  if(scene===active&&value.size===scene.studioShape.size&&value.motion===scene.studioShape.motion)
+  if(saved&&active===scene)saveEstimate.hidden=true;
+  if(scene===active&&Object.keys(value).every(k=>value[k]===scene.studioShape[k]))
    bodyNote.textContent=saved?shapeHint:'Preview only. Could not save the body settings.'
  }
  size.oninput=resize;size.onchange=motion.onchange=storeShape;
@@ -227,7 +244,15 @@ export function mountLace(host,focus,bridge){
  return {forget,get enabled(){return !!active&&enabled},
   get look(){return worn&&enabled?describe(pattern):null},
   auto(occasion){return generate(++version,occasion,true)},
+  preview(estimate){
+   if(!active)return;
+   const next=shape({...active.studioShape,...estimate});
+   displayShape(next);resize();pane.open=true;advanced.open=true;
+   bodyNote.textContent=(estimate.size?'Clothed profile estimate. Adjust for support and fabric.':'Front silhouette only. Depth and position are unchanged.')+' Preview only until you save or adjust a control.';
+   saveEstimate.hidden=!bridge
+  },
   attach(scene,initial=false){
+   saveEstimate.hidden=true;
    forget();active=scene;pane.hidden=!scene;pane.dataset.worn='false';
    worn=false;pattern=teal;history=[];records=[];enabled=false;
    if(brief)brief.value='';

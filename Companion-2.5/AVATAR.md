@@ -6,9 +6,19 @@ Open **Fit from photos** on the bundled Selene model. Select **Try the studio ex
 
 ### Adjusting the studio body
 
-Use **Bust size** in Selene Atelier to adjust the live model from 50% to 145%. The percentage scales forward projection relative to the studio shape at 100%. It is independent of bra sizing. Both the fitted layer and chest ribbons follow the adjustment. You can turn Selene to the side and drag the slider while she walks.
+Use **Bust size** in Selene Atelier to adjust the live model from 50% to 145%. The percentage controls a blend of depth, width, height and downward displacement around the studio shape at 100%. Open **Adjust shape** for independent base width, vertical position, lower fullness and spacing. Positive values increase the named adjustment. It is independent of bra sizing. Both the fitted layer and chest ribbons follow the adjustment. You can turn Selene to the side and drag the slider while she walks.
 
-**Natural movement** adds a damped response to motion and changes of posture. Try Walk and compare a structured bodice with a fitted top with straps. Turning movement off retains the size. **Reset body** returns to 100% with movement on. The app remembers both settings locally for the studio example. Changing, exporting or rating clothing leaves the body settings separate. Personal scans and imported models keep their own fit controls.
+**Natural movement** adds a damped response to motion and changes of posture. Try Walk and compare a structured bodice with a fitted top with straps. Turning movement off retains the size. **Reset body** returns to 100% with movement on. The app remembers these settings locally for the studio example. Changing, exporting or rating clothing leaves the body settings separate. Personal scans and imported models keep their own fit controls.
+
+### Fitting a clothed silhouette
+
+Analyze a full-length front view with the arms clear of the waist. A usable outline offers **Clear photos and preview width only on Selene**. A matching side view can also estimate size, position and fullness if it shows a clear outline. The button tells you which option is available. It clears the selected photos and opens the studio with estimated values. **Save estimated shape** or adjust a body control to keep the values. A loose garment, arm occlusion, padding, camera angle or posture can skew the estimate. Check the side view and adjust spacing by eye.
+
+The studio takes skin color and local contrast from the bundled portrait. Body freckles are generated in fixed surface coordinates. A personal silhouette preview leaves the studio portrait in place.
+
+### Watching the fabric
+
+Use **Walk** to see the pleats and ribbon tails lag behind the moving body. The fitted material can lift, slip and stretch. A structured bodice limits movement more than a soft top. The lining follows the body at tight folds, including the seated lap and underarms. A held pose uses the authored drape. Switching poses or pausing for a long interval resets inertia.
 
 ### Designing from photos
 

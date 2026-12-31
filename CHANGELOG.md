@@ -1,5 +1,9 @@
 # Release history
 
+## Selene Atelier • cloth and portrait matching
+
+Added a browser cloth solver, simulated fitted panels, moving skirt pleats and satin tails. Studio size now changes the silhouette across multiple axes. Width, vertical position, fullness and spacing can be adjusted independently. Compatible full-length silhouettes can suggest a starting fit. The studio samples portrait color and contrast for body shading and procedural freckles.
+
 ## Selene Atelier • adjustable studio body
 
 Added a persistent size slider, a motion switch and a reset in the studio example. Body movement responds to acceleration, posture and garment support. Fitted materials and chest ribbons follow the same size and motion changes.

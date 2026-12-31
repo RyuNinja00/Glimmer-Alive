@@ -1,3 +1,4 @@
+import {silhouette} from './bust.js';
 import {mountLace} from './lace-panel.js';
 import {importFull,sourceFile} from './full-fit.js';
 // Shared by the installed atelier and the single-file offline viewer.
@@ -80,8 +81,10 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
    report(/^(Use |Show |Incomplete |Keep )/.test(e.message)?e.message:'Could not animate this scan. Try a neutral portrait and a standing pose.',true)
   }
  }
+ let fitFromPhotos;
  if(sample){
-  const tryIt=action(host,'Try the studio example',async()=>{
+  async function studio(estimate){
+   if(worker||loadingSample)return;
    tryIt.disabled=true;loadingSample=true;
    try{
     resetPhotos();
@@ -117,11 +120,19 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
     }
     exampleActive=true;keepLabel.hidden=false;
     proposalFrom(rows);
-    if(!animate.hidden)toggleLive()
+    if(!animate.hidden&&activate()&&estimate)lace.preview(estimate)
    }catch{report('Could not load the sample.',true)}
    finally{if(loadingSample)busy(false);loadingSample=false;tryIt.disabled=false}
-  },'sfPrimary');
-  tryIt.id='fitExample'
+  }
+  const tryIt=action(host,'Try the studio example',()=>studio(),'sfPrimary');
+  tryIt.id='fitExample';
+  fitFromPhotos=action(host,'',()=>{
+   if(!exampleActive&&scanData?.a){
+    const settings=silhouette(scanData);
+    if(settings)studio(settings)
+   }
+  });
+  fitFromPhotos.hidden=true;fitFromPhotos.id='fitStudioShape'
  }
  const lace=mountLace(host,()=>focus(false),sewing);
  const grid=create(host,'div','','sfGrid');
@@ -144,6 +155,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   ++epoch;clearTimeout(timer);worker?.terminate();worker=null;busy(false);manual.disabled=false
  }
  function forgetScan(keepLive=false){
+  if(fitFromPhotos)fitFromPhotos.hidden=true;
   if(!keepLive)wardrobe();
   closeScan?.();closeScan=null;scanData=null;extra={};
   surface.hidden=true;liveLabel();portrait?.(null)
@@ -344,6 +356,11 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
    if(images.profile&&images.portrait)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
    surface.hidden=!(scanData.a&&scanData.b&&scanData.offsets.sections);
   }catch{scanData=null;surface.hidden=true}
+  if(fitFromPhotos){
+   const settings=!exampleActive&&scanData?.a&&silhouette(scanData);
+   fitFromPhotos.hidden=!settings;
+   fitFromPhotos.textContent='Clear photos and preview '+(settings?.size?'estimated shape':'width only')+' on Selene'
+  }
   showProposal({...values,...scanData?.offsets});
   liveLabel();
   const pin=Object.keys(extra).some(k=>fixed(k,locked));

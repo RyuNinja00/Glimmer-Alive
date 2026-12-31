@@ -41,7 +41,7 @@ export function living(scan,images){
   body.name='Reconstructed Selene';
   const lamp=new T.DirectionalLight(0xfffaf4,1.24);lamp.position.set(-2,3,4);
   scene.add(lamp,new T.HemisphereLight(0xfffaf5,0xc39587,2.36));
-  if(scan.studio)outfit=tailor(rig,body,result.groups);
+  if(scan.studio)outfit=tailor(rig,body,result.groups,skin.uniforms.source.value.image,scan.points);
   else bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
   const eyes=optics(face,fixedHead,body);
   const hair=groom(face,fixedHead);

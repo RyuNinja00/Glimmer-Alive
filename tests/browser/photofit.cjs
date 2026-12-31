@@ -28,7 +28,17 @@ const assert=require('node:assert/strict');
    // Let the newly selected camera reach the compositor before capturing it.
    await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))));
    await p.waitForTimeout(540);
-   return p.locator('#vDisplay').screenshot()
+   const display=p.locator('#vDisplay');
+   if(!await display.locator('canvas[data-surface=reconstructed]').count())return display.screenshot();
+   // The software renderer can block the compositor during a material
+   // change. Wait for the same viewport rectangle across a paint, then
+   // capture that rectangle directly without a second actionability wait.
+   await display.evaluate(el=>el.scrollIntoView({block:'nearest'}));
+   const clip=await display.boundingBox();
+   await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
+   assert(clip&&clip.width>100&&clip.height>100);
+   assert.deepEqual(await display.boundingBox(),clip);
+   return p.screenshot({clip,timeout:120000})
   };
   const full=await snapshot();
   await p.click('#vDetail');const face=await snapshot();

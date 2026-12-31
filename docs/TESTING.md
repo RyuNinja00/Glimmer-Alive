@@ -1,5 +1,11 @@
 # Testing and release guide
 
+## Cloth, shape and skin
+
+- Run `node tests/cloth.mjs` for anchored cloth, collision planes, elasticity, gravity, frame rates, reset, silhouette inference, field orientation and synthetic portrait sampling.
+- Run `node tests/couture.mjs --shell` for a separate fitted panel check. It reconstructs the filtered displacement texture and applies the current skeleton. It tests each drawn outer triangle against the body, even through pattern cutouts, and checks loose accessories against the displaced shell. It covers five stances at neutral and two combined shape extremes. In the seated hinge the lining carries the pattern without a second surface.
+- Run the 435-sample sweep below for loose pieces against the body. The two suites cover different combinations. Both are discrete geometric tests. Review the actual rendered neckline, seat and motion separately. Include the browser cases `sewing` and `photofit` with a simulated account.
+
 ## Studio motion and clearance
 
 Run `node tests/bust.mjs` for a synthetic acceleration trace at 15, 30, 60 and 120 Hz, relative garment support, stability, gravity and resets. Run `node tests/couture.mjs --limits --sizes` for 435 sampled fits across three sizes, five panel variants and 29 pose times. The suite checks the shared mesh and intersections between its triangles and the skinned accessories. The test is discrete. It cannot rule out contact between samples, coplanar overlap, containment, or fabric self-contact. Run the browser case `sewing` to exercise resizing, reset, preference persistence, outfit replacement and separation from prompts. In the viewer, inspect the upper attachment at both size limits, then switch between walking, reaching and sitting while watching the profile.

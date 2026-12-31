@@ -58,6 +58,13 @@ export function bustWeight(x,y,z){
  if(dx>=rx||z*1000<=cz)return 0;
  return max(0,relief(dx,sqrt(1-sq(dx/rx)))/76)
 }
+// Use a wider transition for lateral and vertical motion. The original
+// steep forward relief at the outer edge can invert the surface here.
+export function spread(x,y,z){
+ const {rx,cz}=torso(1000*y),dx=abs(1000*x+10);
+ if(dx>=rx||z*1000<=cz)return 0;
+ return (.32+.68*smooth(0,70,dx))*smooth(rx,70,dx)*smooth(1.14,1.237,y)*smooth(1.39,1.237,y)
+}
 export function contour(y,angle){
  const mm=y*1000,{rx,rz,cz,relief}=torso(mm),x=rx*sin(angle),t=cos(angle);
  return new T.Vector3((x-10)*.001,y,(cz+rz*t+relief(abs(x),t))*.001)
@@ -208,7 +215,7 @@ function net(layer){
 
 export function foundation(rig,base,first){
  const source=samples(rig),{pos,tri,top}=net(source.layer);
- const joints=[],weights=[],cut=[],caps=[];
+ const joints=[],weights=[],cut=[],caps=[],chart=[];
  const ids=Object.fromEntries(rig.skeleton.bones.map((b,i)=>[b.name,i]));
  const {position:p,skinWeight:sw,skinIndex:si}=base.attributes;
  function bind(a,b,f){
@@ -264,6 +271,8 @@ export function foundation(rig,base,first){
    let k=0;while(k<4&&y>axis[k+1])k++;
    bind(trunkBones[k],trunkBones[k+1],smooth(axis[k],axis[k+1],y))
   }
+  const theta=zone===1?atan2(x-m.a,z-m.b):zone===2?atan2(x-m.u,z-m.v):Math.sign(x+10)*angle/150;
+  chart.push(zone===0?0:(zone===1?1:3)+(x>-10?1:0),.5+theta/(2*Math.PI));
   cut.push(angle,y-894,x+10,zone===2?2+atan2(abs(x-m.u)/m.w,(z-m.v)/m.h)/4:zone)
  }
  // Zip the neck boundary to the actual GNM collar, reusing the same weights.
@@ -274,6 +283,7 @@ export function foundation(rig,base,first){
   const i=first+k;
   neck.push(pos.length/3);pos.push(p.getX(i)*1000,p.getY(i)*1000,p.getZ(i)*1000);
   for(let n=0;n<4;n++){joints.push(si.array[i*4+n]);weights.push(sw.array[i*4+n])}
+  chart.push(-1,0);
   cut.push(0,554,0,0)
  }
  neck.sort((a,b)=>angle(a)-angle(b));
@@ -288,6 +298,7 @@ export function foundation(rig,base,first){
  g.setAttribute('position',new T.Float32BufferAttribute(pos.map(x=>x*.001),3));
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4));
  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+ g.userData.chart=new Float32Array(chart);
  g.setAttribute('cut',new T.Float32BufferAttribute(cut,4));
  g.setIndex(tri);g.computeVertexNormals();
  // Correct the loss of volume under linear skinning at high abduction.
@@ -338,7 +349,7 @@ export function foundation(rig,base,first){
   }
   return {result,normals}
  }
- const bust=bindBust(g,bustWeight);
+ const bust=bindBust(g,bustWeight,spread);
  g.userData.deform=bust.apply;
  let raised=false,corrective;
  g.userData.reach=enabled=>{
