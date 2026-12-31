@@ -33,7 +33,7 @@ For the dedicated Windows ZIP, compare this PowerShell result with the [publishe
 Get-FileHash -Algorithm SHA256 -LiteralPath "$HOME\Downloads\Glimmer-Alive-Selene-Dev-Windows.zip"
 ```
 
-In the extracted folder, run **Verify.cmd**. Expect `Verified files: 97` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
+In the extracted folder, run **Verify.cmd**. Expect `Verified files: 98` for this build. This checks the application and launcher against `SHA256.json`. It detects changed files. It cannot authenticate a replacement manifest or an untrusted download. On a mismatch, obtain a clean copy from the intended repository.
 
 ## 3. Set the model
 

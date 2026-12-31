@@ -8,6 +8,58 @@ export const details=['mouthSmileLeft','mouthSmileRight','browOuterUpLeft','brow
  'cheekSquintLeft','cheekSquintRight','eyeSquintLeft','eyeSquintRight','mouthPressLeft','mouthPressRight'];
 const pulse=(t,up,hold,down)=>smoothstep(t,0,up)*(1-smoothstep(t,up+hold,up+hold+down));
 
+// Critical branch adapted from Popmotion spring.ts, MIT, see Motion-LICENSES.
+// Use seconds and the exact derivative. Retargeting preserves velocity.
+export function glide(a,key,target,dt,rate){
+ const v=a.speeds[key]||0,d=a[key]-target,k=v+rate*d;
+ const fall=Math.exp(-rate*dt);
+ a.speeds[key]=(v-rate*k*dt)*fall;
+ a[key]=target+(d+k*dt)*fall
+}
+
+// Account for fractional refresh periods. Discard missed slots after stalls.
+// Sample the display callback independently of the chosen render frequency.
+export function frameDue(clock,ts,studio){
+ const delay=ts-clock.prev;
+ clock.prev=ts;
+ if(!Number.isFinite(delay)||delay>250||delay<0){
+  clock.due=ts;clock.start=ts;clock.samples=clock.good=clock.bad=0;clock.slow=false
+ }else if(studio){
+  clock.samples++;
+  if(ts-clock.start>=1000){
+   const hz=clock.samples*1000/(ts-clock.start);
+   clock.good=hz>52?clock.good+1:0;
+   clock.bad=hz<39?clock.bad+1:0;
+   if(clock.bad>=2)clock.slow=true;
+   if(clock.good>=4)clock.slow=false;
+   clock.start=ts;clock.samples=0
+  }
+ }
+ if(ts+.5<clock.due)return false;
+ const step=1000/(studio&&!clock.slow?60:30);
+ clock.due+=step*Math.max(1,1+Math.floor((ts+.5-clock.due)/step));
+ return true
+}
+
+// Cache only at a pose change. Spherical interpolation takes the short
+// arc and the quintic envelope has zero acceleration at both ends.
+export function capturePose(m,camera){
+ const from=[];
+ for(const [bone] of m.cache)from.push([bone,bone.position.clone(),bone.quaternion.clone()]);
+ const origin=camera.position.clone();
+ let time=0;
+ return dt=>{
+  time+=dt;
+  const t=clamp(time/.42,0,1),mix=(1-t)**3*(1+3*t+6*t*t);
+  if(t===1)return false;
+  for(const [bone,p,q] of from){
+   bone.position.lerp(p,mix);bone.quaternion.slerp(q,mix)
+  }
+  camera.position.lerp(origin,mix);
+  return true
+ }
+}
+
 // Inspired by three.ws agent-3d's look-at and idle controllers. The stage
 // here only orbits about Y, so the target in model space is the inverse
 // orbit. Unwind through the profile and leave rear views alone.
@@ -46,8 +98,9 @@ export function attention(a){
     a.glanceAt+=.34+random()*.43
    }
   }else if(next===a.fixAt){
-   a.fixX=(random()-.5)*.034;
-   a.fixY=(random()-.57)*.021;
+   const x=(random()-.5)*.034,y=(random()-.57)*.021;
+   if(a.speeds){a.microX=x;a.microY=y}
+   else{a.fixX=x;a.fixY=y}
    a.fixAt+=.32+random()*.98
   }else{
    const repeat=!a.repeat&&random()<.095;
@@ -63,12 +116,22 @@ export function attention(a){
 // ankle remains at its rest point as the pelvis shifts. A forward knee pole
 // selects the bend plane even on a nearly straight leg. Related derivation:
 // https://theorangeduck.com/page/simple-two-joint
-function plant(bones,shift){
+function plant(bones,shift,phase=null){
  const pelvis=bones.hips;
  for(const side of sides){
   const thigh=bones[side+'UpperLeg'],shin=bones[side+'LowerLeg'],boot=bones[side+'Foot'];
   const top=thigh.position.clone().applyQuaternion(pelvis.quaternion).add(shift);
   const axis=thigh.position.clone().add(shin.position).add(boot.position).sub(top);
+  // Walk is a stationary fitting preview. The loaded boot stays level
+  // while the opposite knee swings forward and then extends for contact.
+  let pitch=0;
+  if(phase!==null){
+   const cycle=phase+(side==='left'?0:Math.PI);
+   const lift=Math.max(0,-Math.sin(cycle))**2;
+   axis.z+=.099*Math.cos(cycle);
+   axis.y+=.057*lift;
+   pitch=lift*(.15-.29*Math.cos(cycle))
+  }
   const span=axis.length(),upper=shin.position.length(),lower=boot.position.length();
   axis.normalize();
   const along=(span*span+upper*upper-lower*lower)/(2*span);
@@ -79,7 +142,8 @@ function plant(bones,shift){
   const kneeTurn=new Quaternion().setFromUnitVectors(boot.position.clone().normalize(),axis.multiplyScalar(span).sub(knee).normalize());
   thigh.quaternion.copy(pelvis.quaternion).invert().multiply(hipTurn);
   shin.quaternion.copy(hipTurn).invert().multiply(kneeTurn);
-  boot.quaternion.copy(kneeTurn).invert()
+  boot.quaternion.copy(kneeTurn).invert();
+  if(pitch)boot.rotateX(pitch)
  }
 }
 
@@ -89,13 +153,20 @@ export function moveBody(m,a,stance,held){
  const b=m.bones,t=held?0:a.time,stand=stance==='stand';
  const phase=1.39*t+.23*Math.sin(.49*t)+.14*Math.sin(.89*t);
  const breath=Math.sin(phase+.17*Math.cos(phase))*(.88+.12*Math.sin(.71*t));
- const shift=stand?Math.tanh(1.18*Math.sin(.61*t+.84)+.49*Math.sin(.95*t+.23)):0;
+ const walking=stance==='walk',stride=held?.46:5.18*t;
+ const shift=walking?.65*Math.sin(stride):stand?Math.tanh(1.18*Math.sin(.61*t+.84)+.49*Math.sin(.95*t+.23)):0;
  const sway=.009*Math.sin(.81*t+.4)+.005*Math.sin(1.3*t-.33);
  if(stand){
   const offset=new Vector3(.025*shift,-.0036-.001*shift*shift,.003*Math.sin(.88*t));
   b.hips.position.add(offset);
   b.hips.rotateZ(.038*shift).rotateY(-.044*shift);
   plant(b,offset)
+ }else if(walking){
+  const step=new Vector3(.025*shift,-.016-.006*Math.cos(2*stride),0);
+  b.hips.position.add(step);
+  b.hips.rotateZ(.048*shift).rotateY(-.072*Math.cos(stride));
+  plant(b,step,stride);
+  b.chest.rotateY(.126*Math.cos(stride-.23))
  }
  // Oppose the pelvis through the trunk. The lower ribs lead the clavicles.
  b.spine.rotateZ(-.006*shift+sway).rotateY(.063*shift).rotateX(.013*breath);
@@ -109,14 +180,24 @@ export function moveBody(m,a,stance,held){
   const follow=Math.sin(.78*t+dir*.9);
   const lift=.019*inhale-.017+dir*(.006*follow+.004*shift);
   b[side+'Shoulder'].rotateZ(dir*lift).rotateY(dir*(.016*breath-.013));
+  if(walking){
+   const swing=dir*Math.cos(stride-.18);
+   b[side+'UpperArm'].rotateOnAxis(m.cache.get(b[side+'UpperArm']).axes[0],.235*swing);
+   const elbow=b[side+'LowerArm'];
+   elbow.rotateOnAxis(m.cache.get(elbow).axes[0],-.15+.115*swing)
+  }
   if(stand){
    const arm=b[side+'UpperArm'],elbow=b[side+'LowerArm'];
    // Counter the shoulder lift so the hands stay clear of the hips.
    const clear=m.draft?.meshes.length||m.shell?.key==='sweater';
-   arm.rotateZ(dir*((clear?0:-.04)-lift)+.01*shift-.75*sway);
+   arm.rotateZ(dir*((clear?.047:.008)-lift)+.015*shift-.75*sway);
+   // Let one hand float just forward of the skirt. Counter the wrist
+   // when the forearm flexes so the fingertips fall towards the thigh.
+   const bend=.061+.039*dir+.032*Math.sin(.91*t+dir*.36);
+   elbow.rotateOnAxis(m.cache.get(elbow).axes[0],-bend);
    arm.rotateX(.084+dir*.056+.039*follow+.014*breath);
    elbow.rotateX(-.092-.044*dir-.03*Math.sin(.78*t+dir*.9-.5));
-   elbow.rotateZ(-dir*.031);
+   elbow.rotateZ(-dir*.079);
    b[side+'Hand'].rotateY(.063*dir+.036*follow).rotateX(-.018*inhale)
   }
   if(stance==='sit'){
@@ -133,7 +214,7 @@ export function moveBody(m,a,stance,held){
   digits.forEach((digit,i)=>{
    const finger=side+digit;
    const root=b[finger+'Proximal'];
-   root.rotateOnAxis(m.cache.get(root).axes[0],.077-.13*i);
+   root.rotateOnAxis(m.cache.get(root).axes[0],.053-.082*i);
    root.rotateZ(-dir*(curl+.042*(i-1)));
    b[finger+'Intermediate'].rotateZ(-dir*(.7*curl+.029*i));
    b[finger+'Distal'].rotateZ(-dir*(.055+.016*i+.32*curl))

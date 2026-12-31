@@ -1,5 +1,12 @@
 # Release history
 
+## Selene III • figure and movement
+
+- Refit the jaw, shoulders, waist, hips, legs and boots. Existing outfit identifiers and imported character geometry are preserved.
+- Added moving shoulder contacts for Waves, cloth sheen, softened cheek color and extra hair at the part.
+- Added velocity-aware attention, an alternating gait, smooth upright fit transitions and display-aware scheduling. Sitting switches immediately. Native frame rates still need testing.
+- See the [source review](docs/AVATAR-RESEARCH.md) and [test guide](docs/TESTING.md).
+
 ## Selene • portrait and motion update
 
 - Refined face and shoulder geometry while keeping ten garment masks, existing shape controls and 25 expression targets. Baked expression normals, local occlusion and lip and nail masks.

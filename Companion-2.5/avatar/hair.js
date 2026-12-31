@@ -169,9 +169,15 @@ function locks(map){
  // Cross the blunt central split with fine, uneven layers.
  for(let i=0;i<4;i++){
   const y=5*i;
-  card([[-37,111+y,48-y,11],[-19,138+y,57-y*.72,26],[5,144+y,67-y,30],
+  card([[-37,111+y,48-y,11],[-19,138+y,57-y*.72,38],[5,144+y,67-y,43],
    [33,132+y,78-y,31],[59,99+y,92-y,25],[80,58+y,82-y,18],[87,21+y,72-y,8]],
-   i%2?2:1,.97+i*.13);
+   i%2?2:1,.97+i*.13, false,3);
+ }
+ // Short overlapping sweeps from the part to the opposite temple.
+ for(let i=0;i<2;i++){
+  const rise=8*i;
+  card([[16,117+rise,72,20],[2,135+rise,79,41],[-23,136+rise,80,42],
+   [-56,118+rise,81,46],[-75,76,71,26],[-88,28,53,8]],i,1.03+.13*i,false,2);
  }
  card([[-22,101,78,10],[-6,114,97,17],[18,106,106,21],[45,86,105,26],
    [66,51,99,15],[76,11,91,16],[65,-39,97,9],[73,-64,89,3]],2,1.34);
@@ -307,6 +313,47 @@ function fit(m,source,fitted,front){
  }
 }
 
+// Outside projection adapted from pixiv/three-vrm's capsule collider (MIT,
+// see Motion-LICENSES). Work in head space and reuse all vectors each frame.
+export function projectLock(point,base,axis,radius,delta,front){
+ const length=axis.lengthSq();
+ delta.subVectors(point,base);
+ if(length)delta.addScaledVector(axis,-clamp(delta.dot(axis)/length,0,1));
+ const d2=delta.lengthSq();
+ if(d2>=radius*radius)return;
+ if(d2>1e-12)point.addScaledVector(delta,radius/Math.sqrt(d2)-1);
+ else{
+  // No radial direction on the axis itself. Pick the side of this lock.
+  delta.set(0,0,front?1:-1);
+  if(length)delta.projectOnPlane(axis);
+  if(delta.lengthSq()<1e-8)delta.set(1,0,0);
+  point.addScaledVector(delta.normalize(),radius)
+ }
+}
+
+function shoulderContacts(bones){
+ const inv=new T.Matrix4(),start=new V(),delta=new V();
+ const arms=[bones.leftUpperArm,bones.rightUpperArm],axes=[new V(),new V()];
+ function local(bone,out){
+  bone.updateWorldMatrix(true,false);
+  return out.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(inv)
+ }
+ let radius;
+ return {
+  update(outer){
+   bones.head.updateWorldMatrix(true,false);
+   inv.copy(bones.head.matrixWorld).invert();
+   local(bones.neck,start);
+   start.y-=.067;start.z+=.018;
+   for(let i=0;i<2;i++)local(arms[i],axes[i]).sub(start);
+   radius=outer?.060:.052
+  },
+  solve(p,front){
+   for(let i=0;i<2;i++)projectLock(p,start,axes[i],radius,delta,front)
+  }
+ }
+}
+
 export function prepareHair(m,json){
  if(!m.wardrobe||m.updateHair)return;
  const waves=m.parts.find(o=>o.name==='hair_waves');
@@ -317,6 +364,7 @@ export function prepareHair(m,json){
   if(bones.length>=3&&bones.every(b=>b&&/^hair_/.test(b.name)))chains.push(spring(bones,s.joints))
  }
  for(const part of m.parts)if(/^hair_/.test(part.name))tintBase(part.material);
+ const shoulders=shoulderContacts(m.bones);
  const {piece,front}=locks(atlas()),g=piece.geometry,p=g.attributes.position;
  const source=p.array.slice(),fitted=source.slice(),influence=new Float32Array(p.count);
  for(let i=0;i<p.count;i++)influence[i]=smoothstep(-p.getY(i),.036,.215);
@@ -344,10 +392,12 @@ export function prepareHair(m,json){
   active=true;
   turn.multiplyScalar(1/Math.max(1,chains.length));
   rot.setFromEuler(euler.set(turn.x-.32*pose.x,turn.y-.27*pose.y,turn.z-.25*pose.z));
+  shoulders.update(['sweater','jacket'].includes(m.shell?.key));
   for(let i=0;i<p.count;i++){
    if(!refit&&!influence[i])continue;
    a.fromArray(fitted,3*i);
    if(influence[i])a.lerp(b.copy(a).applyQuaternion(rot),influence[i]);
+   if(influence[i])shoulders.solve(a,front[i]);
    p.setXYZ(i,a.x,a.y,a.z)
   }
   p.needsUpdate=true

@@ -4,7 +4,7 @@
 
 Work on `dev/realistic-human`, forked from 40a392e. The 3.1 and earlier entries below describe previous versions. Install downloads/Glimmer-Alive-Selene-Dev-Windows.zip into a new parent. Keep existing profiles separate. Read [starter changes and compatibility](../Companion-2.5/AVATAR.md) and [asset provenance](../Companion-2.5/AVATAR-SOURCES.md). Verify at portrait distance first. The immediate follow-up is a real Windows run while Muse Glimmer shares the 4070 Ti, with a disposable profile and no real device. Measure p90 frame time, free VRAM, voice onset, blinks, lip closure, seating and wardrobe seams. Keep the existing texture cap until measured.
 
-The second Selene pass builds on commit 1492ca0. The bundled VRM has surface version 2. Start with the four new tests in [Testing](TESTING.md). Keep the r169 shader adapters together with the pinned renderer. Investigate delayed hair contact with shoulder garments and loose cuffs. Check close-ups with both the original and a saved complexion. This pass keeps the profile schema and the starter slot unchanged.
+The third Selene pass builds on b10989b. It pairs surface version 2 with figure 3 and keeps the starter slot and profile format. Review [17 source projects and candidate changes](AVATAR-RESEARCH.md) and run the tests in [Testing](TESTING.md). The next visual work is eyelid contact, speech articulation and clipped hair or cloth in extreme fits. Keep the two MIT notices and r169 shader adapters with the renderer.
 
 ## Earlier baseline
 

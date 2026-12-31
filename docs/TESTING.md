@@ -2,12 +2,13 @@
 
 ## Selene branch
 
-For the second Selene pass use the following checks from the source checkout.
+For the third Selene pass use the following checks from the source checkout.
 
 | Command | What it checks |
 | --- | --- |
 | `node tests/surface.mjs` | Reads GLB accessors independently. Checks masks, skin weights, triangle area, reconstructed normals on all facial shapes, full closure and winks. |
 | `node tests/selene_motion.mjs` | Exercises 1,800 standing poses plus blink timing at 30, 60 and 120 Hz. Checks stance, gaze, camera turns, speech onset during a blink, mouth blending, manual overrides and pause. |
+| `node tests/figure_motion.mjs` | Tests stance, fabric response, pose blending, gaze reversal, hair contacts and 1,080 walking samples. Simulates callbacks at 60, 90, 120, 144 and 165 Hz and checks fallback and recovery. |
 | `node tests/hair.mjs` | Exercises spring reset, refit, switching, dye and resource disposal at three simulation rates. |
 | `node tests/eyes.mjs` | Reads WebGL pixels in isolated Chromium. Checks five tints, unchanged whites, restored pigment, gaze, blink and import isolation. Requires Playwright. |
 

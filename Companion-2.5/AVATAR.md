@@ -1,5 +1,11 @@
 # Selene • development build
 
+## See the updated silhouette
+
+Choose **Full length** on the bundled character. The shoulders now sit lower and closer together, the waist tapers into the hips and one boot rests a little forward. Compare **Waves** and **Bun** to see the shoulder line. Rotate the dress to compare satin highlights with velvet. Existing saved looks use the revised proportions when they load. Your field selections and permissions stay the same.
+
+While motion is running, try the walking fit preview and return to standing. Her arms swing opposite her legs. Standing, leaning, walking and reaching ease into each other. The seated preview changes immediately because the dress uses a different lap fit. Pause selects a repeatable inspection pose. To compare the previous figure use a separate installation from developer commit b10989b.
+
 ## See the updated portrait
 
 Open **Avatar → Close-up** on the bundled Selene. Choose **Auto** and **Waves** to see her gaze, asymmetric smile, relaxed eyelids and hair movement. Move the pointer slowly inside the preview. Drag horizontally to turn her. In Auto she follows small turns and lets her gaze relax at wider angles. The start of speech briefly delays an upcoming blink while allowing one in progress to finish. **Portrait** returns to the wider view. **Full length** shows how her hips and shoulders counterbalance over planted feet. Close-up resets the fit preview to standing. Imported models keep their own materials and the original framing options.
@@ -115,7 +121,7 @@ The editor reads VRM exports, with basic legacy VRM 0.x support. It leaves .vroi
 * Avatar data is under **GlimmerCompanion-v2/Avatar** for the main profile. Other named profiles use their own folders. Imported copies and settings are protected with Windows user account encryption. The original models and exported PNG and pattern JSON files remain ordinary files where you keep them.
 * The separate avatar folder is outside conversation backups and profile reset. Use **Remove** on each imported model to delete its local copy, and **Clear avatar preferences** to clear appearance settings. Keep the original .vrm exports for recovery. A conflict between tabs stops saves until you reload.
 * Private-room messages never enter the style planner or wardrobe history. No avatar action creates a device lease, sends commands or alters safety limits. Ordinary Chat conversations can mention clothing and are saved under the existing Chat rules.
-* The renderer limits canvas size, caps frame rate at about 30 fps and pauses drawing on hidden pages. Large source textures are scaled for display before upload, targeting roughly 64 MiB of base texture data with mipmaps. Geometry, render surfaces, patterned materials and model loading use additional memory. This is not a total GPU cap. If the rendering context is lost, chat stays available. Close other GPU work, reload, and choose a smaller export or disable the avatar.
+* The renderer limits canvas size and pauses drawing on hidden pages. Selene targets up to 60 frames per second, dropping to 30 during sustained slow callbacks. Imports target 30. Large source textures are scaled for display before upload, targeting roughly 64 MiB of base texture data with mipmaps. Geometry, render surfaces, patterned materials and model loading use additional memory. This is not a total GPU cap. If the rendering context is lost, chat stays available. Close other GPU work, reload, and choose a smaller export or disable the avatar.
 * **Return to RC2** by choosing Quit Companion and opening **Start-Companion-2.0-RC2.cmd**. Both read the same main 2.0 profile. Changes to chats and memories follow you. RC2 ignores the separate avatar store. Run only one version at a time. The older 1.0 profile remains independent.
 
 ## Earlier 2.5 validation

@@ -26,3 +26,10 @@ Licensed under the Apache License, Version 2.0. See [ThreeWS-LICENSE.txt](ThreeW
 - `avatar/skin.js` adapts the thin-edge lighting from `skin-sss.js` and the cavity response from `skin-detail.js` to the r169 standard material and baked surface visibility.
 
 Other third-party portions identified in the upstream NOTICE relate to the separate viewer, Sonar and QR generator. These portions are absent from this build.
+
+## Selene III movement
+
+- `avatar/motion.js` adapts the critical damping branch of [Popmotion spring.ts](https://github.com/popmotion/popmotion/blob/adf681efd8568ada018ce68082dbd585f25c4c7d/packages/popmotion/src/animations/generators/spring.ts), Copyright © 2019 Framer BV, to retain the velocity of each gaze axis in seconds.
+- `avatar/hair.js` adapts the outside contact calculation from [three-vrm](https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/packages/three-vrm-springbone/src/VRMSpringBoneColliderShapeCapsule.ts), Copyright (c) 2019-2026 pixiv Inc. This implementation projects hair vertices in head space with a fallback for a point on the centerline.
+
+Both MIT licenses are reproduced in [Motion-LICENSES.txt](Motion-LICENSES.txt).

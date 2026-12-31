@@ -53,6 +53,10 @@ const surface=`
  diffuseColor.rgb*=mix(vec3(1.),vec3(.99,.534,.59),lip);
  diffuseColor.rgb*=mix(vec3(1.),vec3(.92,.76,.78),nail);
  diffuseColor.rgb*=1.-.31*temple;
+ // A faint flush diffuses toward the outer cheek. Taper it into the
+ // complexion so a change of skin tone retains the underlying pigment.
+ float rouge=face*oval(faceXY,vec2(49.,1451.),vec2(18.,14.));
+ diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.835,.865),rouge);
  // Soft contact beneath the hairline and the lower lip.
  float chin=face*oval(faceXY,vec2(0.,1415.),vec2(16.,3.4));
  float fringe=face*smoothstep(1520.,1562.,pMM.y+.14*faceXY.x);
@@ -108,7 +112,7 @@ export function prepareSkin(m){
   if(!g.attributes._complexion||mat.name!=='body')continue;
   g.setAttribute('portraitRest',g.attributes.position);
   mat.normalScale?.set(.52,-.52);
-  mat.customProgramCacheKey=()=>'selene-skin-2';
+  mat.customProgramCacheKey=()=>'selene-skin-3';
   mat.onBeforeCompile=shaderProgram
  }
 }

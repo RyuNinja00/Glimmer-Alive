@@ -57,7 +57,14 @@ export function tailor(m,x){
  for(const e of s.hair)e.o.visible=e.mat.name==='hair_'+x.hairstyle;
  for(const mat of m.fabrics){
   mat.roughness=({satin:.51,cotton:.74,velvet:.91,ribbed:.68})[x.finish]??.6;
-  mat.metalness=0
+  mat.metalness=0;
+  // Native cloth sheen is energy compensated and follows the light at
+  // grazing angles. Keep dark dye legible under the studio rim.
+  if(mat.isMeshPhysicalMaterial){
+   mat.sheen=({satin:.41,cotton:.085,velvet:.67,ribbed:.16})[x.finish]??.15;
+   mat.sheenRoughness=({satin:.38,cotton:.81,velvet:.64,ribbed:.77})[x.finish]??.6;
+   mat.sheenColor.setHex(0xb9a3ac)
+  }
  }
 }
 // Never use previously tailored coordinates as the input for a second edit.

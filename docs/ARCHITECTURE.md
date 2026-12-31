@@ -52,9 +52,10 @@ The panel calls a separate authenticated route on the same server. All model gen
 | `media.js`, `read_aloud.py`, `speech_cpu.py` | Local playback, microphone draft, Windows speech and optional offline transcription. |
 | `atelier.py`, `avatar/studio.js` | Catalog, encrypted asset store, per-field policy, style planning, feedback, history and applying previews. |
 | `avatar/view.js`, `avatar/design.js`, `tools/build-selene.cjs` | Loads embedded VRM geometry. The offline build tool generates the packaged starter. The viewer blends expression, voice, head and eye motion. |
+| `tools/figure.mjs` | Refit the common body, clothing, joint transforms, inverse binds and boots once before surface refinement. The input has identity rest bases and metre units. Never run this on imports. |
 | `tools/portrait-surface.mjs` | At build time, refines selected edges, remaps the ten coverage deltas, resamples skin weights, bakes visibility from 144 directions and reconstructs the 25 facial normal fields. Lossless index packing runs last. |
 | `avatar/skin.js`, `avatar/eyes.js` | Extend the local standard shader for the packaged model. Fixed rest coordinates anchor skin texture. Animated corneal lighting uses eye transforms and actual eyelid weights. |
-| `avatar/motion.js`, `avatar/hair.js` | After pose reset and before drawing, solve standing balance, advance gaze, apply the face and then step the five long-hair chains. A single additional mesh supplies layered strands. Remove it and release the atlas on detach. |
+| `avatar/motion.js`, `avatar/hair.js` | After pose reset and before drawing, solve standing balance or walking support, advance gaze, apply the face, blend upright transitions and step the five long-hair chains. Project the loose overlay around the updated shoulders. A single additional mesh supplies layered strands. Remove it and release the atlas on detach. |
 | `workshop_link.py` | Fixed six-tool interface to an optional local checkout. |
 | `closeness.py`, `synth.js` | Session-only private generation and the original offline motion preview. |
 | `control.js`, `handy_bridge.py`, `adaptive/host.*` | Private UI, device session and transport boundary, host for the upstream Adaptive runtime. |

@@ -10,6 +10,8 @@ Selene is a fictional adult. The recipe uses the MakeHuman age setting for 30 ye
 - The backlight term in avatar/skin.js adapts [Three.js r169 SubsurfaceScatteringShader](https://github.com/mrdoob/three.js/blob/r169/examples/jsm/shaders/SubsurfaceScatteringShader.js) by the Three.js authors under the MIT license in avatar/LICENSE.txt. The adaptation uses the physical shader, directional shadows, a baked visibility attribute and separate diffuse responses for each color channel.
 - The build uses a bounded edge midpoint based on Vlachos et al., Curved PN Triangles (2001). Surface normals are rebuilt for each facial shape. The two makeup masks come from VRM Avatar Maker. The additional long hair cards, strand texture, eyes and expression schedules are procedural.
 - Selected GLSL routines were adapted from [@three-ws/agent-3d](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/shared/realism), Copyright 2026 three.ws. See ThreeWS-LICENSE.txt for Apache 2.0. Selene uses the local ribbon coordinates for two hair highlights, calibrated eye islands for refraction, and direct lighting for transmission at thin edges. The [look-at controller](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/procedural/look-at.js) and [idle timer](https://github.com/threews/three.ws/tree/eb26adc99c9f439c9606836071187db5147fec0f/packages/agent-3d/src/idle-animation.js) informed her orbit response and short attention windows. No remote service or runtime from three.ws is required.
+- The gaze solver in avatar/motion.js adapts critical damping from [Popmotion](https://github.com/popmotion/popmotion/blob/adf681efd8568ada018ce68082dbd585f25c4c7d/packages/popmotion/src/animations/generators/spring.ts), Copyright © 2019 Framer BV. It keeps per-axis velocity for changing targets. MIT license in Motion-LICENSES.txt.
+- The two shoulder capsules in avatar/hair.js adapt outside contact from [three-vrm](https://github.com/pixiv/three-vrm/blob/d381848d37a6342b9e4b0c1dc94a91e0d0b95648/packages/three-vrm-springbone/src/VRMSpringBoneColliderShapeCapsule.ts), Copyright (c) 2019-2026 pixiv Inc. The solver projects individual overlay vertices in head coordinates. MIT license in Motion-LICENSES.txt.
 - Movement references include [Simple Two Joint IK](https://theorangeduck.com/page/simple-two-joint) and [Conversational Gaze Aversion for Virtual Agents](https://pages.cs.wisc.edu/~bilge/pubs/2013/IVA13-Andrist.pdf). The solver operates on Selene's own bind pose. The timing rules are local heuristics.
 - No code or character assets from Virt-A-Mate, Utsuwa or YuriOS are bundled.
 
@@ -25,14 +27,17 @@ node tests/surface.mjs
 node tests/hair.mjs
 node tests/eyes.mjs
 node tests/selene_motion.mjs
+node tests/figure_motion.mjs
 node tests/view_fidelity.mjs
 node tests/freeform.mjs
 ```
+
+The figure pass in tools/figure.mjs runs once on the source rest geometry, including fitted clothes, boot cuffs and the 79 joint positions. It produces atelier.figure 3 with surfaceVersion 2. The garment sheen and shoulder contacts run only in Glimmer.
 
 Review the fitted looks, body masks, lip closures, hairline and boots after any change. Browser image encoders can vary by version. Refresh the release inventory after reviewing the new binary. The public glTF scene contains the halter outfit. Extra garments live in inactive nodes sharing the same skin. Only the packaged starter may activate the wardrobe metadata. An import of the same file gets its ordinary default VRM scene. The generator removes vertices unused across all covered looks. It stores no body age controls or personal images.
 
 ## Development limits
 
-The viewer approximates light scattering and skin roughness in one standard-material pass. It uses a separate shadow pass. Five damped hair chains and layered ribbons follow the head. They can intersect shoulders or garments during extreme movement. The bob and bun use the original bound meshes. Fitted clothing uses pose corrections. There is no cloth or individual hair collision solver. Body extremes can alter the apparent highlight placement because skin detail remains anchored to the rest surface.
+The viewer approximates light scattering and skin roughness in one standard-material pass. It uses a separate shadow pass. Five damped hair chains and layered ribbons follow the head. They can intersect shoulders or garments during extreme movement. The bob and bun use the original bound meshes. Fitted clothing uses pose corrections. Shoulder capsules protect the overlay. There is no simulation of full garment contact or individual fibers. Body extremes can alter the apparent highlight placement because skin detail remains anchored to the rest surface.
 
 Speech driven by PCM uses spectral estimates. Browser SpeechSynthesis has no PCM access here and uses a timed jaw fallback. The model and renderer work locally. A generic VRM player will only see the standard model, materials, expression data and default scene.

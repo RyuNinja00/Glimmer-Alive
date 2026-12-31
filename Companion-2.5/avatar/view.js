@@ -2,7 +2,7 @@ import {prepareSkin} from './skin.js';
 import {prepareEyes,updateEyes} from './eyes.js';
 import {prepareHair,updateHair} from './hair.js';
 import * as T from './three.js';
-import {details,attention,moveBody,moveFace,orbitGaze,focus} from './motion.js';
+import {glide,frameDue,capturePose,details,attention,moveBody,moveFace,orbitGaze,focus} from './motion.js';
 import {capture,releaseForm} from './form.js';
 import {seatPattern} from './panels.js';
 import {GLTFLoader} from './loader.js';
@@ -69,6 +69,12 @@ export async function parse(buf,starter){
    if(link.meshes!==undefined){if(!meshes.has(link.meshes))meshes.set(link.meshes,[]);meshes.get(link.meshes).push(o)}
    o.frustumCulled=false;
    const m=o.material;o.userData={};if(m)m.userData={};
+   if(wardrobe&&m.name.startsWith('cloth_')&&m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial){
+    const cloth=new T.MeshPhysicalMaterial();
+    T.MeshStandardMaterial.prototype.copy.call(cloth,m);
+    cloth.defines={STANDARD:'',PHYSICAL:''};
+    o.material=cloth;m.dispose()
+   }
    if(wardrobe&&/^eye(brow|lashes)/.test(m.name)){
     m.transparent=true;m.depthWrite=false;m.alphaTest=.015;m.roughness=.86;
     o.renderOrder=2
@@ -225,13 +231,14 @@ export function expressionTarget(expression,tone,exp){
  return {weights,roll,pitch,manual:expression!=='auto'}
 }
 const ease=(value,target,dt,speed)=>value+(target-value)*(1-Math.exp(-speed*dt));
-export function presence(random=Math.random){
- return {time:0,random,blinkAt:2+random()*3,blinkDuration:.18,glanceAt:2+random()*2,glance:0,
+export function presence(random=Math.random,fluid=false){
+ return {time:0,random,speeds:fluid?{}:null,microX:0,microY:0,blinkAt:2+random()*3,blinkDuration:.18,glanceAt:2+random()*2,glance:0,
   fixAt:.72+random()*.56,fixX:0,fixY:0,returned:-10,
   eyeX:0,eyeY:0,headX:0,headY:0,roll:0,pitch:0,face:{},mouth:0}
 }
 export function advancePresence(a,dt,target,x,y,mouth,held){
  if(held){
+  if(a.speeds){a.speeds={};a.microX=a.microY=a.fixX=a.fixY=0}
   a.roll=target.roll;a.pitch=target.pitch;a.face={...target.weights};
   a.eyeX=a.eyeY=a.headX=a.headY=a.mouth=0;
   return 0
@@ -240,12 +247,19 @@ export function advancePresence(a,dt,target,x,y,mouth,held){
  a.time+=dt;
  const blink=attention(a);
  const glance=a.focusUntil>a.time?0:a.glance;
- a.eyeX=ease(a.eyeX,x+glance,dt,25);
- a.eyeY=ease(a.eyeY,y+Math.abs(glance)*.32,dt,23);
- a.headX=ease(a.headX,x+glance*.35,dt,5);
- a.headY=ease(a.headY,y*.6,dt,5);
- a.roll=ease(a.roll,target.roll,dt,3.2);
- a.pitch=ease(a.pitch,target.pitch,dt,3.2);
+ if(a.speeds){
+  glide(a,'fixX',a.microX,dt,68);glide(a,'fixY',a.microY,dt,66);
+  glide(a,'eyeX',x+glance,dt,55);glide(a,'eyeY',y+Math.abs(glance)*.32,dt,51);
+  glide(a,'headX',x+glance*.35,dt,10);glide(a,'headY',y*.6,dt,10);
+  glide(a,'roll',target.roll,dt,7);glide(a,'pitch',target.pitch,dt,7)
+ }else{
+  a.eyeX=ease(a.eyeX,x+glance,dt,25);
+  a.eyeY=ease(a.eyeY,y+Math.abs(glance)*.32,dt,23);
+  a.headX=ease(a.headX,x+glance*.35,dt,5);
+  a.headY=ease(a.headY,y*.6,dt,5);
+  a.roll=ease(a.roll,target.roll,dt,3.2);
+  a.pitch=ease(a.pitch,target.pitch,dt,3.2);
+ }
  a.mouth=ease(a.mouth,mouth,dt,mouth>a.mouth?34:21);
  if(target.manual)a.face={...target.weights};
  else for(const name of ['happy','relaxed','sad','surprised','angry'])
@@ -286,7 +300,7 @@ export function viewer(host,fail){
  }
  let detail=false;
  let dirty=true,last=0,full=false,m=null,yaw=0,drag=null,gaze=0,vertical=0,held=false,check='stand',look={},tone='',sound=null,voice=false,frame=0;
- let bounds=null,a=presence();
+ let bounds=null,a=presence(),clock={},blend=null,rendered=false;
  function detach(){
   if(!sound)return;
   const {node,an}=sound;
@@ -327,7 +341,7 @@ export function viewer(host,fail){
      rotate(bones[side+digit+'Intermediate'],2,-dir*.27)
     }
    }
-   if(walking){rotate(thigh,0,.25*step);rotate(knee,0,.25*Math.max(0,step));rotate(arm,1,.25*wave)}
+   if(walking&&!m.wardrobe){rotate(thigh,0,.25*step);rotate(knee,0,.25*Math.max(0,step));rotate(arm,1,.25*wave)}
    if(seated){rotate(thigh,0,-1.48);rotate(knee,0,1.51);rotate(arm,1,-dir*(m.wardrobe?.49:.42))}
   }
   m.drape?.(seated);
@@ -371,8 +385,9 @@ export function viewer(host,fail){
   applyWeights(exp,value);
   updateEyes(m,dt,held);
   stage.rotation.y=yaw+(held||m.wardrobe?0:.021*Math.sin(t*.55));
-  updateHair(m,dt,held);
   frameCamera(camera,bounds,full,yaw,detail);
+  if(blend&&!blend(Math.min(dt,.1)))blend=null;
+  updateHair(m,dt,held);
   if(m.wardrobe){
    const range=full?1.34:.58;
    const c=shadow.camera;
@@ -381,9 +396,15 @@ export function viewer(host,fail){
    }
    const y=full?.9:1.36;key.target.position.y=y;key.position.y=y+3.14
   }
-  renderer.render(scene,camera)
+  renderer.render(scene,camera);rendered=true
  }
- function loop(ts){frame=requestAnimationFrame(loop);if(ts-last<32)return;const elapsed=ts-last;last=ts;try{draw(elapsed*.001)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}}
+ function loop(ts){
+  frame=requestAnimationFrame(loop);
+  if(!frameDue(clock,ts,!!m?.wardrobe))return;
+  const dt=last&&ts-last>250?0:Math.min((ts-last)*.001,.1);
+  last=ts;
+  try{draw(dt)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}
+ }
  canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)};
  canvas.onpointermove=e=>{
   dirty=true;
@@ -396,10 +417,19 @@ export function viewer(host,fail){
  };
  canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>{gaze=vertical=0;dirty=true};
  return {
-  put(x){dirty=true;bounds=null;a=presence();if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
+  put(x){dirty=true;bounds=null;a=presence(Math.random,!!x.wardrobe);blend=null;rendered=false;clock={};last=0;if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
   detail(yes){dirty=true;detail=!!yes},
   show(yes){dirty=true;cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},
-  fit(v){dirty=true;if(v!==check)bounds=null;check=v;if(check!=='stand')full=true;return full},
+  fit(v){
+   dirty=true;
+   if(v!==check){
+    // Sitting switches to a separate lap mesh and weighting immediately.
+    blend=m?.wardrobe&&rendered&&!held&&v!=='sit'&&check!=='sit'?capturePose(m,camera):null;
+    bounds=null;check=v
+   }
+   if(check!=='stand')full=true;
+   return full
+  },
   look(x,feel){dirty=true;if(look!==x)bounds=null;look=x;tone=feel},
   // SpeechSynthesis supplies start/end events but no PCM for this analyser.
   voice(v){if(v&&!voice&&m?.wardrobe&&!held)focus(a,true);voice=v;if(v)a.vowels=null},
@@ -413,7 +443,7 @@ export function viewer(host,fail){
    sound={node,an,rate,pcm:new Float32Array(an.fftSize),spectrum:new Float32Array(an.frequencyBinCount)};
    node.connect(an);node.addEventListener('ended',detach)
   },
-  quiet(){detach();voice=false;a.mouth=0;a.vowels=null},pause(){dirty=true;return held=!held},zoom(){dirty=true;return full=!full},center(){dirty=true;yaw=gaze=vertical=0},
+  quiet(){detach();voice=false;a.mouth=0;a.vowels=null},pause(){dirty=true;blend=null;return held=!held},zoom(){dirty=true;return full=!full},center(){dirty=true;yaw=gaze=vertical=0},
   close(){cancelAnimationFrame(frame);detach();dispose(m);m=null;shadow.dispose();renderer.dispose();canvas.remove()}
  }
 }
