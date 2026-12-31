@@ -35,6 +35,9 @@ a = {k: np.ndarray(v['shape'], '<' + np.dtype(v['dtype']).str[1:], buf, v['off']
      * v.get('scale', 1) for k, v in meta['arrays'].items()}
 N = meta['nHead']
 assert N == 17821
+order = a['headToGeo'].astype('<u2').tobytes()
+assert hashlib.sha256(order).hexdigest() == '4477875ccc6d89f1d49d98ec47964e32e59dd5f3a68b98b58cc41df746a5a2d2'
+Path(__file__).with_name('gnm.order').write_bytes(order)
 # Millimeters relative to the projected center between the eyes.
 base = a['base'][:N].astype(float) * 1000 - [.23, 1604.38, 127]
 regions = (a['region'][:N] > 0).astype('u1')

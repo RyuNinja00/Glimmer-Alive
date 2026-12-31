@@ -1,3 +1,4 @@
+import {fullHead} from './full-fit.js';
 import * as T from './three.js';
 import {clamp,mix,smooth,pair} from './rebuild.js';
 import {fitHead,template} from './head-fit.js';
@@ -84,10 +85,31 @@ function sampleFrame(fit,photos){
  }
  return {uv,profile,shift}
 }
+// Visibility in a side camera. A back-facing auricle cannot use the
+// projected concha. Also attenuate folds behind the outer helix.
+function earVisibility(points,{count,tris,regions}){
+ const g=new T.BufferGeometry(),a=new T.BufferAttribute(points,3);
+ g.setAttribute('position',a);g.setIndex(new T.BufferAttribute(tris.skinHead,1));g.computeVertexNormals();
+ const values=new Float32Array(count),ids=[];
+ for(let i=0;i<count;i++)if(regions[i]&2)ids.push(i);
+ for(const i of ids){
+  const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+  let depth=0;
+  for(const j of ids){
+   const dx=(a.getX(j)-x)*Math.sign(x);
+   if(dx<=depth)continue;
+   const d=(a.getY(j)-y)**2+(a.getZ(j)-z)**2;
+   if(d<6.25)depth=Math.max(depth,dx-.65*d)
+  }
+  values[i]=smooth(-.05,.39,g.attributes.normal.getX(i)*Math.sign(x))*smooth(8,2,depth)
+ }
+ g.dispose();return values
+}
+
 export function graft(result,scan,images,photos,animated){
  const model=template(),{base,tris,count,regions,expr}=model;
- const fit=fitHead(scan),{rest,side}=fit;
- const {uv,profile,shift}=sampleFrame(fit,photos);
+ const fit=fullHead(scan)||fitHead(scan),{rest,side}=fit;
+ const {uv,profile,shift}=fit.frame||sampleFrame(fit,photos);
  const {geometry:g,groups,eyes:[cx,cy]}=result;
  const {position:p,color:old}=g.attributes,{a}=scan;
  const core=groups[0],n=(core.count-2)/core.rows;
@@ -116,6 +138,10 @@ export function graft(result,scan,images,photos,animated){
  const skin=[0,1,2].map(i=>neutral.reduce((s,c)=>s+c[i],0)/neutral.length);
  const throat=rgb(0,2.19);
  const neckTone=throat[0]>throat[2]+15?throat.map((c,i)=>mix(c,skin[i],.28)):skin;
+ // Find a clear patch immediately below the chin. Blend only
+ // color-consistent samples, so a shirt or crop cannot paint the neck.
+ const chinY=scan.points[152]?.y;
+ const neckPatch=Number.isFinite(chinY)&&chinY+e.d*.44<height;
  const iris=rgb(.46,.02);
  const eye=rgb(0,-1.62),hair=eye.map(c=>clamp(c+3,8,181));
  const hasHair=Math.abs(eye[0]-skin[0])+Math.abs(eye[1]-skin[1])>52;
@@ -139,14 +165,29 @@ export function graft(result,scan,images,photos,animated){
 
   // Localize the measured shift to the visible ear, leaving the far side alone.
   const earZone=smooth(54,74,Math.abs(x))*smooth(-137,-111,z)*smooth(-57,-78,z)*smooth(-79,-58,y)*smooth(20,0,y);
-  x-=Math.sign(x)*earZone*3.4;
-  y+=earZone*4;
+  // Soften lateral flare where the ear is foreshortened in both images.
+  const helix=smooth(68,92,Math.abs(x))*smooth(-128,-106,z)*smooth(-58,-79,z)*smooth(16,-6,y)*smooth(-76,-56,y);
+  x-=Math.sign(x)*(fit.full?5.7*helix:3.4*earZone);
+  if(!fit.full)y+=earZone*4;
   z-=shift*.31*earZone*(x>0?1:0);
+  if(fit.full){
+   // Relax lip corners and the over-closed bind expression without
+   // retaining the photographed expression or moving teeth.
+   const mouth=smooth(40,22,Math.abs(x))*smooth(27,11,Math.abs(y+66))*smooth(-15,1,z);
+   y+=mouth*(2.33*smooth(6,24,Math.abs(x))+.121*(y+66))
+  }
+  if(fit.full&&!(regions[i]&48)){
+   const t=(Math.abs(x)-30)/14;
+   const lid=Math.exp(-((t*.97)**4)-(((y+4)/7)**2))*smooth(-14,-2,z);
+   y-=(.097*(y+4)-.87*t)*lid
+  }
   local.set([x,y,z],k);
   if(regions[i]&128&&y>-96){low=Math.min(low,z);high=Math.max(high,z)}
  }
  fit.report.targetDepthMm=maxDepth*1000;
- const zScale=clamp(maxDepth/(high-low),mm*.88,mm*1.08);
+ const zScale=fit.full?clamp(mm,.174/(high-low),.220/(high-low)):clamp(maxDepth/(high-low),mm*.88,mm*1.08);
+ if(fit.full)fit.report.targetDepthMm=1000*(high-low)*zScale;
+ const visibility=sidePhoto&&fit.full?earVisibility(local,model):null;
  const rim=new Map(loop.map((i,k)=>[i,k]));
  const set=new Set([...kept,...tris.teeth,...tris.tongue,...tris.corneaL,...tris.corneaR]);
  const morph=expr.map(()=>new Float32Array(N*3));
@@ -166,38 +207,44 @@ export function graft(result,scan,images,photos,animated){
   position.setXYZ(i,px,py,pz);
   for(let h=0;h<morph.length;h++){
    const d=expr[h];
-   morph[h].set([d[k]*mm,d[k+1]*mm,d[k+2]*zScale],k)
+   // The compact OpenXR smile pulls the lip corners posteriorly.
+   // Keep the inner cheek and dental arch inside the new lip envelope.
+   const inset=fit.full&&h===0?smooth(-24,2,z)*(flags&4?6.8:flags&48?3.4:0):0;
+   morph[h].set([d[k]*mm,d[k+1]*mm,(d[k+2]-inset)*zScale],k)
   }
-  const shade=.926+.053*smooth(-134,-91,y)+.021*smooth(-150,-85,z);
+  const shade=.94+.06*smooth(-143,-91,y);
   let color=skin.map((v,k)=>mix(v,neckTone[k],smooth(-79,-133,y))*mix(1,shade,smooth(-85,-119,y)));
   const nostril=!(flags&128)&&y>-54&&y<-25&&z>3&&Math.abs(x)<16;
-  if(nostril)detail[2*i+1]=-1;
+  if(nostril)detail[2*i+1]=-.76;
   if(mouth||inside||flags&48||!(flags&128)&&!ear&&!(flags&1)){
    // Adjacent UVs are interpolated even where a layer fades out. A zero
    // UV here sweeps the whole photo across the edge of the nose or lips.
-   const [sx,sy]=uv(raw);
+   const [sx,sy]=uv(raw,i);
    capture.set([clamp(sx/width),clamp(1-sy/height),0],k);
    color=flags&16?[170,156,141]:flags&32?[81,34,27]:mouth?[35,11,11]:inside?[111,56,43]:
-    y>-58?[55,26,19]:[75,26,23];
+    y>-58?[91,52,42]:[75,26,23];
    paint(i,color);continue
   }
   // Keep the front projection away from lateral surfaces and the neck.
-  const [u,v]=uv(raw);
-  const mask=(1-smooth(52,74,Math.abs(x)))*smooth(-48,-9,z)*smooth(-130,-106,y)*smooth(89,68,y);
+  const [u,v]=uv(raw,i);
+  const mask=(1-smooth(52,74,Math.abs(x)))*smooth(-48,-9,z)*smooth(-148,-111,y)*smooth(109,87,y);
   const q=clamp(u/width),r=clamp(v/height);
-  let fw=mask*smooth(-121,-97,y)*smooth(.004,.042,Math.min(q,r,1-q,1-r));
+  let fw=mask*smooth(-142,-113,y)*smooth(.004,.042,Math.min(q,r,1-q,1-r));
   if(ear)fw=0;
-  const isLid=smooth(1.37,.48,Math.hypot((Math.abs(x)-31)/16,(y+1)/9));
+  // Avoid printing a second lash line onto the moving lower lid.
+  const ex=Math.abs(x)-29;
+  const orbit=Math.hypot(ex/17,(y+4)/8.6);
+  const isLid=smooth(1.42,.47,orbit);
   detail.set([isLid,flags&1?1:0],2*i);
   if(sidePhoto){
-   let [sx,sy]=profile([Math.abs(x),y,z]);
-   if(ear){
+   let [sx,sy]=profile([Math.abs(x),y,z],i);
+   if(ear&&!fit.full){
     sx+=side.scale*shift*(x>0?.61:1);
     sy-=side.scale*6
    }
    const {width:w,height:h}=images.profile;
    let sw=smooth(27,59,Math.abs(x))*smooth(-139,-111,y)*smooth(91,65,y)*smooth(-131,-86,z);
-   if(ear)sw=.4;
+   if(ear)sw=visibility ? .94*visibility[i] : .4;
    else sw*=1-smooth(-50,-78,z)*smooth(-73,-40,y)*smooth(12,-3,y);
    sw*=smooth(-140,-121,y);
    if(y<-87&&z<-19){
@@ -205,7 +252,7 @@ export function graft(result,scan,images,photos,animated){
     const w=smooth(-87,-111,y)*smooth(-19,-55,z);
     sx=mix(sx,side.p.x+side.scale*clamp(114-z*.32,116,162),w);
     sy=mix(sy,side.p.y+side.scale*clamp(-y-20,92,134),w);
-    sw=mix(sw,.34,w)*smooth(-139,-101,y)
+    sw=mix(sw,.39,w)*smooth(-140,-101,y)*smooth(-149,-93,z)
    }
    const edge=side.p.main(sy);
    if(!edge||sx<edge[0]+1||sx>edge[1]-1||sy<2||sy>=h-2)sw=0;
@@ -213,8 +260,11 @@ export function graft(result,scan,images,photos,animated){
   }
   capture.set([q,1-r,fw],k);
   if(ear){
-   const occlusion=clamp(.92+(Math.abs(x)-72)*.018,.7,1.04);
-   color=skin.map((v,i)=>v*(i?.84:.97)*occlusion)
+   // The auricle needs a warm half-tone when seen against the scalp.
+   const shadow=fit.full?smooth(84,66,Math.abs(x))*.27:0;
+   detail[2*i]=shadow;
+   const occlusion=clamp(.85+(Math.abs(x)-72)*.019,.64,1.02);
+   color=skin.map((v,i)=>v*(i?.87:.97)*occlusion)
   }
   if(!animated&&hasHair&&!ear&&hairline(x,y,z)>0){paint(i,hair);continue}
   if(!animated){
@@ -243,19 +293,24 @@ export function graft(result,scan,images,photos,animated){
  for(let j=0;j<n;j++){
   const a=tau*j/n,t=a-.47*Math.sin(a);
   position.setXYZ(count+j,centerX+radX*Math.sin(t),y0,z0+radZ*Math.cos(t));
-  const nape=neckTone.map((v,i)=>v*(i?.92:.945));
+  const nape=neckTone.map(v=>v*.94);
   const source=new T.Color().fromBufferAttribute(colors,count+n*21+j);
   const tint=new T.Color().setRGB(...nape.map(v=>v/255),T.SRGBColorSpace);
-  const cuff=5+3.35*Math.cos(t)+.38*Math.cos(2*t);
+  const cuff=5+3.35*Math.cos(t)+.29*Math.cos(2*t);
   paint(count+j,nape);
   for(let l=1;l<=17;l++){
    const d=count+j+n*l;
    const u=smooth(0,17,l);
    position.setXYZ(d,mix(centerX+(radX+mm*l*l*.014)*Math.sin(t),position.getX(d),u),
     position.getY(d),mix(z0+(radZ+mm*l*l*.013)*Math.cos(t),position.getZ(d),u));
+   // Keep a continuous cloth edge even on the slanted back of the collar.
+   const ring=l+(cuff-5)*Math.min(l/5,(17-l)/12);
+   position.setY(d,mix(y0+(position.getY(count+j+n*17)-y0)*ring/17,position.getY(d),u));
    const original=new T.Color().fromBufferAttribute(colors,d);
    const fabric=source.clone().lerp(original,smooth(10,17,l));
-   const c=tint.clone().lerp(fabric,smooth(cuff-.94,cuff+.94,l));
+   const edge=l===5?.61:l===6?1.13:l===7?.82:1;
+   const c=tint.clone().lerp(fabric.multiplyScalar(edge),smooth(4,5,l));
+   if(l===4)c.multiplyScalar(.80);
    colors.setXYZW(d,c.r,c.g,c.b,1)
   }
  }
@@ -264,18 +319,63 @@ export function graft(result,scan,images,photos,animated){
  function shapeNeck(i,weight){
   const x=position.getX(i)-centerX,z=position.getZ(i)-z0;
   const h=(position.getY(i)-y0)/mm;
-  const envelope=weight*smooth(58,18,h)*smooth(-31,3,h);
-  if(!envelope)return;
-  const t=Math.abs(Math.atan2(x,z));
-  const path=.57+.020*h;
-  const band=Math.exp(-(((t-path)/.24)**2));
-  const r=1+envelope*(-.089+.034*band);
-  position.setX(i,centerX+x*r);
-  position.setZ(i,z0+z*(1+.64*(r-1))-mm*envelope*2.2);
-  const ao=1+envelope*(.06*band-.075*Math.exp(-(((t-path-.4)/.31)**2)));
-  colors.setXYZ(i,colors.getX(i)*ao,colors.getY(i)*ao,colors.getZ(i)*ao)
+  const envelope=weight*smooth(69,30,h)*smooth(-38,-1,h);
+  if(!envelope&&!(h>45&&h<116&&z<-mm*24&&i<count))return;
+  const angle=Math.atan2(x,z),t=Math.abs(angle);
+  const path=.58+.018*h;
+  const band=Math.exp(-(((t-path)/.245)**2));
+  const hollow=Math.exp(-(((t-path-.37)/.32)**2));
+  const trachea=Math.exp(-((t/.28)**2)-((h-11)**2)/170);
+  const contour=1+.052*band-.016*hollow+.018*trachea;
+  const r=1+envelope*(contour-1-.098);
+  const collarBlend=weight*smooth(36,14,h)*smooth(-34,-17,h);
+  const sin=Math.sin(angle),cos=Math.cos(angle);
+  const cloth=i>=count&&i<count+n*17?Math.floor((i-count)/n):-1;
+  const roll=(cloth===5?1.4:cloth===6?2.1:cloth>=7?1:0)*mm;
+  const cross=(.90*radX+mm*.002*(h-10)**2)*contour;
+  const drift=mm*(-4.3+.236*h+.0013*h*h);
+  const deep=(.88*radZ+mm*.0021*h*h)*contour;
+  position.setX(i,centerX+mix(x*r,sin*cross,collarBlend)+sin*roll);
+  position.setZ(i,z0+mix(z*(1+.80*(r-1))-mm*envelope*(4-.09*h),cos*deep+drift,collarBlend)+cos*roll);
+  // Interpolate the posterior contour over the full height of the
+  // graft. A short radial cross-fade creates a second ridge at the nape.
+  const rear=smooth(1.59,2.64,t)*smooth(-21,-5,h)*smooth(71,51,h);
+  if(rear){
+   const ideal=z0+cos*(.884*radZ+roll)+mm*(-4.1+.194*h-.00308*h*h);
+   position.setZ(i,mix(position.getZ(i),ideal,rear))
+  }
+  // Match pigmentation on both sides of the ring. Shade the tendons
+  // and cast a soft shadow below the jaw and behind the ear.
+  const chin=smooth(5,45,h)*smooth(2.2,.11,t);
+  const ear=smooth(21,55,h)*Math.exp(-(((t-1.61)/.45)**2));
+  if(i<count&&collarBlend>.001){
+   const c=new T.Color().fromBufferAttribute(colors,i);
+   c.lerp(new T.Color().setRGB(...neckTone.map(v=>v*.94/255),T.SRGBColorSpace),collarBlend);
+   colors.setXYZ(i,c.r,c.g,c.b)
+  }
+  // Continue the throat texture and its tangent across the graft.
+  if(neckPatch&&h<40&&(cloth<0||cloth<=5)){
+   const u=e.x+sin*.61*e.d,v=chinY+clamp(.301-.0064*h,.078,.416)*e.d;
+   const sample=photos.portrait(u,v);
+   const diff=Math.hypot(...sample.map((c,j)=>c-neckTone[j]));
+   const w=weight*smooth(40,21,h);
+   const f=cloth===5?0:smooth(73,38,diff)*w*(.39+.27*cos);
+   const k=i*3;
+   capture[k]=mix(capture[k],u/width,w);capture[k+1]=mix(capture[k+1],1-v/height,w);
+   capture[k+2]=mix(capture[k+2],f,w);lat[k+2]*=1-w
+  }
+  const back=smooth(1.69,2.72,t)*smooth(3,79,h);
+  const ao=1+envelope*(.157*band-.185*hollow+.047*trachea)-weight*(.50*chin+.29*ear);
+  const posterior=smooth(1.67,2.65,t)*smooth(-10,9,h);
+  if(i<count&&posterior>0){
+   const c=new T.Color().fromBufferAttribute(colors,i);
+   c.lerp(new T.Color().setRGB(...neckTone.map(v=>v*.94/255),T.SRGBColorSpace),posterior);
+   colors.setXYZ(i,c.r,c.g,c.b)
+  }
+  const napeLight=ao-.365*back;
+  colors.setXYZ(i,colors.getX(i)*napeLight,colors.getY(i)*napeLight,colors.getZ(i)*napeLight)
  }
- for(let i=0;i<count;i++)shapeNeck(i,smooth(-83,-111,local[i*3+1])*smooth(-22,-58,local[i*3+2]));
+ for(let i=0;i<count;i++)shapeNeck(i,rim.has(i)?1:smooth(-80,-109,local[i*3+1])*smooth(-14,-46,local[i*3+2]));
  for(let i=count;i<count+n*17;i++)shapeNeck(i,1);
  // The obsolete cap center has no triangles. Keep the body group stride.
  position.setXYZ(count+core.count-2,centerX,y0,z0);
@@ -304,10 +404,38 @@ export function graft(result,scan,images,photos,animated){
  }
  result.profile=!!side;
  const gathered=!!side?.p.gathered;
- const knot=gathered?{center:new T.Vector3(cx,cy+mm*82,zEye-151*zScale),
-   radius:new T.Vector3(43,37,39).multiplyScalar(mm)}:null;
- const face={cx,cy,unit,mm,zEye,zScale,eyes,e,w:width,h:height,hasHair,hair,knot,gathered,
+ const knot=gathered?{center:new T.Vector3(cx,cy+mm*94,zEye-158*zScale),
+   radius:new T.Vector3(44,39,41).multiplyScalar(mm)}:null;
+ const face={cx,cy,unit,mm,collarY:y0,zEye,zScale,eyes,e,w:width,h:height,hasHair,hair,knot,gathered,
   gain,local,iris,fit:fit.report,front:x=>eyes[x>0?0:1].center.clone()};
  if(!xyz.every(Number.isFinite))throw Error('Incomplete head. Try a clear frontal portrait.');
  return face
+}
+
+// Normal averaging on a metric neighborhood avoids a highlight running
+// along the long triangles between the 137 and 320 vertex loops. Preserve
+// the jaw and the fold at the top of the shirt.
+export function shadeGraft(g,face){
+ if(!face?.collarY)return;
+ const {mm,collarY}=face,{position:p,normal:n}=g.attributes;
+ const ids=[],N=template().count;
+ for(let i=0;i<N;i++){
+  const h=(p.getY(i)-collarY)/mm;
+  if(h>1&&h<38)ids.push(i)
+ }
+ const raw=n.array.slice(0,N*3);
+ for(const i of ids){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),h=(y-collarY)/mm;
+  let sx=0,sy=0,sz=0;
+  const norm=V(raw,i);
+  if(norm.lengthSq()<.8||h>29)continue;
+  for(const j of ids){
+   const d=((x-p.getX(j))**2+(y-p.getY(j))**2+(z-p.getZ(j))**2)/(mm*mm);
+   if(d>=225)continue;
+   const q=V(raw,j),w=(1-d/225)**2*smooth(.55,.94,q.dot(norm));
+   sx+=w*q.x;sy+=w*q.y;sz+=w*q.z
+  }
+  norm.lerp(new T.Vector3(sx,sy,sz).normalize(),.89*smooth(30,19,h)).normalize();
+  n.setXYZ(i,norm.x,norm.y,norm.z)
+ }
 }

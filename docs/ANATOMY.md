@@ -1,13 +1,15 @@
-# Selene VII • anatomical photo reconstruction
+# Selene VIII • anatomical photo reconstruction
 
 This experimental branch replaces the photo head when a standing front face and neutral portrait are usable. A side body view is required for the body. The optional close left profile influences the fitted head. The back view supplies body shape and color. The ordinary two-view still scan has a bounded fallback. The wardrobe avatar keeps its existing mesh, pins, editable garments and AI styling. Return to it to change clothing.
 
 [Try the example](../Companion-2.5/AVATAR.md#fit-from-photos) · [Architecture](ARCHITECTURE.md) · [Test guide](TESTING.md)
 
-## What runs locally
+## Full and quick paths
+
+The [full local solve](FULL-GNM.md) drives the bundled studio example. Users can fit a pair locally and import the result. The following describes the quick browser path and the shared runtime. Steps 2–4 apply only to Quick GNM. The studio bake supersedes the earlier demo preference. Full fits use the solved projections and an ear visibility test in place of the quick silhouette correction.
 
 1. The existing MediaPipe worker finds face points, poses and masks. The example comes with detections for five specific crops of the fictional studio sheet. The first ordinary upload discards these unless the user checks the box to keep the other example views.
-2. The CPU fitter uses the 17,821-vertex GNM v4 source topology distributed through PhotoHuman. It decodes 27 identity directions and eight grouped expression targets. All supported views share the neutral shape. Each frontal image has its own temporary smile and mouth parameters. The example alone has a weak authored preference of −0.6 on the first direction. Uploads use a zero-centered prior.
+2. The CPU fitter uses the 17,821-vertex GNM v4 source topology distributed through PhotoHuman. It decodes 27 identity directions and eight grouped expression targets. All supported views share the neutral shape. Each frontal image has its own temporary smile and mouth parameters. Uploads use a zero-centered prior.
 3. For each frontal crop, 68 approximate correspondences relate the existing face detector to barycentric points on the mesh. The close profile contributes a moving, near-midline contour from forehead to chin. Each supported face view has a separate pinhole approximation with rotation, translation, scale and distance. Principal point and lens distortion are not calibrated. The estimated focal length depends on the crop and distance prior. Face poses must be close to the requested angles.
 4. Eight damped least-squares updates use robust residuals, bounds, lower weight for the smaller standing face and regularization toward the template. Front residuals use eye-spacing units normalized to 62. A 90th percentile of 9 or more on the portrait or 13 or more on the standing crop rejects the fit. Fewer than 15 profile pairs or a 90th percentile of at least 12 in the profile frame causes a retry without it. Those thresholds are provisional. A geometric conflict check cannot identify a person.
 5. The graft cuts the template at a fixed boundary, joins one loop to the compacted torso, blends the throat and collar and preserves the limb groups. Skull depth is bounded using facial evidence. Near the visible ear, a cluster of warm-to-dark profile edges can shift the helix locally. This cue is limited to 31% of a bounded estimate and can be wrong under shadows, light hair or occlusion. Without evidence it contributes zero. No hidden-ear measurement is inferred from this test. The two sides can still share texture.
@@ -27,7 +29,7 @@ git diff --exit-code -- Companion-2.5/avatar/head-data.js Companion-2.5/Head-NOT
 node tests/anatomy.mjs
 ```
 
-The converter verifies SHA-256 for human.bin, human.json, eye_data.json, LICENSE and docs/licenses/GNM.txt. It changes the neutral mouth, remaps the origin, retains only the head, groups OpenXR expressions and quantizes data. No user scan, GLR or GMR checkpoint is embedded. The browser solver uses this reduced basis. Google's full 253 identity and 383 expression controls and 729-point prediction system are outside the shipped fitter.
+The converter verifies SHA-256 for human.bin, human.json, eye_data.json, LICENSE and docs/licenses/GNM.txt. It changes the neutral mouth, remaps the origin, retains only the head, groups OpenXR expressions and quantizes data. No user scan, GLR or GMR checkpoint is embedded. The browser solver uses this reduced basis. The optional Python fitter uses the full 253 identity and 383 expression controls and the 729-point predictor. Its camera projections and neutral head are loaded by full-fit.js. The source bundle includes a baked studio-head.js for the fictional character.
 
 ## Upstream review and decisions
 

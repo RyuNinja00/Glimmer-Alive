@@ -1,3 +1,4 @@
+import {shadeGraft} from './anatomy.js';
 import * as T from './three.js';
 import {clamp,mix,smooth} from './rebuild.js';
 
@@ -120,7 +121,7 @@ export function rigSurface(surface,face,scan){
  g.setIndex(clean);
  g.setAttribute('skinIndex',new T.BufferAttribute(joints,4));
  g.setAttribute('skinWeight',new T.BufferAttribute(weights,4));
- g.computeVertexNormals();
+ g.computeVertexNormals();shadeGraft(g,face);
  const hands=palms(digits,indices);
  stage.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(Object.values(bones));

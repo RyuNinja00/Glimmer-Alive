@@ -16,7 +16,7 @@ for(const row of rows){
  images[row.slot]={width:m.w,height:m.h};
  m.bits=Uint8Array.from(m.runs.flatMap((n,i)=>Array(n).fill(i%2)))
 }
-const scan={...reconstruct(rows,estimate(rows).reports),studio:true};
+const scan={...reconstruct(rows,estimate(rows).reports),studio:false /* quick path with silhouette ear alignment */};
 const {base,count,expr,shapes,tris,regions,lids}=template();
 assert.equal(count,17821);assert.equal(shapes.length,27);assert.equal(expr.length,8);
 for(const a of [...expr,...shapes,base])assert(a.every(Number.isFinite)&&a.length===count*3);

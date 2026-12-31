@@ -20,7 +20,7 @@ for(const [i,k] of ['front','side','back','portrait','profile'].entries()){
  images[k]={width,height,data}
 }
 globalThis.document={createElement(){return {getContext(){let item;return {drawImage(x){item=x},getImageData(){return item}}}}}};
-const scan={...reconstruct(rows,estimate(rows).reports),studio:true};
+const scan={...reconstruct(rows,estimate(rows).reports),studio:false /* quick path with silhouette ear alignment */};
 const {count,regions}=template();
 function run(key){
  const result=surface(key==='missing'?{...scan,profile:null}:scan,images,{animated:true});

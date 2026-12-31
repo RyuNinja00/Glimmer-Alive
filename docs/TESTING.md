@@ -1,5 +1,19 @@
 # Testing and release guide
 
+## Selene VIII • full head fit
+
+Run `node tests/full_gnm.mjs` plus the suites below. It checks dimensions, camera residuals, active points, malformed input, 27 expression combinations, the inner-mouth correction, finite moving lashes, scalp data, collar connectivity and disposal. The older ear sensitivity checks explicitly exercise Quick GNM. The browser photo test covers private pair export, exact RGBA digests, mismatched and stale imports, successful replacement, optional vision pack and Chat. The missing-pack request deliberately returns 404.
+
+Follow [the reproduction steps](FULL-GNM.md) for the optional CPU path. On the Linux test host, the 2,000-step large-detector solve took 302 seconds from the original sheet. The browser-exported pair took 311 seconds with other work running. The second result matched every value in the baked head. The two-input run used 715 and 729 active points. Setup verification also checked both detector sizes. These times describe this test host only.
+
+Compare 7bfca49 and this revision with identical orthographic cameras at 0°, ±45°, ±90°, ±135°, 180°, plus raised and lowered oblique views. In clay mode hide the knot, cap, fibers, lashes and wet lines. Inspect full smiles at multiple angles. Check the interior of the lower lip, eyelid closure, back of each ear and neck behind the collar. Native Windows setup, real voice, extra photographs, identity accuracy on held-out views and simultaneous Glimmer inference need separate qualification.
+
+With the optional fitter interpreter run `python -I -B tests/gnm_io.py` to verify vertex mapping, byte counts, camera padding, missing files, nonfinite values and rejected residual inputs. For the Windows target, a pip dry run resolved all pinned packages using CPython 3.12 and win_amd64 wheels. Native execution still needs verification. The final package check corrupts the VRM, portable template, solved studio head, import module and bridge in a disposable directory and requires rejection.
+
+A third full solve used GLR Small, the studio portrait cropped to 400 × 500 and resized to 320 × 400, the unchanged close profile and a 640 × 720 synthetic 45° view from VII as an extra constraint. It finished in 319 seconds with 707, 729 and 726 active points and median residuals of 0.487, 0.663 and 0.959 px. The browser accepted the three-camera result with the exact altered pair. That synthetic view checks the optional input workflow. It is not independent evidence of likeness and was excluded from the shipped studio fit. The original two-camera result is used in the comparisons.
+
+The final Linux run passed 17 JavaScript suites, seven simulated application entry points, seven installer cases and three fitter format tests. The offline interactive comparison passed desktop and narrow viewport tests. The Windows package includes the model map and optional setup scripts. No personal images or model checkpoints are included. The following record covers the previous build.
+
 ## Selene VII • anatomical reconstruction
 
 Run these from the repository root using a disposable profile. For the browser test install Playwright and Chromium and place the verified optional pack in the source tree. See [the head implementation](ANATOMY.md) for regeneration and limitations.

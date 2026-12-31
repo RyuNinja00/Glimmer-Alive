@@ -1,5 +1,9 @@
 # Dependencies and compatibility
 
+## Selene VIII optional offline solver
+
+The [standalone fitter](FULL-GNM.md) pins Google GNM aa3c115 and the v4 checkpoint hashes in tools/gnm_setup.py. Python 3.12 dependencies including CPU JAX, LiteRT, OpenCV and Pillow are pinned separately in tools/gnm_requirements.txt. The runtime needs only the baked example or a local fit. Weights are not bundled. The notes below cover the portable template and browser path.
+
 ## Selene VII head assets
 
 [PhotoHuman ad94dd9](https://github.com/super3/photohuman/tree/ad94dd9fba9c344b8b0df7b1be42ddc963a459fc) supplies MIT assets, a modified Apache-2.0 Google GNM v4 head and the MIT tongue. [Head notices](../Companion-2.5/Head-NOTICE.txt) travel with releases. The data module is approximately 2.55 MB before ZIP compression. Use Python with NumPy only to regenerate it. Existing Three.js and the local vision stack handle the application. There is no additional model server or parameter download. See [generation and upstream review](ANATOMY.md).

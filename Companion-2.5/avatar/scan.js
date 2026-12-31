@@ -1,7 +1,7 @@
 // Dense photo surface. Sections live in the front camera's coordinate frame.
 // The work stays in memory until an explicit save of the colored GLB.
 import * as T from './three.js';
-import {graft} from './anatomy.js';
+import {graft,shadeGraft} from './anatomy.js';
 import {notice} from './head-data.js';
 import {average,center,width,mix,smooth,match,pair,clamp,faceGrid,profileRows} from './rebuild.js';
 
@@ -317,7 +317,8 @@ export function surface(scan,images,{animated=false}={}){
   }
   catch(e){geometry.dispose();throw e}
  }
- geometry.computeVertexNormals();geometry.computeBoundingBox();
+ geometry.computeVertexNormals();if(!animated)shadeGraft(geometry,result.face);
+ geometry.computeBoundingBox();
  return result
 }
 

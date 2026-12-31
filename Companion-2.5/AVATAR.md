@@ -2,7 +2,7 @@
 
 ## Fit from photos
 
-Selene VII uses a GNM v4 head for the animated reconstruction and compatible still scans. The portrait error reports the median distance to selected input features in pixels. A low value cannot establish likeness or depth. Rotate both ways to inspect the ears, forehead, jaw and neck. The studio uses a small authored shape preference unique to the bundled example. New captures start without that preference.
+Selene VIII uses the fully fitted GNM v4 head for the studio animation and compatible still scans. Personal sets start with Quick GNM. To use Full GNM, analyze the front and side body photos plus the portrait and close profile, then use **Full GNM · local photo fitting**. The extracted ZIP contains Setup-GNM.cmd, Full-GNM.cmd and docs/FULL-GNM.md. Export the pair and load the result only with those same close-ups. Both files contain private data. The portrait error reports the median distance to selected input features in pixels. A low value cannot establish likeness or depth. Rotate both ways to inspect the ears, forehead, jaw and neck. The studio identity was solved offline from its two close-ups. Use the status to distinguish quick and full fits.
 
 While editing a personal set, analyze the revised views and choose **Replace animation**. The preview holds its last frame during detection. **Cancel** stops an analysis and keeps the photos. Use **Clear photos** afterward to discard the set. If fitting fails, the previous animation can stay on screen. Check the status to see which fit succeeded. Removing photos or switching away can clear it. The animation lasts for this session. A static GLB contains recognizable face colors and the model license. Keep it private.
 

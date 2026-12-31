@@ -1,5 +1,7 @@
 # Install the Selene development build
 
+For the built-in example use **Avatar → Fit from photos → Try the studio example**. For full local fitting of your own images, keep the extracted package, install the optional vision pack as described below and see [Setup-GNM and Full-GNM](FULL-GNM.md). The two commands and their tools run from the extracted folder. Ordinary Chat and the example do not require them.
+
 [Home](../README.md) · [Dependency list](DEPENDENCIES.md) · [Troubleshooting](OPERATIONS.md)
 
 These instructions assume a single Windows user and a local browser on the same PC. Allow time and disk space for the model download and Studio installation. The small application archive contains neither of those.

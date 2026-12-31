@@ -1,5 +1,7 @@
 # Data map and privacy controls
 
+**Full GNM** adds two explicit exports. A .selene-source contains the decoded close-ups at preview resolution. A .gnmfit contains facial geometry, fitted coefficients, projections and image digests. Keep both private. Neither is sent to the chat model or saved to the profile. Clear photos releases the active set and cannot delete external files. Delete exported copies and backups separately. The [setup command](FULL-GNM.md) downloads dependencies, Google code and models. Fitting runs locally.
+
 [Home](../README.md) · [Recovery instructions](OPERATIONS.md#profile-maintenance) · [Report a concern](../SECURITY.md)
 
 The server binds to loopback and expects a private per-launch credential. Keep the full browser URL on the machine. Code running as your Windows account, a browser extension or an inference service you choose to run may have access to local data. Do not publish your console output or use a forwarding proxy to expose the service.

@@ -1,5 +1,11 @@
 # Release history
 
+## Selene VIII • full local reconstruction
+
+- Baked the studio head with Google GNM v4, GLR Large, GMR, two cameras and the full same-person optimizer. Added an optional isolated Python workflow for new photo pairs.
+- Verified fit imports against both close-ups. Retained the quick fit and kept the previous scene on failed imports.
+- Reworked lashes, corneal shading, inner-mouth clearance, helix visibility, scalp density, fiber flow, the nape and the collar transition.
+
 ## Selene VII • anatomical photo reconstruction
 
 - Fitted a shared head shape across the portrait, front face crop and optional left profile. Replaced the ring head on supported scans. Kept the simpler two-view fallback, wardrobe editor and Chat.

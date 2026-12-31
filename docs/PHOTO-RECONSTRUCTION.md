@@ -1,6 +1,6 @@
 # Photo reconstruction in Glimmer Alive
 
-Selene VII development branch • [Anatomical head implementation and source review](ANATOMY.md)
+Selene VIII development branch • [Full GNM fitting](FULL-GNM.md) • [Anatomical head implementation and source review](ANATOMY.md)
 
 ## What to expect
 

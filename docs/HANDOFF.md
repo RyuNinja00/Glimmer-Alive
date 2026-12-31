@@ -1,5 +1,11 @@
 # Start here in a new development chat
 
+## Selene VIII • dev/realistic-human
+
+This revision follows 7bfca49. Start with [Full GNM setup, limitations and reproducibility](FULL-GNM.md). The example ships a solved identity. The optional Python tools in the extracted package fit new inputs. Keep the quick browser path, the independent wardrobe, session-only animation and explicit private file exchange. Avoid committing personal captures, detectors, model weights or local environments.
+
+Run the [tests](TESTING.md) and compare both profiles, rear three-quarter, high and low views, especially maximal smile with jaw closed. Fitted landmarks cannot measure accuracy on the unseen side. Next test held-out photos, the extra-angle workflow, extreme eye poses and performance on Windows with Glimmer running. The optional solver is CPU-only. Previous handoffs are historical.
+
 ## Selene VII • dev/realistic-human
 
 This iteration follows 20862f6. Keep it on the development branch. Read [anatomy, constraints and provenance](ANATOMY.md) first. Run the anatomical, profile, live, reconstruction and browser photo tests. Compare the same studio inputs at 0°, ±45°, ±90° and 180°. Use the neutral material before inspecting textures. Check the capture survives a failed same-set edit, then deliberately release it.

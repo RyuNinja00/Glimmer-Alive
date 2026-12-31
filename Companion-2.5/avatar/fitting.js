@@ -1,3 +1,4 @@
+import {importFull,sourceFile} from './full-fit.js';
 // Shared by the installed atelier and the single-file offline viewer.
 import {bodyFields,faceFields,cleanFit,mergeFit,estimate,owner,readFit,dense,fixed} from './fit.js';
 import {reconstruct,profileRows} from './rebuild.js';
@@ -52,6 +53,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  function liveLabel(){
   const ready=!!(onLive&&scanData?.offsets.sections&&scanData?.offsets.relief&&scanData?.front?.[477]);
   replace.hidden=!(animated&&replacing&&ready);
+  full.hidden=!(ready&&images.portrait&&images.profile&&scanData.profileReady);
   animate.textContent=animated?'Return to wardrobe':'Animate reconstruction';
   animate.setAttribute('aria-pressed',String(animated));
   animate.hidden=!animated&&!ready
@@ -66,10 +68,12 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   try{
    next=living(scanData,images);
    if(onLive(next)===false){next.dispose();return report('Finish the current action before switching to the reconstruction.',true)}
-   committed=true;animated=true;replacing=false;liveLabel();focus(true);
+   committed=true;animated=true;replacing=false;focus(true);
    scanData.profileReady=next.fit.profileP90!=null;
+   liveLabel();
    if(images.profile)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
-   report('Animated reconstruction · GNM v4 head · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote())
+   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote());
+   return true
   }catch(e){
    if(!committed)next?.dispose();
    report(/^(Use |Show |Incomplete |Keep )/.test(e.message)?e.message:'Could not animate this scan. Try a neutral portrait and a standing pose.',true)
@@ -212,6 +216,32 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  animate.id='fitLive';animate.hidden=true;
  const replace=action(host,'Replace animation',activate,'sfPrimary sfMesh');
  replace.id='fitReplace';replace.hidden=true;
+ const full=create(host,'details');full.id='fullGNM';full.hidden=true;
+ create(full,'summary','Full GNM · local photo fitting');
+ create(full,'p','The studio example already includes a full fit. For your photos, run Setup-GNM.cmd once from the extracted Windows package. Export the two close-ups here, drop the file on Full-GNM.cmd, then load the result below.','sfIntro');
+ const pairAction=action(full,'Export private pair',()=>{
+  if(worker||full.hidden)return;
+  const a=document.createElement('a'),url=URL.createObjectURL(sourceFile(images));
+  a.href=url;a.download='Selene.selene-source';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+ },'sfPrimary');
+ pairAction.id='fitExportPair';
+ const labelFull=create(full,'label','Load .gnmfit','sfImport');
+ const fileFull=create(labelFull,'input');fileFull.type='file';fileFull.accept='.gnmfit';fileFull.id='fitFullFile';
+ create(full,'p','The pair contains the original close-up pixels at preview resolution. Both files are private. Clear photos releases the preview. Delete exported files separately.','sfPrivacy');
+ fileFull.onchange=async()=>{
+  const file=fileFull.files[0],token=epoch,target=scanData;
+  fileFull.value='';
+  if(!target||!file||worker||full.hidden)return;
+  fileFull.disabled=true;
+  try{
+   const model=await importFull(file,images);
+   if(epoch!==token||target!==scanData||worker)return;
+   scanData={...target,studio:false,fullHead:model};
+   if(!activate())scanData=target
+  }catch{
+   if(epoch===token&&target===scanData)report('Could not verify this full fit. Choose the .gnmfit made from the same two close-ups.',true)
+  }finally{fileFull.disabled=false}
+ };
  const surface=action(host,'View 3D reconstruction',()=>{
   if(scanData){closeScan?.();closeScan=inspect(scanData,images,t=>report(t,true))}
  },'sfPrimary sfMesh');

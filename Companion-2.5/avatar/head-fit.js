@@ -40,7 +40,7 @@ function observation(points){
   throw Error('Use a level front portrait with both eyes and chin visible.');
  return {q,e}
 }
-function sideData(mask){
+export function sideData(mask){
  const p=profileRows(mask);
  if(!p)return;
  const span=p.y-p.top;

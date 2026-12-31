@@ -50,3 +50,7 @@ Thumbs.db
 !/downloads/Glimmer-Alive-Atelier-Windows.zip
 !/downloads/Glimmer-Alive-Freeform-Windows.zip
 !/downloads/Glimmer-Alive-Selene-Dev-Windows.zip
+
+# Private reconstruction inputs and outputs
+*.gnmfit
+*.selene-source

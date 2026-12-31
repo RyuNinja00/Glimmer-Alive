@@ -15,7 +15,9 @@ import install
 
 APP = install.APP
 MANIFEST = ROOT / 'SHA256.json'
-EXTRA = ('SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Configure model.cmd',
+EXTRA = ('Setup-GNM.cmd','Full-GNM.cmd','docs/FULL-GNM.md','tools/gnm_setup.py',
+         'tools/gnm_fit.py','tools/gnm.order','tools/gnm_requirements.txt',
+         'SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Configure model.cmd',
          'Check this PC.cmd','tools/check_pc.py','tools/check_pc.js','tests/rig.mjs',
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',
          'docs/PRIVACY.md','docs/DEPENDENCIES.md','docs/GOALS.md','docs/ROADMAP.md','docs/HANDOFF.md',
@@ -89,7 +91,7 @@ def smoke(bundle, simulate=False):
         (src/install.VRM).write_bytes(b'conflict')
         run(src/'install.py','--verify',reject=True)
         (src/install.VRM).unlink()
-        for asset in ('avatar/selene.vrm.xz','avatar/head-data.js','adaptive/index.js'):
+        for asset in ('avatar/selene.vrm.xz','avatar/head-data.js','avatar/studio-head.js','avatar/full-fit.js','adaptive/index.js'):
             path=src/APP/asset
             buf=path.read_bytes()
             path.write_bytes(b'damaged')
@@ -98,7 +100,7 @@ def smoke(bundle, simulate=False):
             path.write_bytes(buf)
         if list(dest.glob('Companion-stage-*')) or named.read_bytes()!=b'named profile':
             raise RuntimeError('Staging left behind or named profile changed')
-        print('PASS fresh install, repeat, profile preservation, local edits, packed model integrity, three corruptions, avatar, design and bridge tests')
+        print('PASS fresh install, repeat, profile preservation, local edits, packed model integrity, five corruptions, avatar, design and bridge tests')
 
 
 def main():
