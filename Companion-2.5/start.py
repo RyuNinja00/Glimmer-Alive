@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         if self.headers.get('Host')!=self.server.addr:return self.send(403)
-        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','facemap.js','scan.js','inspector.js','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','facemap.js','scan.js','inspector.js','living.js','complexion.js','fibers.js','sculpt.js','binding.js','selene-studio.png','selene-studio.json','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
         if self.path=='/avatar/Selene-Vision.pack':
             name='Selene-Vision.pack'
             for path in (ROOT/'avatar'/name,ROOT.parent/name):
@@ -39,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in avatar:
             path=ROOT/self.path[1:]
             if not path.is_file():return self.send(404)
-            self.send(200,{'.js':'text/javascript','.vrm':'application/octet-stream','.css':'text/css'}[path.suffix])
+            self.send(200,{'.js':'text/javascript','.vrm':'application/octet-stream','.css':'text/css','.png':'image/png','.json':'application/json'}[path.suffix])
             self.wfile.write(path.read_bytes())
             return
         adaptive={'/adaptive/'+name for name in ('host.html','host.css','host.js','style.css','jquery-3.6.1.min.js','synth.js','charstyle.js','index.js')}

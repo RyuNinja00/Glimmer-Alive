@@ -8,6 +8,8 @@ Glimmer Alive gives a local Muse Glimmer model a consistent character, editable 
 
 ## Try Selene
 
+**Selene VI** animates the reconstructed surface. Select the bundled Selene, open **Avatar → Fit from photos** and choose **Try the studio example**. The five reference views depict a fictional adult. The included example runs offline without the vision pack. Use **Close-up** to see blinks and expressions. Select **Walk in place** to check full-body motion. Enable the avatar in Chat to use this model there for the current session. **Return to wardrobe** restores the editable character.
+
 **Selene V** adds a rotatable, photo-colored full body mesh with a GLB export, plus an animated fit that preserves her wardrobe. Start with front and side photos, then add a rear view, a straight portrait and a close left profile. [GitHub source review and limitations](docs/PHOTO-RECONSTRUCTION.md). For automatic measurement with the Windows ZIP, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) beside **Install.cmd** before installation. The source tree includes it. Choose **Avatar → Fit from photos** on the bundled Selene. Preview the estimated shape and adjust the sliders. See [photo directions and privacy](Companion-2.5/AVATAR.md#fit-from-photos).
 
 **Selene III** brings her shoulders inward, refits the wardrobe and adds a smoother in-place walk. Try **Full length**, then switch between standing, walking, leaning and reaching. See the [17-project source review](docs/AVATAR-RESEARCH.md) for the implementation, code credits and next experiments.

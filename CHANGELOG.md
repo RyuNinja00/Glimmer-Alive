@@ -1,5 +1,12 @@
 # Release history
 
+## Selene VI • animated reconstruction
+
+- Added a session-only 52-joint rig for the measured exterior, with fitted head and neck, articulated hands and facial expressions. The current animation, gaze and speech controls drive the reconstruction.
+- Added a two-view skin material, moving eye highlights, eyelid coverage, tapered lashes and procedural hair fibers.
+- Included five generated views of the fictional studio character and precomputed measurements for offline playback. New photos use the existing vision pack.
+- Kept the static GLB export, editable wardrobe fit and imported avatars separate. Switching back to wardrobe releases the live scene.
+
 ## Selene V • multi-view reconstruction
 
 - Added a close left-profile input and a local three-dimensional, photo-colored surface with orbit, zoom, Clay mode and binary glTF export.

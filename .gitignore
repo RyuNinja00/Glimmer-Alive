@@ -30,6 +30,7 @@ backup-*.json
 *.mp4
 *.webm
 *.png
+!/Companion-2.5/avatar/selene-studio.png
 *.jpg
 *.jpeg
 *.zip

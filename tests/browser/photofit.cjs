@@ -66,6 +66,25 @@ const assert=require('node:assert/strict');
   await p.waitForSelector('#fitPreview');
   assert.equal(await p.locator('#fitValue-jaw').count(),1);
   assert.equal(await p.locator('#fitValue-waist').count(),0);
+  // The bundled, generated example works with the pack missing.
+  const shaderErrors=[];
+  p.on('console',m=>{if(/Shader Error|program not valid/.test(m.text()))shaderErrors.push(m.text().slice(0,90))});
+  const beforeExample=await p.evaluate(()=>window.atelier.appearance());
+  await p.click('#fitExample');
+  await p.waitForSelector('#vDisplay canvas[data-surface=reconstructed]');
+  assert.match(await p.textContent('#fitStatus'),/Animated reconstruction/);
+  assert.equal(await p.inputValue('#field-waist'),'relaxed');
+  await p.selectOption('#vFit','walk');
+  await p.click('#vPose');await p.waitForTimeout(410);await p.click('#vPose');
+  await p.click('[data-tab=chat]');
+  await p.waitForFunction(()=>document.querySelectorAll('.sfAdded').length===0);
+  assert.deepEqual(await p.evaluate(()=>window.atelier.appearance()),beforeExample);
+  await p.click('[data-tab=atelier]');await p.click('#vPhoto summary');
+  await p.waitForSelector('#vDisplay canvas[data-surface=reconstructed]');
+  await p.click('#fitLive');
+  await p.waitForSelector('#vDisplay canvas[data-surface=wardrobe]');
+  assert.deepEqual(shaderErrors,[]);
+  console.log('PASS studio example, walk, chat switch, release and return to wardrobe');
   assert(writes.every(body=>!body.includes('test-private')&&!body.includes('data:image')&&!body.includes('landmarks')));
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS local worker, full figure and face, pinned waist, clothing, save and reload, optional pack, isolation')

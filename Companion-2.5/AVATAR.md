@@ -2,6 +2,12 @@
 
 ## Fit from photos
 
+**Try the studio example** loads the fictional adult and starts the reconstructed animation directly, even in the Windows ZIP without a vision pack. Choose **Close-up**, **Portrait** or **Full length**. The usual expression, gaze, speech and five pose controls drive this model. **Animate** resumes motion if paused.
+
+With your own images, provide a straight-on portrait plus front and side full-length views. Keep the face and wrists visible in the front view. Choose **Analyze photos** and then **Animate reconstruction**. Add the back and left-facing profile for more coverage. This mode keeps the pictured clothing and is available in Chat for the current session if avatar display is enabled. It uses its own mesh and leaves saved body controls and pins alone. Choose **Return to wardrobe**, edit a garment, clear photos or reload to end it. The captured outfit cannot be changed on this mesh.
+
+**Save look** and **Export fit** work with the editable wardrobe and its numeric measurements. **Export GLB** saves the still scan. None of these saves an animated copy of the photo scene.
+
 For Windows ZIP installs, place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) next to **Start-Companion-2.5.cmd** in the installation folder. The source checkout and standalone Photo fit viewer include the pack. You can import a fit or adjust sliders without it.
 
 Open **Avatar → Fit from photos** with the bundled Selene selected. Choose photos of the same consenting adult. Use fitted, opaque clothing against a plain contrasting background. Keep the camera level at mid-body height, avoid wide-angle selfies and include the head, hands and feet. Use even light and stand upright with the arms slightly apart.

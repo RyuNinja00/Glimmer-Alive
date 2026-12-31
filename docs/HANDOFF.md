@@ -2,6 +2,8 @@
 
 ## Selene development branch
 
+Selene VI adds a live capture rig on top of b9b343d. Check **Try the studio example** first. Use **Return to wardrobe** before making fit edits. Test the dock, pause, gaze, voice, return to the wardrobe and a second load. Future work should target surface seams at the wrist and ear, eyelid contact, foot placement, and color consistency at large rotations. Keep original pixels and derived geometry out of prompts and persistent saves.
+
 Photo reconstruction builds on e5da359. Read [the technical comparison](PHOTO-RECONSTRUCTION.md) and distinguish the exported static color mesh from the retargeted animated rig. Start with [fitting instructions](../Companion-2.5/AVATAR.md#fit-from-photos) and [the testing guide](TESTING.md). Qualify detection on consented clothed references on the target GPU. The next calibration priority is separating arms from the waist when they touch. Recheck eye placement and fabric at the ends of each fit range.
 
 Work on `dev/realistic-human`, forked from 40a392e. The 3.1 and earlier entries below describe previous versions. Install downloads/Glimmer-Alive-Selene-Dev-Windows.zip into a new parent. Keep existing profiles separate. Read [starter changes and compatibility](../Companion-2.5/AVATAR.md) and [asset provenance](../Companion-2.5/AVATAR-SOURCES.md). Verify at portrait distance first. The immediate follow-up is a real Windows run while Muse Glimmer shares the 4070 Ti, with a disposable profile and no real device. Measure p90 frame time, free VRAM, voice onset, blinks, lip closure, seating and wardrobe seams. Keep the existing texture cap until measured.

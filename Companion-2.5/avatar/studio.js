@@ -2,7 +2,7 @@
 window.atelier=(()=>{
  const $v=id=>document.getElementById('v'+id),blank=()=>({id:'mira',list:{},active:false,looks:{},previous:{},history:[],rules:{},fabrics:{},mappings:{},samples:{},creative:{},aliases:{},reasons:{},favorites:[],taste:{},style:'',initiative:'manual'});
  let store=blank(),revision=0,initialized=false,mod,design,viewer,model,info={},request=null,loaded='',opening=false,dead=false;
- let patternEditor=null,saveFailed=false,photo=null,fitLib;
+ let patternEditor=null,saveFailed=false,photo=null,fitLib,wasStudio=false;
  let current={},prior=[],serial=Promise.resolve();
  const tell=(s,bad=false)=>{if(dead&&!bad)return;$v('Info').textContent=s;$v('Info').className=bad?'error':''};
  function fail(msg){tell(msg,true);$v('Enable').checked=false;store.active=false;viewer?.show(false);document.body.classList.remove('withAvatar');$v('Dock').hidden=true}
@@ -290,6 +290,7 @@ window.atelier=(()=>{
    return false
   }
   if(remember){prior.unshift({look:current,why:$v('Why').textContent});prior=prior.slice(0,20)}
+  if(Object.keys(next).some(k=>!['pose','expression'].includes(k)&&JSON.stringify(next[k])!==JSON.stringify(current[k])))photo?.wardrobe();
   current=next;photo?.sync();refreshCut();viewer.look(current,meta?.tone);
   for(const [k,v] of Object.entries(current)){const e=document.getElementById('field-'+k);if(e){
    e.value=v;
@@ -346,6 +347,15 @@ window.atelier=(()=>{
    const {mountFit}=await import('./fitting.js');
    if(!model?.starter||photo)return;
    photo=mountFit($v('PhotoPanel'),{
+    sample:async()=>{
+     const [image,rows]=await Promise.all(['png','json'].map(ext=>fetch('/avatar/selene-studio.'+ext)));
+     if(!image.ok||!rows.ok)throw Error('Missing studio example');
+     return {sheet:await image.blob(),rows:await rows.json()}
+    },
+    onLive:scene=>{
+     if(scene&&(!model?.starter||opening||request||dead||locked()||tab!=='atelier'))return false;
+     viewer.live(scene);return true
+    },
     portrait:data=>{
      if(!model?.starter)return;
      model.portrait?.(data);viewer.look(current,meta?.tone)
@@ -374,7 +384,11 @@ window.atelier=(()=>{
   if($v('Stage').parentNode!==parent)parent.append($v('Stage'));
   document.body.classList.toggle('withAvatar',dock&&!!model);
   $v('Dock').hidden=!dock||!model;
-  if(!studio){if($v('Photo').open){photo?.clear();$v('Photo').open=false}$v('Fit').value='stand';viewer?.fit('stand')}
+  if(!studio){
+   if(wasStudio){photo?.leave();$v('Photo').open=false}
+   $v('Fit').value='stand';viewer?.fit('stand')
+  }
+  wasStudio=studio;
   viewer?.look(current,meta.tone);viewer?.show(studio||dock);visit()
  }
  let turns=0,welcomed=false,lastModel='',pendingSwap=null;

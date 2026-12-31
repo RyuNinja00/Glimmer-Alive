@@ -6,7 +6,9 @@ The server binds to loopback and expects a private per-launch credential. Keep t
 
 ## Reference photos
 
-**Fit from photos** is separate from the fabric sampler. The installed page reads selected images in memory. It fetches a local vision bundle on demand and passes resized bitmaps to a dedicated worker. The worker cannot make external network requests. The app sends no photos, names, image metadata, silhouettes or landmarks to the server or language model. Close the tab or choose **Clear photos** to release the references. The installed app clears them on model change or leaving the open fitting panel for another tab in the app.
+**Fit from photos** is separate from the fabric sampler. The installed page reads selected images in memory. It fetches a local vision bundle on demand and passes resized bitmaps to a dedicated worker. The worker cannot make external network requests. The app sends no photos, names, image metadata, silhouettes or landmarks to the server or language model. Close the tab or choose **Clear photos** to release the references. The installed app discards selected bitmaps and measurements on model change or leaving Avatar. If you selected **Animate reconstruction**, the derived mesh and texture copies remain visible in the enabled avatar dock for the session. **Return to wardrobe**, **Clear photos**, changing models or reloading frees those assets. Temporary graphics memory is managed by the browser and driver.
+
+**Try the studio example** reads bundled fictional artwork and precomputed measurements locally. Loading it replaces the current input selection. New photos never overwrite that example.
 
 **View 3D reconstruction** uses the images in the browser to color the surface. **Export GLB** intentionally includes recognizable face, hair and garment colors as vertex data. Anyone with the file can view the likeness. The GLB is separate from the protected wardrobe. Clear photos also releases the projected face texture and reconstruction data. Downloads already saved to disk remain there.
 

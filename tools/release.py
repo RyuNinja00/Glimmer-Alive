@@ -30,7 +30,7 @@ def validate(name):
     p = ROOT / name
     if p.resolve() != p.absolute() or not p.is_file() or '..' in Path(name).parts:
         raise ValueError('Unexpected path '+name)
-    if name in EXTRA or name == install.LAUNCH or name == APP+'/avatar/selene.vrm':
+    if name in EXTRA or name == install.LAUNCH or name in (APP+'/avatar/selene.vrm',APP+'/avatar/selene-studio.png',APP+'/avatar/selene-studio.json'):
         return p
     if p.parent not in (ROOT / APP, ROOT / APP / 'adaptive', ROOT / APP / 'avatar'):
         raise ValueError('Outside app '+name)

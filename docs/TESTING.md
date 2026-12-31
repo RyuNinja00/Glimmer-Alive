@@ -1,5 +1,11 @@
 # Testing and release guide
 
+## Selene VI motion
+
+Run `node tests/living.mjs` from the project root. It checks the bundled masks, rig weights, triangle indices, named components, eyelids, finger travel, mouth controls, finite joint transforms, pose reset and disposal. Its canvas stub does not validate visual fidelity. The browser `photofit` case uses the actual renderer. It checks the built-in example, missing pack, pose changes, return to the editable model, Chat handoff and absence of photo payloads in writes.
+
+For visual checks, observe the neutral front, a smile, a blink, the hem at the neck, hands and both three-quarter views. Watch for light leaking at the hairline or doubled features near the ears. Confirm a speaking turn drives the jaw with actual audio on the target PC. A Linux simulated account, software WebGL and generated references do not establish Windows GPU performance or real-person accuracy.
+
 ## Selene V reconstruction
 
 Run `node tests/reconstruction.mjs` with the other photo tests. It checks a known synthetic section, independent depth changes, pose rejection, 468-point topology, relief, malformed settings, protected fields, imported rigs, garment fitting and a binary glTF round trip. Use front, side, back and a matching pair of close portraits in the browser. Compare the result with a left profile, without it and with a wrong-facing reference. Rotate in Clay mode. Clear the photos, check that the projection disappears, and confirm that a saved look restores the shape without face pixels. Inspect the GLB in a separate viewer. [Scope, source review and limitations](PHOTO-RECONSTRUCTION.md).

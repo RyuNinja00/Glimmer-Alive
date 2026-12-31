@@ -298,7 +298,13 @@ export function viewer(host,fail){
    o.castShadow=/^(body|cloth_|hair_)/.test(name)
   }
  }
- let detail=false;
+ let detail=false,live=null;
+ function replaceLive(next){
+  if(live===next)return;
+  live?.dispose();live=next;dirty=true;blend=null;clock={};last=0;
+  a=presence(Math.random,!!m?.wardrobe);
+  canvas.dataset.surface=live?'reconstructed':'wardrobe'
+ }
  let dirty=true,last=0,full=false,m=null,yaw=0,drag=null,gaze=0,vertical=0,held=false,check='stand',look={},tone='',sound=null,voice=false,frame=0;
  let bounds=null,a=presence(),clock={},blend=null,rendered=false;
  function detach(){
@@ -319,6 +325,21 @@ export function viewer(host,fail){
   dirty=false;
   const t=held?0:a.time;
   const {bones,cache,exp,stage}=m;
+  let mouth=0;
+  if(sound&&!held){
+   const {an,pcm,spectrum,rate}=sound;
+   an.getFloatTimeDomainData(pcm);an.getFloatFrequencyData(spectrum);
+   mouth=vowelFrame(a,pcm,spectrum,rate,dt)
+  }else if(voice&&!held)mouth=.12+.54*Math.abs(Math.sin(13*t+.55*Math.sin(4*t)));
+  const target=expressionTarget(look.expression,tone,exp);
+  const orbit=m.wardrobe&&!target.manual&&!held?orbitGaze(yaw):0;
+  const blink=advancePresence(a,dt,target,gaze+orbit,vertical,mouth,held);
+  const value={...m.extra,...a.face,blink,blinkLeft:exp.blink?0:blink,blinkRight:exp.blink?0:blink};
+  if(live){
+   live.pose(a,look,check,held,blink);
+   renderer.render(live.scene,live.frame(camera.aspect,full,detail,yaw,check));
+   return
+  }
   for(const [b,c] of cache){b.quaternion.copy(c.q);b.position.copy(c.p)}
   m.pose?.();
   const rotate=(bone,axis,angle)=>{if(bone)bone.rotateOnAxis(cache.get(bone).axes[axis],angle)};
@@ -352,16 +373,6 @@ export function viewer(host,fail){
    updateHair(m,0,true);
    bounds=measureFrame(m)
   }
-  let mouth=0;
-  if(sound&&!held){
-   const {an,pcm,spectrum,rate}=sound;
-   an.getFloatTimeDomainData(pcm);an.getFloatFrequencyData(spectrum);
-   mouth=vowelFrame(a,pcm,spectrum,rate,dt)
-  }else if(voice&&!held)mouth=.12+.54*Math.abs(Math.sin(13*t+.55*Math.sin(4*t)));
-  const target=expressionTarget(look.expression,tone,exp);
-  const orbit=m.wardrobe&&!target.manual&&!held?orbitGaze(yaw):0;
-  const blink=advancePresence(a,dt,target,gaze+orbit,vertical,mouth,held);
-  const value={...m.extra,...a.face,blink,blinkLeft:exp.blink?0:blink,blinkRight:exp.blink?0:blink};
   if(m.wardrobe){
    moveBody(m,a,stance,held);
    moveFace(m,a,look,held,value)
@@ -401,7 +412,7 @@ export function viewer(host,fail){
  function loop(ts){
   frame=requestAnimationFrame(loop);
   if(!frameDue(clock,ts,!!m?.wardrobe))return;
-  const dt=last&&ts-last>250?0:Math.min((ts-last)*.001,.1);
+  const dt=last&&ts-last>250?(live&&ts-last<2000?.075:0):Math.min((ts-last)*.001,.1);
   last=ts;
   try{draw(dt)}catch(e){cancelAnimationFrame(frame);fail('The renderer stopped. Check model compatibility.')}
  }
@@ -417,14 +428,15 @@ export function viewer(host,fail){
  };
  canvas.onlostpointercapture=canvas.onpointerup=()=>drag=null;canvas.onpointerleave=()=>{gaze=vertical=0;dirty=true};
  return {
-  put(x){dirty=true;bounds=null;a=presence(Math.random,!!x.wardrobe);blend=null;rendered=false;clock={};last=0;if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
+  live:replaceLive,
+  put(x){replaceLive(null);dirty=true;bounds=null;a=presence(Math.random,!!x.wardrobe);blend=null;rendered=false;clock={};last=0;if(m){scene.remove(m.stage);dispose(m)}m=x;lighting(m);scene.add(m.stage);yaw=0;this.show(true)},
   detail(yes){dirty=true;detail=!!yes},
   show(yes){dirty=true;cancelAnimationFrame(frame);if(yes)frame=requestAnimationFrame(loop)},
   fit(v){
    dirty=true;
    if(v!==check){
     // Sitting switches to a separate lap mesh and weighting immediately.
-    blend=m?.wardrobe&&rendered&&!held&&v!=='sit'&&check!=='sit'?capturePose(m,camera):null;
+    blend=!live&&m?.wardrobe&&rendered&&!held&&v!=='sit'&&check!=='sit'?capturePose(m,camera):null;
     bounds=null;check=v
    }
    if(check!=='stand')full=true;
@@ -444,7 +456,7 @@ export function viewer(host,fail){
    node.connect(an);node.addEventListener('ended',detach)
   },
   quiet(){detach();voice=false;a.mouth=0;a.vowels=null},pause(){dirty=true;blend=null;return held=!held},zoom(){dirty=true;return full=!full},center(){dirty=true;yaw=gaze=vertical=0},
-  close(){cancelAnimationFrame(frame);detach();dispose(m);m=null;shadow.dispose();renderer.dispose();canvas.remove()}
+  close(){replaceLive(null);cancelAnimationFrame(frame);detach();dispose(m);m=null;shadow.dispose();renderer.dispose();canvas.remove()}
  }
 }
 

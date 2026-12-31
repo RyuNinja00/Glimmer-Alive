@@ -37,6 +37,8 @@ In the extracted folder, run **Verify.cmd**. Expect `Verified files: 107` for th
 
 ### Optional photo fitting
 
+The fictional **Try the studio example** scene ships with the dev ZIP and can be animated immediately. The vision pack is optional for that example.
+
 Place [Selene-Vision.pack](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/Companion-2.5/avatar/Selene-Vision.pack) next to **Install.cmd** before a fresh install to use automatic photo measurement. The installer checks it separately and copies it into the app. The full repository already includes it. If this build is already installed, place the file beside **Start-Companion-2.5.cmd** in the destination folder. You can also select it for one session after clicking **Analyze photos**. The browser checks its contents before use. Manual sliders and importing a fit from the standalone Selene viewer work without the pack.
 
 ## 3. Set the model

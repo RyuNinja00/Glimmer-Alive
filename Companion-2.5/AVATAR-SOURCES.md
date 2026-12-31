@@ -1,5 +1,11 @@
 # Selene • asset and build notes
 
+## Animated studio example
+
+The separate studio reference, `avatar/selene-studio.png`, is an AI-generated sheet of a fictional adult. Its SHA-256 is `c53780881c0cab2adb1bab916b02b5537006a642f504d766ba01b1337dcaa5f1`. The corresponding `selene-studio.json` contains local vision output for the five crops in fitting.js. The masks use alternating zero and one run lengths, starting with zero. These two assets are a matched pair. Regenerate the measurements when changing the sheet. No participant photographs, source camera metadata from a participant, or personal fit exports are included. The following notes describe the separate editable wardrobe rig.
+
+## Wardrobe model
+
 Selene is a fictional adult. The recipe uses the MakeHuman age setting for 30 years, a natural build, brown eyes, chestnut hair and independently adjusted facial proportions. It does not use a photograph or personal VRM. The model name identifies a visual preset. Existing character identity, pronouns, memory, voice and relationship settings are separate.
 
 ## Provenance

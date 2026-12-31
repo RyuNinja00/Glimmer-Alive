@@ -1,0 +1,94 @@
+import * as T from './three.js';
+import {surface} from './scan.js';
+import {sculpt} from './sculpt.js';
+import {complexion,optics} from './complexion.js';
+import {groom} from './fibers.js';
+import {rigSurface} from './binding.js';
+import {clamp} from './rebuild.js';
+import {moveBody,moveFace} from './motion.js';
+
+// A private scene with a separate skeleton. Neither original avatar assets
+// nor persistent look settings are mutated by this preview.
+export function living(scan,images){
+ if(!scan?.a||!scan.b||!scan.offsets.relief||!scan.front?.[477]||!images.portrait)
+  throw Error('Use a clear front portrait, front view with face visible and side view.');
+ const result=surface(scan,images);
+ if(!result.portrait){result.geometry.dispose();throw Error('Use matching front and portrait views.')}
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,15);
+ const resources=new Set([result.geometry]);
+ function dispose(){
+  scene.traverse(o=>{
+   if(o.geometry)resources.add(o.geometry);
+   if(o.material)resources.add(o.material)
+  });
+  for(const item of resources)item.dispose();
+  scene.clear();resources.clear()
+ }
+ try{
+  const face=sculpt(result,scan,images.portrait);
+  const rig=rigSurface(result,face,scan);
+  const {stage,fixedHead,cache,bones,skeleton,hands}=rig;
+  resources.add(skeleton);resources.add(hands);scene.add(stage);
+  function bind(geometry,material){
+   const mesh=new T.SkinnedMesh(geometry,material);
+   mesh.bind(skeleton,new T.Matrix4());mesh.frustumCulled=false;
+   stage.add(mesh);return mesh
+  }
+  const skin=complexion(face,images.portrait,result.profile?images.profile:null);
+  const body=bind(result.geometry,skin);
+  body.name='Reconstructed Selene';
+  const lamp=new T.DirectionalLight(0xfffaf4,1.24);lamp.position.set(-2,3,4);
+  scene.add(lamp,new T.HemisphereLight(0xfffaf5,0xc39587,2.36));
+  bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
+  const eyes=optics(face,fixedHead,skin);
+  const hair=groom(face,fixedHead,images.portrait);
+  const orient=new T.Euler(0,0,0,'YXZ');
+  function pose(a,look,stance,held,blink){
+   for(const [bone,{p}] of cache){bone.position.copy(p);bone.quaternion.identity()}
+   if(stance==='sit')bones.hips.position.y-=.35;
+   if(stance==='lean')bones.spine.rotateX(.135);
+   if(stance==='sit'||stance==='reach'){
+    for(const side of ['left','right']){
+     const dir=side==='left'?1:-1;
+     if(stance==='reach')bones[side+'UpperArm'].rotateZ(dir*1.46);
+     else{
+      bones[side+'UpperLeg'].rotateX(-1.43);
+      bones[side+'LowerLeg'].rotateX(1.49);
+      bones[side+'UpperArm'].rotateX(-.48);
+      bones[side+'LowerArm'].rotateX(-.94)
+     }
+    }
+   }
+   const value={...a.face,blink};
+   moveBody(rig,a,stance,held);moveFace(rig,a,look,held,value);
+   orient.setFromQuaternion(bones.leftEye.quaternion);
+   const squint=(value.eyeSquintLeft||0)*.28;
+   eyes(orient.y,orient.x-.039,clamp(blink+(.5*blink+.14)*squint));
+   hair?.(held?0:a.time);
+   const smile=clamp((a.face.happy||0)*1.21+.12*(a.face.relaxed||0)+.39*(value.mouthSmileLeft||0)-.41*(a.face.sad||0),-.25,1);
+   body.morphTargetInfluences[0]=smile;
+   body.morphTargetInfluences[1]=skin.uniforms.open.value=clamp(a.mouth+.28*(a.face.surprised||0));
+   body.morphTargetInfluences[2]=clamp(1.31*(a.face.surprised||0)+.52*(value.browOuterUpLeft||0)-.49*(a.face.angry||0),-.42,1);
+   stage.updateMatrixWorld(true)
+  }
+  const center=new T.Vector3(),target=new T.Vector3();
+  function frame(aspect,full,detail,yaw,stance='stand'){
+   const seated=stance==='sit';
+   const size=full?Math.max(seated?1.60:1.91,(stance==='reach'?1.84:.82)/aspect):
+    detail?Math.max(.352,.268/aspect):Math.max(.684,.42/aspect);
+   center.set(0,seated?.72:.86,0);
+   if(!full){
+    // Follow broad pose changes without canceling all head movement.
+    target.set(face.cx,face.cy-(detail?.019:.14),.014);
+    fixedHead.localToWorld(target);
+    center.set(face.cx,face.cy-(detail?.019:.14)-(seated?.35:0),.014).lerp(target,stance==='lean'?.93:.76)
+   }
+   camera.left=-size*aspect/2;camera.right=-camera.left;
+   camera.top=size/2;camera.bottom=-camera.top;
+   camera.position.set(-Math.sin(yaw)*4,0,Math.cos(yaw)*4).add(center);
+   camera.lookAt(center);camera.updateProjectionMatrix();
+   return camera
+  }
+  return {scene,camera,pose,frame,dispose,rig,body}
+ }catch(e){dispose();throw e}
+}

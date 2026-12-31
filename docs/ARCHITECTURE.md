@@ -6,6 +6,10 @@ The shipped runtime is under `Companion-2.5/`. Modules below are relative to it.
 
 ## Multi-view fitting
 
+`fitting.js` offers a static GLB, an editable fit and a live reconstruction. `living.js` takes a fresh scan, builds a second scene and shares the existing WebGL renderer and presence state. `sculpt.js` registers the facial shape. `binding.js` fits and weights the skeleton and hands. `complexion.js` shades skin, eyes, lids and lashes. `fibers.js` follows the measured crown. `view.js` switches scenes at the render boundary. Pose, expression and audio taps continue while live. The studio example reads a fixed PNG/JSON pair. A user's own capture always goes through the local worker.
+
+The active scene retains copies of its color maps while docked. Leaving the fitting UI frees input bitmaps. Scene disposal frees the rig, geometry, materials and maps. The unmodified wardrobe scene stays available in memory for an immediate switch back.
+
 Read [the reconstruction notes](PHOTO-RECONSTRUCTION.md). The calibrated map in facemap.js supplies topology and the neutral starter. rebuild.js computes face displacements and cross sections. scan.js creates a static surface and writes the binary glTF. inspector.js provides a separate disposable camera and material view. skin.js maps a transient portrait texture to the animated body. Only numeric shape corrections persist in the wardrobe.
 
 The single-use classic worker in avatar/photo-worker.js verifies a bounded gzip payload before creating any code URLs. Its policy permits only blob resources and WebAssembly. It uses local MediaPipe pose, segmentation and face tasks. The dedicated segmenter avoids blank or unsupported float masks seen in the pose graph on software WebGL. The fitter in avatar/fit.js samples only runs containing joint anchors and combines unitless front and rear results with 60% and 40% weight when both are present. Single views use their own values. Side depth has separate axes. Face ratios come from the portrait when available.

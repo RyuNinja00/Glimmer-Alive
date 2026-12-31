@@ -1,25 +1,34 @@
 # Photo reconstruction in Glimmer Alive
 
-Selene V development branch • Implementation and GitHub source review
+Selene VI development branch • Implementation and GitHub source review
 
 ## What to expect
 
-The same set of photos produces two different outputs. Try the [capture guide](../Companion-2.5/AVATAR.md#fit-from-photos) first.
+The same set of photos supports three different modes. Try the [capture guide](../Companion-2.5/AVATAR.md#fit-from-photos) first.
 
 | Result | What you get | What you can keep |
 | --- | --- | --- |
+| **Animate reconstruction** | A 52-joint model of the measured surface with moving eyes, expression targets and finger chains. The photographed outfit moves with it. | Active for this session, including the enabled Chat dock. Switch to wardrobe to edit clothing. |
 | **View 3D reconstruction** | A static model of the visible clothed exterior, with color sampled from the reference views. Rotate, switch between face and full length, or use Clay to judge depth without color. | Export GLB saves the visible likeness, including clothing and face colors. The scale is normalized to a nominal 1.72 m. |
 | **Preview on Selene** | An animated fit with wardrobe support. There are 21 controls, a smooth displacement field from 96 facial locations and lateral and depth corrections at 27 levels. Portrait color is projected onto the moving skin in memory. | Save look and Export fit keep the numeric settings. Reapply a portrait to restore photo color. |
 
-These are approximations. A face can look very close straight on because its photograph supplies the color. Inspect a rotated clay view to judge the actual geometry. For the photo mesh the torso, arms and legs are five overlapping closed components. Fingertips and toes are grouped. The head includes hair as an outer surface. Armpits, creases, the nape, garment hems and hands can show joining or projection errors. The mesh has no bones or expression targets. Do not use it for measurements, manufacturing or identification.
+These are approximations. A face can look very close straight on because its photograph supplies the color. Inspect a rotated clay view to judge the actual geometry. For the photo mesh the torso, arms and legs are five overlapping closed components. Fingertips and toes are grouped. The head includes hair as an outer surface. Armpits, creases, the nape, garment hems and hands can show joining or projection errors. The GLB export has no bones or expression targets. Do not use it for measurements, manufacturing or identification.
 
 ## Data flow
 
 1. The worker verifies the pinned local vision payload and returns pose, foreground masks and face landmarks. The browser decodes and resizes the photos before the worker receives them. The profile uses the foreground mask. Keep the nose pointing to screen left for this close view.
 2. The body solver registers independent image heights at the crown, nose, shoulders, pelvis, knees, ankles and floor. Median mask runs containing the appropriate anchor supply widths. A forward forearm merging with the torso is bounded against nearby side rows. The optional back contributes to width and supplies color. The missing rear uses the front as a fallback. A real back view matters.
 3. The scan uses elliptical sections guided by those observations, a denser sampling over the head, profile constraints on the nose, and a rasterized depth field from facial triangles. Position smoothing is weaker in the central face. Samples from the cameras blend into a linear vertex-color buffer. The exporter packs positions, normals, colors and triangle indices into one binary glTF. The inspector runs on input events and disposes its separate renderer on close.
-4. Animated fitting follows another path. Portrait coordinates are leveled at the irises and normalized to cheek span. After subtracting a calibrated render of Selene, bounded offsets at 96 sites are interpolated over the starter's rest pose. A second set of offsets is relative to neutral front and side renders. Existing skin weights, expression targets, clothing and joint offsets stay active. The face texture uses triangle-based correspondence with masks around moving eyes, brows and lips. It stays in memory. Chat and style prompts exclude the GLB, texture and shape offsets.
+4. Editable wardrobe fitting follows another path. Portrait coordinates are leveled at the irises and normalized to cheek span. After subtracting a calibrated render of Selene, bounded offsets at 96 sites are interpolated over the starter's rest pose. A second set of offsets is relative to neutral front and side renders. Existing skin weights, expression targets, clothing and joint offsets stay active. The face texture uses triangle-based correspondence with masks around moving eyes, brows and lips. It stays in memory. Chat and style prompts exclude the GLB, texture and shape offsets.
 5. The stored format accepts fixed-length integer arrays with entries from −100 to 100. Existing plain slider files remain readable. A pin disables replacement of the associated group of dense offsets. Conventional unlocked adjustments remain available. A wardrobe preset is distinct from an imported VRM.
+
+## Direct animation
+
+The live renderer starts with the scan itself. The eye centers define the scale of the portrait registration. The head uses interpolated landmark depth, a measured outline when available and a smooth transition from the chin to the throat. A profile with a distinct high posterior hair mass activates a swept knot. The fiber generator samples pigmentation and produces up to 3,210 curves, with small delayed motion in loose lengths.
+
+The skin shader samples the portrait and optional profile with rest-space coordinates. The original lighting stays largely intact. A small directional response, pore variation and warm grazing light approximate skin scatter. Curved ocular patches use the source iris, a moving gaze offset, catchlights and a lid sweep. A pair of tapered lash arrays follows closure. Smile, jaw and brow targets are separate from the rotation of the skull.
+
+Rings around the limbs and torso supply joint positions and blend weights. The hand solver ends the forearm near the measured wrist and binds a constructed palm and five tapered digits per hand. Individual finger lengths and nails are inferred. This rig shares the movement controller with the wardrobe avatar. The still scan and editable fit remain available separately.
 
 ## GitHub work reviewed
 
@@ -56,4 +65,4 @@ These are approximations. A face can look very close straight on because its pho
 - Run `node tests/reconstruction.mjs` to generate two orthographic masks of a synthetic solid with known dimensions, change its depth, validate offsets, test the wardrobe and reload the exported geometry. A 64 × 54 test section measured 63.98 × 53.98 in input units. This isolates numerical behavior under controlled projections. It excludes pose estimation, fabric and natural camera error.
 - The example in the standalone viewer uses five views of a generated adult. No user photographs were supplied. Validate the result in rotation, compare Clay and Photo, and reopen the GLB in a separate viewer. Keep color exports private.
 - A useful next experiment is a consented subject photographed at measured camera height, distance and focal length with held-out three-quarter views. Report projected contour error, interocular-normalized landmark error and torso-depth error across repeated captures. Separate error due to the mask from error due to the reconstruction. Hold out those photos during tuning.
-- The biggest remaining structural gap is the static mesh. To animate it, fit a single connected template with pose-aware nonrigid registration, transfer skin weights and expression targets, and test closures and garment collisions. The current animated preview uses the existing rig.
+- The animated mesh still has overlapping parts. Improve the joins, fit an articulated jaw interior and calibrate hair and profile views before adding an animation export. The skin treatment approximates light transport, and the portrait carries lighting from the source. Real photos and angles outside the supplied views may reveal distortion.
