@@ -159,7 +159,7 @@ function release(node){
   m.dispose()
  }})
 }
-export function dispose(m){if(m){m.releasePattern?.();m.releaseHair?.();releaseForm(m);m.cleanup?.();m.releaseCut?.();release(m.stage)}}
+export function dispose(m){if(m){m.portrait?.(null);m.releasePattern?.();m.releaseHair?.();releaseForm(m);m.cleanup?.();m.releaseCut?.();release(m.stage)}}
 
 // Measure the posed surface once per look or stance, before idle motion. Bounds
 // include visible accessories and fitted panels. Some exports share attributes

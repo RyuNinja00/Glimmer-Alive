@@ -8,7 +8,9 @@ The server binds to loopback and expects a private per-launch credential. Keep t
 
 **Fit from photos** is separate from the fabric sampler. The installed page reads selected images in memory. It fetches a local vision bundle on demand and passes resized bitmaps to a dedicated worker. The worker cannot make external network requests. The app sends no photos, names, image metadata, silhouettes or landmarks to the server or language model. Close the tab or choose **Clear photos** to release the references. The installed app clears them on model change or leaving the open fitting panel for another tab in the app.
 
-Previewing a fit produces a bounded set of named numeric offsets. Saved looks, previous saves, favorites and history can retain those settings inside the existing protected wardrobe. The numeric map is excluded from style prompts and Chat appearance. **Export fit** creates a plain JSON file in Downloads. Treat it as personal information. Removing the active fit does not erase previously saved copies.
+**View 3D reconstruction** uses the images in the browser to color the surface. **Export GLB** intentionally includes recognizable face, hair and garment colors as vertex data. Anyone with the file can view the likeness. The GLB is separate from the protected wardrobe. Clear photos also releases the projected face texture and reconstruction data. Downloads already saved to disk remain there.
+
+Previewing a fit produces a bounded set of named numeric offsets, including optional shape corrections derived from 96 facial locations and 27 body levels. Saved looks, previous saves, favorites and history can retain those settings inside the existing protected wardrobe. The numeric map is excluded from style prompts and Chat appearance. **Export fit** creates a plain JSON file in Downloads. Treat it as personal information. Removing the active fit does not erase previously saved copies.
 
 ## Search and recommendation privacy in 3.1
 

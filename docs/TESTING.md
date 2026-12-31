@@ -1,5 +1,9 @@
 # Testing and release guide
 
+## Selene V reconstruction
+
+Run `node tests/reconstruction.mjs` with the other photo tests. It checks a known synthetic section, independent depth changes, pose rejection, 468-point topology, relief, malformed settings, protected fields, imported rigs, garment fitting and a binary glTF round trip. Use front, side, back and a matching pair of close portraits in the browser. Compare the result with a left profile, without it and with a wrong-facing reference. Rotate in Clay mode. Clear the photos, check that the projection disappears, and confirm that a saved look restores the shape without face pixels. Inspect the GLB in a separate viewer. [Scope, source review and limitations](PHOTO-RECONSTRUCTION.md).
+
 ## Selene photo fitting
 
 Run `node tests/photo_fit.mjs` and `python -I -B tests/browser/run.py photofit` on Windows. On Linux use the simulated account wrapper below and a compatible Chromium. The browser case captures the local starter wearing a fitted outfit, analyzes it through the real worker, checks a pinned waist and verifies save, reload and prompt isolation. It also simulates an installation without the optional module, selects the pack manually and runs a portrait-only fit. Synthetic references do not establish accuracy on human photographs.

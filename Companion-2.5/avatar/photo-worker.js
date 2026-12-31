@@ -22,7 +22,7 @@ async function assets(pack){
  return {lib,files,pose:next(),face:next(),segment:next()}
 }
 function coords(points,w,h){
- return points.map(p=>({x:p.x*w,y:p.y*h,v:p.visibility??1}))
+ return points.map(p=>({x:p.x*w,y:p.y*h,z:(p.z||0)*w,v:p.visibility??1}))
 }
 function detectBody(engine,image,segment){
  const {width:w,height:h}=image;
@@ -71,6 +71,14 @@ self.onmessage=async({data:{pack,images}})=>{
   }
   for(const {slot,image} of images){
    try{
+    if(slot==='profile'){
+     segment.segment(image,out=>{
+      const mask=out.confidenceMasks[0];
+      const bits=Uint8Array.from(mask.getAsFloat32Array(),v=>v>=.53?1:0);
+      self.postMessage({slot,profile:{bits,w:mask.width,h:mask.height}},[bits.buffer])
+     });
+     continue
+    }
     const body=slot==='portrait'?null:await detectBody(pose,image,segment);
     const landmarks=slot==='front'||slot==='portrait'?detectFace(face,image,body):null;
     self.postMessage({slot,body,landmarks},body?[body.mask.bits.buffer]:[])

@@ -1,5 +1,11 @@
 # Release history
 
+## Selene V • multi-view reconstruction
+
+- Added a close left-profile input and a local three-dimensional, photo-colored surface with orbit, zoom, Clay mode and binary glTF export.
+- Added dense facial and body corrections to the animated Selene rig. Portrait color is transient. Saved looks and fit exports retain numeric settings.
+- Added a synthetic reconstruction test, attribution and the GitHub source review. The existing vision pack remains compatible.
+
 ## Selene • photo fit
 
 - Added offline front, side, back and close portrait inputs. Each view contributes only the features it can measure. A local vision worker produces up to 21 continuous adjustments.

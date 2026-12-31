@@ -4,7 +4,8 @@
 // The backlight term adapts three.js r169 SubsurfaceScatteringShader.js
 // (MIT, Copyright three.js authors, see LICENSE.txt). Keep the r169 standard
 // material's GGX lobe, shadow visibility, atlas and all existing skinning.
-import {ShaderChunk} from './three.js';
+import {ShaderChunk,DataTexture,SRGBColorSpace,LinearFilter} from './three.js';
+import {triangles,reference} from './facemap.js';
 
 const varyings=`
  varying vec3 restMM;
@@ -64,6 +65,16 @@ const surface=`
  float crease=face*oval(faceXY,vec2(22.,1428.),vec2(3.8,2.3));
  diffuseColor.rgb*=1.-.26*crease;
  diffuseColor.rgb*=1.+vec3(.021,.046,.042)*mottling+.082*detail+.19*pores;
+ if(likenessWeight>0. && face>.001){
+  vec2 pixel=vec2(256.+2.994*pMM.x,186.-2.994*(pMM.y-1487.2));
+  vec4 photo=texture2D(likeness,pixel/512.);
+  float lids=oval(faceXY,vec2(30.,1487.2),vec2(16.,7.));
+  float brow=oval(faceXY,vec2(32.,1505.5),vec2(19.,6.));
+  float gap=oval(faceXY,vec2(0.,1427.),vec2(22.,3.));
+  float mobile=max(max(lids,brow),gap);
+  float strength=likenessWeight*photo.a*face*(1.-smoothstep(.19,.67,mobile));
+  diffuseColor.rgb=mix(diffuseColor.rgb,photo.rgb*vec3(.96,.84,.81),strength);
+ }
  float cavity=clamp(1.-complexion.r,0.,1.);
  diffuseColor.rgb*=1.-vec3(.60,.83,.84)*cavity;
 `;
@@ -89,10 +100,48 @@ const diffuse=`
 const physical=ShaderChunk.lights_physical_pars_fragment.replace(
  'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',diffuse);
 
-function shaderProgram(s){
+// Register one portrait to the calibrated orthographic starter. Preserve
+// animated eyes, brows and the opening of the mouth. The map has no URL and
+// is released on clear, undo, model change and disposal.
+function project(image,points){
+ const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(image,0,0);
+ const src=ctx.getImageData(0,0,c.width,c.height).data;
+ const n=512,rgba=new Uint8Array(n*n*4);
+ for(let i=0;i<triangles.length;i+=3){
+  const ids=triangles.slice(i,i+3),v=ids.map(j=>points[j]);
+  const [a,b,d]=ids.map(j=>[reference[j*3]-134,reference[j*3+1]-279]);
+  const den=(b[1]-d[1])*(a[0]-d[0])+(d[0]-b[0])*(a[1]-d[1]);
+  if(Math.abs(den)<.5)continue;
+  for(let y=Math.max(0,Math.floor(Math.min(a[1],b[1],d[1])));y<=Math.min(n-1,Math.max(a[1],b[1],d[1]));y++){
+   for(let x=Math.max(0,Math.floor(Math.min(a[0],b[0],d[0])));x<=Math.min(n-1,Math.max(a[0],b[0],d[0]));x++){
+    const u=((b[1]-d[1])*(x-d[0])+(d[0]-b[0])*(y-d[1]))/den;
+    const t=((d[1]-a[1])*(x-d[0])+(a[0]-d[0])*(y-d[1]))/den,w=1-u-t;
+    if(Math.min(u,t,w)<-.0002)continue;
+    const sx=u*v[0].x+t*v[1].x+w*v[2].x,sy=u*v[0].y+t*v[1].y+w*v[2].y;
+    if(sx<0||sx>=c.width-1||sy<0||sy>=c.height-1)continue;
+    const j=(Math.floor(sy)*c.width+Math.floor(sx))*4,k=(y*n+x)*4,dx=sx%1,dy=sy%1;
+    for(let z=0;z<3;z++){
+     const sample=m=>src[m+z]*(1-dx)+src[m+z+4]*dx;
+     rgba[k+z]=sample(j)*(1-dy)+sample(j+c.width*4)*dy
+    }
+    const dist=Math.hypot((x-256)/190,(y-237)/235);
+    rgba[k+3]=Math.round(255*Math.max(0,Math.min(1,(1-dist)*5,(y-43)/50)))
+   }
+  }
+ }
+ c.width=c.height=1;
+ const tex=new DataTexture(rgba,n,n);tex.colorSpace=SRGBColorSpace;
+ tex.magFilter=tex.minFilter=LinearFilter;tex.needsUpdate=true;
+ return tex
+}
+function shaderProgram(s,uniforms){
+ Object.assign(s.uniforms??={},uniforms);
+
  s.vertexShader=varyings+'attribute vec4 _complexion;attribute vec3 portraitRest;\n'+s.vertexShader.replace(
   '#include <begin_vertex>','#include <begin_vertex>\n restMM=portraitRest*1000.;complexion=_complexion.rgb;');
- s.fragmentShader=varyings+functions+s.fragmentShader
+ s.fragmentShader='uniform sampler2D likeness; uniform float likenessWeight;\n'+varyings+functions+s.fragmentShader
   .replace('#include <lights_physical_pars_fragment>',physical)
   .replace('#include <map_fragment>','#include <map_fragment>\n'+surface)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -107,12 +156,19 @@ function shaderProgram(s){
 
 export function prepareSkin(m){
  if(!m.wardrobe)return;
+ const uniforms={likeness:{value:null},likenessWeight:{value:0}};
+ m.portrait=source=>{
+  const old=uniforms.likeness.value;
+  uniforms.likeness.value=source?project(source.image,source.points):null;
+  uniforms.likenessWeight.value=source?.weight*.85||0;
+  old?.dispose()
+ };
  for(const o of m.parts){
   const {geometry:g,material:mat}=o;
   if(!g.attributes._complexion||mat.name!=='body')continue;
   g.setAttribute('portraitRest',g.attributes.position);
   mat.normalScale?.set(.52,-.52);
   mat.customProgramCacheKey=()=>'selene-skin-3';
-  mat.onBeforeCompile=shaderProgram
+  mat.onBeforeCompile=s=>shaderProgram(s,uniforms)
  }
 }

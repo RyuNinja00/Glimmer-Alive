@@ -37,3 +37,21 @@
 .sf .sfPack input{display:block;max-width:100%}
 .sf button:disabled{opacity:.55;cursor:default}
 .sf[aria-busy=true] .sfTile{pointer-events:none}
+.sf .sfGrid{grid-template-columns:repeat(auto-fit,minmax(min(90px,100%),1fr))}
+.sf .sfDense{display:flex;gap:10px;align-items:center;font:500 14px system-ui;color:var(--brand);margin:12px 0}
+.sf .sfDense input{width:auto;flex:none}
+.sf .sfMesh{width:100%;margin:2px 0 10px;justify-content:center}
+.sfInspect{color:#fff7ee;background:#221b24;border:1px solid #705463;border-radius:22px;width:min(92vw,980px);max-width:95vw;max-height:96dvh;padding:0;overflow:auto;box-sizing:border-box;margin:auto;color-scheme:dark}
+.sfInspect::backdrop{background:#120c18b8;backdrop-filter:blur(6px)}
+.sfInspect[open]{display:flex;flex-direction:column}
+.siStage{height:68dvh;min-height:165px;position:relative;background:radial-gradient(ellipse at 50% 37%,#95685d,#583942 43%,#2b1e2e 92%);overflow:hidden}
+.siStage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.siStage canvas:active{cursor:grabbing}
+.siTop,.siActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px}
+.siTop{justify-content:space-between;font:24px Georgia,serif}
+.siActions{justify-content:center}
+.siCount{position:absolute;top:12px;left:14px;pointer-events:none;border-radius:12px;padding:6px 10px;color:#ffeddb;background:#231827ae;font:12px system-ui}
+.sfInspect button{background:transparent;color:#fff7ee;border:1px solid #775b66;border-radius:24px;padding:8px 15px;min-height:36px;font:600 14px system-ui;cursor:pointer;width:auto}
+.sfInspect button[aria-pressed=true],.sfInspect .siSave{color:#422335;background:#ffeddd}
+.sfInspect p{font:13px/1.4 system-ui;text-align:center;color:#e2cac9;padding:0 16px 13px;margin:0}
+@media(max-width:540px){.siStage{height:60dvh}.sfInspect button{padding:7px 12px}.siActions{padding:10px}.siTop{font-size:20px;padding:10px 12px}.siCount{font-size:10px;left:8px;top:8px}}

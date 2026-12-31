@@ -1,5 +1,6 @@
+import {lengths} from './rebuild.js';
 // Unitless adjustments in hundredths of the range of each Selene control.
-// Keep measurements, learned landmarks and photos out of saved looks.
+// Store only shape controls and bounded relative offsets.
 export const bodyFields={
  shoulders:'Shoulder width',waist:'Waist width',hips:'Hip width',bust:'Chest depth',
  waistDepth:'Waist depth',hipDepth:'Hip depth',torso:'Torso length',legs:'Leg length',
@@ -10,32 +11,38 @@ export const faceFields={
  eyeSize:'Eye size',eyeSpacing:'Eye spacing',brows:'Brow height',nose:'Nose size',lips:'Lip fullness',chin:'Chin length'
 };
 const keys=Object.keys({...bodyFields,...faceFields});
+export const dense=k=>Object.hasOwn(lengths,k);
+export const fixed=(k,locked)=>dense(k)?Object.keys(k==='relief'?faceFields:bodyFields).some(v=>locked(owner(v))):locked(owner(k));
 export const owner=k=>k==='hipDepth'?'hips':k==='waistDepth'?'waist':k;
 export function cleanFit(o){
  const fit={};
  if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of keys){
   if(Object.hasOwn(o,k)&&Number.isInteger(o[k])&&Math.abs(o[k])<=100)fit[k]=o[k]
  }
+ for(const [k,n] of Object.entries(lengths)){
+  const a=o?.[k];
+  if(Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&Math.abs(v)<=100))fit[k]=a.slice()
+ }
  return fit
 }
 export function readFit(text){
- if(typeof text!=='string'||text.length>2048)throw Error('Choose a Selene fit file.');
+ if(typeof text!=='string'||text.length>4096)throw Error('Choose a Selene fit file.');
  const data=JSON.parse(text),fit=cleanFit(data?.values);
- if(data?.schema!=='selene-fit-1'||!Object.keys(fit).length||
+ if(data?.schema!=='selene-fit-1'||!keys.some(k=>Object.hasOwn(fit,k))||
     Object.keys(fit).length!==Object.keys(data.values).length)throw Error('Invalid fit file.');
  return fit
 }
 export function mergeFit(look,values,locked=()=>false){
  const next={...look},fit=cleanFit(look.photoFit);
  for(const [k,v] of Object.entries(cleanFit(values))){
-  if(locked(owner(k)))continue;
+  if(fixed(k,locked))continue;
   fit[k]=v;
-  if(k===owner(k))next[k]='original'
+  if(!dense(k)&&k===owner(k))next[k]='original'
  }
  if(Object.keys(fit).length)next.photoFit=fit;
  return next
 }
-export const fitKey=fit=>fit?keys.map(k=>fit[k]??'').join(','):'';
+export const fitKey=fit=>fit?[...keys,'relief','sections'].map(k=>fit[k]??'').join(','):'';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});

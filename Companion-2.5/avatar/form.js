@@ -1,3 +1,4 @@
+import {shapeField,contour} from './rebuild.js';
 import {cleanFit,fitKey,owner} from './fit.js';
 // Coordinates here are in the normalized, front-facing rest pose. Keep them
 // independent of the camera, the current animation frame and local joint axes.
@@ -119,6 +120,7 @@ export function deformation(r,x){
  const fit=r.starter?cleanFit(x.photoFit):{};
  // The native preset takes precedence until the user returns it to Fitted.
  const amount=(k,limit,preset=0)=>fit[k]!=null&&(!x[owner(k)]||x[owner(k)]==='original')?limit*fit[k]/100:preset;
+ const field=shapeField(fit.relief),rings=fit.sections;
  const hs=size(x.headSize)*.5,hw=amount('headShape',.07,({narrow:-.065,soft:.025,wide:.072})[x.headShape]||0);
  const faceLen=amount('faceLength',.063,length(x.faceLength)*.7),chin=amount('chin',.09,length(x.chin));
  const cheek=amount('cheeks',.092,options(x.cheeks,'slim','round',.092));
@@ -194,7 +196,9 @@ export function deformation(r,x){
     const iris=front*bell((ax-eyeX)/S,.014)*bell(Y,.015);
     color.lerp(r.eyeColor,clamp(iris*1.35,0,1))
    }
-   return xyz(out,u*headMask,topLift+neckLength*clamp(y-neck.y,0,head.y-neck.y)+t*headMask,w*headMask)
+   xyz(out,u*headMask,topLift+neckLength*clamp(y-neck.y,0,head.y-neck.y)+t*headMask,w*headMask);
+   if(field&&!hair)field(px,y,pz,out);
+   return out
   }
   if(color&&role==='surface'&&tint)color.copy(tint);
   if(color&&role==='foot'&&boot)color.copy(boot);
@@ -210,10 +214,25 @@ export function deformation(r,x){
       lift+(start.y-hip.y)*torso+step*b.y+vv*k,step*b.z+w*k)
    }
   }
+  // Smooth sagittal and lateral offsets through the pelvis, respecting
+  // the existing leg axes. Keep foot, arm and neck anchors independent.
+  function adjustDepthAndWidth(){
+   if(!rings)return out;
+   const t=(s.shoulderY-y)/(s.shoulderY-hip.y);
+   if(t<-.09||y<s.ankle)return out;
+   const l=(hip.y-y)/(hip.y-s.ankle),h=smooth(.02,.18,l);
+   const fade=smooth(-.09,.14,t)*(1-smooth(.81,1,l));
+   const radius=k=>mix(contour(rings,t,false,k),contour(rings,(l-.16)/.795,true,k),h);
+   const cx=Math.sign(dx)*.086*h;
+   const weight=fade*(1-.78*smooth(.158,.231,X));
+   out.x+=(dx-cx)*radius(0)*weight;
+   out.z+=dz*radius(1)*weight;
+   return out
+  }
   if(y<hip.y){
    if(role==='panel'){
     const taper=bell(hip.y-y,.20);
-    return xyz(out,dx*hips*taper,(Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,dz*(fit.hipDepth==null?hips*.52:hipZ)*taper)
+    xyz(out,dx*hips*taper,(Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,dz*(fit.hipDepth==null?hips*.52:hipZ)*taper);return adjustDepthAndWidth()
    }
    const l=limbs.leftleg,h=limbs.rightleg;
    const seg=l&&h?(abs(l.a.x-px)<abs(h.a.x-px)?l:h):l||h;
@@ -221,14 +240,14 @@ export function deformation(r,x){
    const k=smooth(0,.14,hip.y-y),foot=smooth(0,.073,s.ankle+.071-y);
    const width=mix(mix(thigh,calf,smooth(-.06,.06,s.knee-y)),shoe,foot);
    const rad=Math.min(1,X/.065);
-   return xyz(out,mix(dx*hips,(center*hips+(dx-center)*width)*rad,k),
+   xyz(out,mix(dx*hips,(center*hips+(dx-center)*width)*rad,k),
     (Math.max(s.ankle,y)-s.ankle)*leg+Math.min(y,s.ankle)*shoe,
-    dz*mix(hipZ,width,k))
+    dz*mix(hipZ,width,k));return adjustDepthAndWidth()
   }
   const width=hips*bell(y-hip.y,.114)+waist*bell(y-s.waist,.097)+shoulder*bell(y-s.shoulderY,.102);
   const depth=width*.47+(waistZ-waist*.47)*bell(y-s.waist,.097)+
    (fit.hipDepth==null?0:hipZ-hips*.47)*bell(y-hip.y,.114);
-  return xyz(out,dx*width,lift+torso*(y-hip.y),dz*(depth+(dz>0?bust*bell(y-s.bust,.086):0)))
+  xyz(out,dx*width,lift+torso*(y-hip.y),dz*(depth+(dz>0?bust*bell(y-s.bust,.086):0)));return adjustDepthAndWidth()
  }
  return transform
 }
@@ -292,6 +311,8 @@ function restore(e){
 }
 export function reshape(m,x){
  const r=m.rig,key=formKey(x)+x.hairTint+JSON.stringify(r.calibration)+(m.starter?x.garment+x.hairstyle:'');
+ if(!x.photoFit?.relief&&r.hasPortraitFit)m.portrait?.(null);
+ r.hasPortraitFit=!!x.photoFit?.relief;
  if(r.key===key)return;
  const active=!!(r.hairColor||r.eyeColor||r.starter&&Object.values(cleanFit(x.photoFit)).some(Boolean))||deltaKeys.some(k=>k!=='eyes'&&x[k]&&x[k]!=='original');
  const warp=deformation(r,x);

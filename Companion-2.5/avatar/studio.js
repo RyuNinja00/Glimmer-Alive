@@ -346,6 +346,10 @@ window.atelier=(()=>{
    const {mountFit}=await import('./fitting.js');
    if(!model?.starter||photo)return;
    photo=mountFit($v('PhotoPanel'),{
+    portrait:data=>{
+     if(!model?.starter)return;
+     model.portrait?.(data);viewer.look(current,meta?.tone)
+    },
     get:()=>current,locked:k=>permission(k)==='pin',
     put(next,why){
      if(!model?.starter||opening||busy||request||dead||locked()||tab!=='atelier')return false;

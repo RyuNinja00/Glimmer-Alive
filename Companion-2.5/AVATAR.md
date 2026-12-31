@@ -12,12 +12,17 @@ Open **Avatar → Fit from photos** with the bundled Selene selected. Choose pho
 | Side | Turn 90 degrees so the shoulders overlap in the picture. Move the arms away from the waist. Supplies chest, waist and hip depth. |
 | Back | Stand squarely with hair out of the way. Adds a second measurement of length and width. |
 | Portrait | Face the camera straight on, with a neutral expression and closed mouth. This takes priority over the smaller face in the front photo. |
+| Profile | Close side portrait, nose pointing left on screen. Include the top of the hair and chin. This helps the photo mesh around the temples, nose and ears. |
 
 Use JPG, PNG or WebP up to 24 MiB per view. **Analyze photos** runs locally. Check the message below each view. Replace unusable views and retry if needed. You can start with one view or use **Adjust by hand**. **Fit strength** scales adjustments around the starter. Expand the Body and Face sections to change individual sliders. Values are percentages of each control's available range. Select the areas you want and choose **Preview on Selene**. A full-length fit keeps the current clothes. **Check in shorts** selects a fitted camisole and shorts as a separate wardrobe change.
 
 Use **Undo fit** to compare, **Clear photos** to release the references and **Save look** in the installed app to retain the new shape. **Export fit** saves Selene-Fit.json for **Import fit** in the app or standalone viewer. Importing a preset opens the same review step. The standalone viewer keeps changes in the tab until you export. **Remove fit** clears unlocked photo adjustments. Existing body and face menus can override a fitted value. Return that menu to **Fitted** to restore it. Unpin a Fixed field before fitting it.
 
-This is an approximate character sculpt. It cannot recover exact identity, true height, skin texture or anatomy obscured by clothing. Outlines include fabric and can merge with limbs. A skirt can obscure the thighs and hands near the waist can exaggerate its width. Inspect the profile, seated fit, eye closure and hair after strong changes. If the worker cannot start, use recent Chrome or Edge with hardware acceleration, import a preset or use manual adjustments.
+**View 3D reconstruction** becomes available with clear front and side views and sufficient mask coverage. Drag to rotate, zoom with a wheel or pinch, and compare Portrait with Clay. Include a back view to avoid mirrored front colors. The GLB export is a static, identifiable, photo-colored mesh with five overlapping parts and a nominal height of 1.72 m. It has no rig. Keep the exported file private.
+
+**Preview on Selene** preserves animation and wardrobe. Check the 3D contours option to apply local facial and body corrections. Fixed controls block changing the associated dense group. Portrait detail is temporary and removed by Clear photos. The saved appearance and exported fit contain numeric settings only. [Source review and technical limitations](../docs/PHOTO-RECONSTRUCTION.md).
+
+The result estimates likeness. It cannot establish exact identity, true height or hidden surfaces. Outlines include fabric and can merge with limbs. A skirt can obscure the thighs and hands near the waist can exaggerate its width. Inspect the profile, seated fit, eye closure and hair after strong changes. If the worker cannot start, use recent Chrome or Edge with hardware acceleration, import a preset or use manual adjustments.
 
 ## See the updated silhouette
 

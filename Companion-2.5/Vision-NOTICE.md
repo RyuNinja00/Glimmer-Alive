@@ -8,6 +8,8 @@ Google MediaPipe, Copyright The MediaPipe Authors. Apache License 2.0. The local
 - [Selfie Segmenter, float16 v1](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) estimates a foreground mask.
 - [Project and license](https://github.com/google-ai-edge/mediapipe). The browser runtime uses TensorFlow Lite and XNNPACK. The application checks all six input hashes at build time and the expanded bundle hash before executing any embedded code.
 
+The photo reconstruction feature uses the index topology of the [MediaPipe canonical face model](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj), copyright The MediaPipe Authors, under the Apache License below. Source SHA-256 is 8bac80443397e113f41a8b565ea72c59390bc031d9defab289dba7bc0c54e618. The adapter in avatar/facemap.js converts its 898 triangles from OBJ indexing into zero-based JavaScript indices. It omits source positions and texture coordinates. The reference positions are a calibration produced from the bundled Selene. A synthetic example is included only in the separate offline viewer.
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
