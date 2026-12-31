@@ -55,3 +55,13 @@
 .sfInspect button[aria-pressed=true],.sfInspect .siSave{color:#422335;background:#ffeddd}
 .sfInspect p{font:13px/1.4 system-ui;text-align:center;color:#e2cac9;padding:0 16px 13px;margin:0}
 @media(max-width:540px){.siStage{height:60dvh}.sfInspect button{padding:7px 12px}.siActions{padding:10px}.siTop{font-size:20px;padding:10px 12px}.siCount{font-size:10px;left:8px;top:8px}}
+#laceFit{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--tile);font:14px/1.45 system-ui}
+#laceFit summary{font-weight:600;cursor:pointer}
+#laceFit .laceRow,#laceFit .laceFiles{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#laceFit input[type=file]{display:block;max-width:100%;width:220px;font-size:12px}
+#laceFit .laceFields{display:grid;gap:6px;margin:12px 0}
+#laceFit .laceFields label{display:grid;grid-template-columns:8.2em minmax(35px,1fr) 2.4em;align-items:center;gap:7px}
+#laceFit .laceFields input{min-width:0;width:100%;accent-color:var(--brand)}
+#laceFit output{font-variant-numeric:tabular-nums;text-align:right}
+#laceFit #laceTeal{background:#105867;color:white}
+#laceFit button{margin:2px}

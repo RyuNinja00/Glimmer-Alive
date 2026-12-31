@@ -1,5 +1,11 @@
 # Testing and release guide
 
+## Selene VIII • lace fitting
+
+Run `node tests/couture.mjs --limits` (preset and four length and flare extremes), `node tests/living.mjs`, `node tests/full_gnm.mjs`, `node tests/reference.mjs` and the browser case `photofit` as below. The collision check samples ten standing times, sixteen phases of one stride, sitting, leaning and reaching. It bins posed flounce and ribbon triangles in 20 mm cells and tests edge crossings in both directions against the fitted figure and hands. The tight regions share a surface by design. This test cannot detect all coplanar contact, containment, in-between frames or fabric self-contact. Inspect shader boundaries, seams, the back opening and underarm edges in the viewer.
+
+The browser case uses a synthetic purple sample, verifies switching between the fitted and original outfit, rejects malformed JSON, reloads the saved pattern and checks Chat isolation. For the optional product comparison, use views 1, 2 and 3 in the front, back and second angle slots respectively. At the original 533 × 800 crops the local result should match the teal preset. Compression or changed crops can alter the estimates. Keep retail images and diagnostic screenshots outside the repository. No native Windows or hardware inference results are implied.
+
 ## Selene VIII • full head fit
 
 Run `node tests/full_gnm.mjs` plus the suites below. It checks dimensions, camera residuals, active points, malformed input, 27 expression combinations, the inner-mouth correction, finite moving lashes, scalp data, collar connectivity and disposal. The older ear sensitivity checks explicitly exercise Quick GNM. The browser photo test covers private pair export, exact RGBA digests, mismatched and stale imports, successful replacement, optional vision pack and Chat. The missing-pack request deliberately returns 404.

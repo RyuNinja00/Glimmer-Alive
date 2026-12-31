@@ -1,3 +1,4 @@
+import {mountLace} from './lace-panel.js';
 import {importFull,sourceFile} from './full-fit.js';
 // Shared by the installed atelier and the single-file offline viewer.
 import {bodyFields,faceFields,cleanFit,mergeFit,estimate,owner,readFit,dense,fixed} from './fit.js';
@@ -47,7 +48,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
 
  function wardrobe(){
   if(!animated)return;
-  onLive(null);animated=false;liveLabel();
+  lace.attach(null);onLive(null);animated=false;liveLabel();
   report('Wardrobe restored. Your photo fit settings are unchanged.')
  }
  function liveLabel(){
@@ -68,11 +69,11 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   try{
    next=living(scanData,images);
    if(onLive(next)===false){next.dispose();return report('Finish the current action before switching to the reconstruction.',true)}
-   committed=true;animated=true;replacing=false;focus(true);
+   committed=true;lace.attach(scanData.studio?next:null);animated=true;replacing=false;focus(true);
    scanData.profileReady=next.fit.profileP90!=null;
    liveLabel();
    if(images.profile)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
-   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.'+depthNote());
+   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · '+(scanData.studio?'Open Lace studio to fit a new outfit.':'Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')+depthNote());
    return true
   }catch(e){
    if(!committed)next?.dispose();
@@ -122,6 +123,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   },'sfPrimary');
   tryIt.id='fitExample'
  }
+ const lace=mountLace(host,()=>focus(false));
  const grid=create(host,'div','','sfGrid');
  const report=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('sfError',error)};
  function dispose(slot){
@@ -444,7 +446,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
  }
  resetState();
  return {wardrobe,leave(){
-  loadingSample=false;
+  lace.forget();loadingSample=false;
   if(!animated){resetPhotos();resetState();return}
   // The running scene owns copies of the albedo maps. Forget the input
   // bitmaps and measurement records as soon as the user leaves Atelier.

@@ -1,5 +1,16 @@
 # Selene • development build
 
+## Lace studio on the animated example
+
+1. In Atelier, open **Fit from photos** on the bundled Selene model and choose **Try the studio example**. Open **Lace studio** below the example button. **Wear Obsession teal** fits the supplied three-view pattern. Drag the preview to turn, then try Walk, Sit, Lean and Reach.
+2. To adapt a similar teddy, select a straight front crop from shoulders through stocking tops. Use a plain background, saturated fabric, clear straps, separated arms and a centered model. A back view measures the opening below the waist strap. A second front angle helps estimate flare when the first photo shows the skirt spread. Select **Measure and fit**. Inputs are local JPG, WebP or PNG files up to 16 MiB and 36 megapixels each. Clear selections with **Clear files**.
+3. Adjust the fabric color and sliders. The values are pattern parameters scaled in the studio model’s millimetres, including half-spacing for the straps and opening. They are visual estimates unsuitable for manufacturing. Use **Save pattern** and **Load pattern** for local JSON. Saving exports the last pattern even if you have restored the original outfit.
+4. The preview follows the active animation into Chat. **Restore studio outfit** brings back the original sportswear. **Return to wardrobe** releases the whole reconstruction. Save first if you want to keep changes. Changing the wardrobe or replacing the reconstruction can end this session.
+
+This tool targets one garment family on the supplied studio animation. It uses a lined, closed brief, opaque cups, floral stitching, crossed ribbons, front and rear suspenders, a back clasp, layered hip panels and stockings. It estimates proportions on a fixed pattern. It cannot infer arbitrary cuts, sewing instructions or hidden detail. Dark neutrals, skin-toned fabric, busy scenes, heavy perspective or incomplete crops can give wrong estimates. Check loose panels from both sides. Personal photo reconstructions keep their captured outfits. The separate editable wardrobe, static GLB, automatic styling planner and VRM imports are unchanged.
+
+Reference for the supplied pattern was the [Obsession teal product gallery](https://www.spicylingerie.com/obsession-teal-lace-crotchless-teddy-stockings.html), style EY-KMA581880180DT, views 1, 2 and 3. The preset contains measurements and color only. The embroidery is drawn in code. No store photographs are distributed.
+
 ## Fit from photos
 
 Selene VIII uses the fully fitted GNM v4 head for the studio animation and compatible still scans. Personal sets start with Quick GNM. To use Full GNM, analyze the front and side body photos plus the portrait and close profile, then use **Full GNM · local photo fitting**. The extracted ZIP contains Setup-GNM.cmd, Full-GNM.cmd and docs/FULL-GNM.md. Export the pair and load the result only with those same close-ups. Both files contain private data. The portrait error reports the median distance to selected input features in pixels. A low value cannot establish likeness or depth. Rotate both ways to inspect the ears, forehead, jaw and neck. The studio identity was solved offline from its two close-ups. Use the status to distinguish quick and full fits.

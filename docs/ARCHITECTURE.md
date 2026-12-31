@@ -1,5 +1,11 @@
 # Architecture and maintenance map
 
+## Reference-based lace fitting
+
+The studio example opens a local panel in avatar/lace-panel.js. File reads are versioned to invalidate stale selections. The inputs and bitmap buffers never enter the closet or a model prompt. avatar/couture.js computes a circular hue histogram, foreground rows, density and gap statistics, with bounded per-field defaults. The JSON reader reconstructs an allowlisted recipe. Changes are explicit, separate from wardrobe automation.
+
+avatar/dress.js splits the live index at the fitted neck and substitutes the body triangles below it. The continuous fitted surface carries cut coordinates in rest space and copies the original joint binding. avatar/embroidery.js shades the lining, lace, seams, closure and hosiery. The ribbons are skinned strips. Two separate pleated panels follow the pelvis and each thigh with interpolated rotations. Sitting uses a separate lap and seat shape. This is pose-specific deformation without a general cloth solver. Replacing or releasing the pattern disposes transient materials, maps and meshes and restores the original face and body index.
+
 [Handoff](HANDOFF.md) · [Validation](TESTING.md) · [Privacy](PRIVACY.md)
 
 The shipped runtime is under `Companion-2.5/`. Modules below are relative to it. There is no JavaScript build pipeline for the running app. The browser loads local JavaScript, CSS, a bundled renderer and a starter VRM from a Windows Python server.

@@ -1,3 +1,4 @@
+import {tailor} from './dress.js';
 import * as T from './three.js';
 import {surface} from './scan.js';
 import {complexion,optics} from './complexion.js';
@@ -15,7 +16,9 @@ export function living(scan,images){
  if(!result.portrait){result.geometry.dispose();throw Error('Use matching front and portrait views.')}
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,15);
  const resources=new Set([result.geometry]);
+ let outfit;
  function dispose(){
+  outfit?.clear();
   scene.traverse(o=>{
    if(o.geometry)resources.add(o.geometry);
    if(o.material)resources.add(o.material)
@@ -77,6 +80,14 @@ export function living(scan,images){
    w[6]=clamp(.65*(a.face.sad||0)+.5*(a.face.angry||0));
    w[7]=clamp(.32*w[1]);
    eyes(orient.y,orient.x-.039,w[3],w[4]);
+   if(outfit?.clearance){
+    if(stance!=='reach'&&stance!=='sit'){
+     for(const side of ['left','right']){
+      bones[side+'UpperArm'].rotateZ((side==='left'?1:-1)*outfit.clearance)
+     }
+    }
+    outfit.pose()
+   }
    stage.updateMatrixWorld(true)
   }
   const center=new T.Vector3(),target=new T.Vector3();
@@ -97,6 +108,10 @@ export function living(scan,images){
    camera.lookAt(center);camera.updateProjectionMatrix();
    return camera
   }
-  return {scene,camera,pose,frame,dispose,rig,body,fit:face.fit}
+  function wear(pattern){
+   outfit??=tailor(rig,body,result.groups);
+   return outfit.wear(pattern)
+  }
+  return {scene,camera,pose,frame,dispose,rig,body,wear,fit:face.fit}
  }catch(e){dispose();throw e}
 }

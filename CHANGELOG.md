@@ -1,5 +1,9 @@
 # Release history
 
+## Selene VIII • Lace studio
+
+The animated studio example now accepts cropped outfit views for a fitted lace teddy and stockings. Includes a three-view teal preset, local pattern editing and exchange, pose-specific hip drape, reversible preview, collision checks and a browser regression case. Existing wardrobes and profiles require no conversion.
+
 ## Selene VIII • full local reconstruction
 
 - Baked the studio head with Google GNM v4, GLR Large, GMR, two cameras and the full same-person optimizer. Added an optional isolated Python workflow for new photo pairs.

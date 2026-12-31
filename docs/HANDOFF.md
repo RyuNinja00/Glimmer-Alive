@@ -1,5 +1,9 @@
 # Start here in a new development chat
 
+## Selene VIII • image-guided lace fitting
+
+Based on fc0027b, on dev/realistic-human only. Follow the [Lace studio guide](../Companion-2.5/AVATAR.md) and [test plan](TESTING.md). The example is a separate live rig. This feature adds a session outfit to that rig. There is no profile migration. Save pattern JSON before leaving the rig. Roll back by using the earlier build from its own folder. Next evaluate independent garments with centered crops, deep hip flexion, hand clearance, unsupported hues and sustained GPU cost on Windows. Preserve photo isolation and the previous appearance when an import fails.
+
 ## Selene VIII • dev/realistic-human
 
 This revision follows 7bfca49. Start with [Full GNM setup, limitations and reproducibility](FULL-GNM.md). The example ships a solved identity. The optional Python tools in the extracted package fit new inputs. Keep the quick browser path, the independent wardrobe, session-only animation and explicit private file exchange. Avoid committing personal captures, detectors, model weights or local environments.
