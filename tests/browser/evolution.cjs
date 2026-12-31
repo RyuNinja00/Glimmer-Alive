@@ -89,23 +89,39 @@ const assert=require('node:assert/strict');
   console.log('PASS sample, memory, custom repeat, editable silhouette, automatic timing, keep, pins, persistence and undo');
   const checks=await p.evaluate(async()=>{
    const v=await import('/avatar/view.js'),d=await import('/avatar/design.js');
-   const rig=await v.parse(await (await fetch('/avatar/mira.vrm')).arrayBuffer(),true);
+   const rig=await v.parse(await (await fetch('/avatar/selene.vrm')).arrayBuffer(),true);
    const fields=d.fields(rig),names=Object.keys(fields),original=rig.parts.length;
    const all=i=>Object.fromEntries(names.map(k=>[k,fields[k].at(i)]));
    const low=all(1),high=all(-1);
    d.dress(rig,low,false);
-   const narrow=rig.bones.head.scale.x;
+   const headWidth=()=>{
+    const body=rig.shell.body.geometry.attributes.position;
+    let left=Infinity,right=-Infinity;
+    for(let i=0;i<body.count;i++)if(body.getY(i)>1.41){
+     left=Math.min(left,body.getX(i));right=Math.max(right,body.getX(i))
+    }
+    return right-left
+   };
+   const narrow=headWidth();
    d.dress(rig,{...low,headShape:'wide'},false);
-   if(!(rig.bones.head.scale.x>narrow))throw Error('Head width no longer applied');
-   let generated=0,disposed=0;
+   if(!(headWidth()>narrow))throw Error('Skinned head width no longer applied');
+   let disposed=0;
+   const assets=new Set(rig.parts.map(o=>o.geometry)),coverage=new Set();
+   for(const g of assets)g.addEventListener('dispose',()=>disposed++);
+   const initial=rig.shell.body.geometry.getIndex();
    for(let i=0;i<36;i++){
-    const x={...(i%2?high:low),garment:d.cuts[i%d.cuts.length],contour:String(i*227).padStart(4,'0')};
+    const x={...(i%2?high:low),garment:fields.garment[i%fields.garment.length],contour:String(i*227).padStart(4,'0')};
     d.dress(rig,x,false);
-    for(const {part} of rig.shell.pieces){
-     generated++;part.geometry.addEventListener('dispose',()=>disposed++);
+    const active=rig.shell.cloth.filter(e=>e.o.visible);
+    if(!active.length||active.some(e=>!e.mat.name.startsWith('cloth_'+x.garment+'_')))throw Error('Wrong active clothing');
+    if(rig.shell.hair.filter(e=>e.o.visible).length!==1)throw Error('Wrong active hair');
+    coverage.add(rig.shell.body.geometry.drawRange.count);
+    if(rig.shell.body.geometry.getIndex()!==initial)throw Error('New GPU buffer per outfit');
+    for(const part of rig.parts){
+     if(!part.isSkinnedMesh||!assets.has(part.geometry))throw Error('Unexpected mesh allocation');
      if(!part.geometry.attributes.position.array.every(Number.isFinite))throw Error('Invalid cut')
     }
-    if(rig.parts.length!==original+rig.shell.pieces.length)throw Error('Old cut still attached');
+    if(rig.parts.length!==original)throw Error('Old cut still attached');
     for(const [bone,c] of rig.cache)bone.position.copy(c.p);
     rig.pose();rig.stage.updateMatrixWorld(true);
     if([...rig.cache.keys()].some(b=>!b.matrixWorld.elements.every(Number.isFinite)))throw Error('Invalid joint')
@@ -113,9 +129,9 @@ const assert=require('node:assert/strict');
    d.dress(rig,all(0),false);
    const count=rig.parts.length;
    v.dispose(rig);
-   return {generated,disposed,original,count}
+   return {assets:assets.size,disposed,original,count,masks:coverage.size}
   });
-  assert.equal(checks.original,checks.count);assert(checks.generated>300);assert.equal(checks.generated,checks.disposed);
+  assert.equal(checks.original,checks.count);assert(checks.masks>=8);assert.equal(checks.assets,checks.disposed);
   assert.deepEqual(errors,[]);console.log('PASS 36 refits, geometry disposal',checks)
  }finally{await b.close()}
 })().catch(e=>{console.error(e.message.slice(0,300),e.stack.split('\n').find(x=>x.includes('evolution.cjs')));process.exit(1)})

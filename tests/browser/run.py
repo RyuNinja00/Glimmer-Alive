@@ -108,7 +108,7 @@ class DrawingModel(FakeStyleModel):
             return
         garment='underwear' if 'underwear' in d['choices']['garment'] else 'day_dress'
         out=dict(garment=garment,contour='3268',motif='custom',stitches='183c664242663c18',
-                 fabric=palette[0],neckline='sweetheart',trim='lace',finish='satin',
+                 fabric=palette[0],hem='petal',flare='pleated',finish='satin',
                  legs='longer',nose='larger',waist='fitted',why='I drew a little leaf in your colors.')
         if 'revisit' in messages[0]['content']:
             out.update(legs='shorter',nose='smaller',revisit=4)

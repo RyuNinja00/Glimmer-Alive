@@ -11,7 +11,7 @@ export function editor(model,wear,canEdit=()=>true){
  const places=charts(model.rig),paper=by('Paper'),ctx=paper.getContext('2d');
  select(by('Surface'),places.map(s=>[s,names[s]]));
  by('SurfaceHint').textContent=model.starter?
-  'New designs use a fitted lining unless the base garment is Fixed. Use Fit panel for each piece and Save look for the whole outfit.':
+  'New designs use a fitted camisole and shorts unless the base garment is Fixed. Use Fit panel for each piece and Save look for the whole outfit.':
   'Draw over the exported outfit. Leave room for the original clothing or choose a close-fitting base model.';
  let saved=empty,list=[],index=0,points=[],corner=-1,drag=-1,dirty=false;
  const status=(t,bad=false)=>{by('DraftStatus').textContent=t;by('DraftStatus').className=bad?'error':''};

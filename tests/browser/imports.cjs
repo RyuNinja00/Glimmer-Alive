@@ -1,21 +1,20 @@
-const assert=require('assert'),fs=require('fs');
+const assert=require('assert');
 const u=process.argv[2];let largeTexture,smallTexture;
-function fixture(legacy,untrusted){
- const buf=fs.readFileSync(process.env.APP_UNDER_TEST+'/avatar/mira.vrm'),n=buf.readUInt32LE(12),j=JSON.parse(buf.subarray(20,20+n)),bin=buf.subarray(n+28),v=j.extensions.VRMC_vrm;
+function textured(rig,legacy,untrusted){
+ // Build both formats from a generated, skinned humanoid, regardless of the installed starter.
+ const buf=rig(legacy,false,true),n=buf.readUInt32LE(12),j=JSON.parse(buf.subarray(20,20+n)),bin=buf.subarray(n+28);
  const png=legacy?smallTexture:largeTexture,img=Buffer.concat([png,Buffer.alloc((4-png.length%4)%4)]);
  j.images=[untrusted?{uri:'https://example.invalid/pic.png'}:{mimeType:'image/png',bufferView:j.bufferViews.length}];
  j.bufferViews.push({buffer:0,byteOffset:bin.length,byteLength:png.length});j.textures=[{source:0}];
  j.buffers[0].byteLength=bin.length+img.length;
- if(legacy)j.materials.find(m=>m.name==='hair').name='Hair_Skin_Atlas';
- const mat=j.materials.find(m=>m.name==='fabric');mat.name='Tops_Shirt_01';mat.pbrMetallicRoughness.baseColorTexture={index:0};
- if(legacy){
-  j.extensionsUsed=['VRM'];j.extensions={VRM:{meta:{title:'Retro test'},humanoid:{humanBones:Object.entries(v.humanoid.humanBones).map(([bone,x])=>({bone,node:x.node}))},blendShapeMaster:{blendShapeGroups:Object.entries(v.expressions.preset).map(([k,x])=>({presetName:k==='happy'?'joy':k,binds:x.morphTargetBinds.map(b=>({mesh:j.nodes[b.node].mesh,index:b.index,weight:100}))}))}}};j.nodes[0].rotation=[0,1,0,0]
- }
+ if(legacy)j.materials.find(m=>/hair/i.test(m.name)).name='Hair_Skin_Atlas';
+ const mat=j.materials.find(m=>/cloth/i.test(m.name));mat.name='Tops_Shirt_01';mat.pbrMetallicRoughness.baseColorTexture={index:0};
  let str=JSON.stringify(j);str+=' '.repeat((4-str.length%4)%4);const a=Buffer.from(str);const len=bin.length+img.length;
  function uint(...xs){const b=Buffer.alloc(xs.length*4);xs.forEach((x,i)=>b.writeUInt32LE(x,i*4));return b}
  return {name:(legacy?'Legacy':'Modern')+'.vrm',mimeType:'application/octet-stream',buffer:Buffer.concat([uint(0x46546c67,2,28+a.length+len,a.length,0x4e4f534a),a,uint(len,0x004e4942),bin,img])}
 }
 (async()=>{
+ const {fixture}=await import('../rig.mjs');
  const b=await require('./launch.cjs')();try{
  const p=await b.newPage({deviceScaleFactor:process.env.GLIMMER_TEST_DPR?Number(process.env.GLIMMER_TEST_DPR):1,viewport:{width:1380,height:960}}),issues=[];
  p.on('dialog',d=>d.accept());p.on('pageerror',e=>issues.push(e.message));p.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1:|blob:|data:)/.test(r.url()))issues.push(r.url().split(':')[0])});
@@ -30,23 +29,23 @@ function fixture(legacy,untrusted){
  });assert(voice);console.log('voice and audio hooks OK');
  async function name(n){if(!await p.locator('#vWardrobe').evaluate(e=>e.open))await p.click('#vWardrobe summary');await p.fill('#vAlias',n);await p.click('#vRegister')}
  await name('Forest jacket');
- await p.setInputFiles('#vFile',fixture(false,true));await p.waitForFunction(()=>document.getElementById('vInfo').className==='error');assert.equal(await p.inputValue('#vModels'),'mira');
+ await p.setInputFiles('#vFile',textured(fixture,false,true));await p.waitForFunction(()=>document.getElementById('vInfo').className==='error');assert.equal(await p.inputValue('#vModels'),'mira');
  console.log('linked media rejected');
  for(const old of [true,false]){
-  await p.setInputFiles('#vFile',fixture(old,false));await p.waitForFunction(ver=>document.getElementById('vInfo').textContent.startsWith('VRM '+ver)&&document.getElementById('vModels').value!=='mira',old?'0':'1');
+  await p.setInputFiles('#vFile',textured(fixture,old,false));await p.waitForFunction(ver=>document.getElementById('vInfo').textContent.startsWith('VRM '+ver)&&document.getElementById('vModels').value!=='mira',old?'0':'1');
   console.log('Textured',await p.textContent('#vInfo'));
   if(!old)assert((await p.textContent('#vInfo')).includes('preview reduced'));
   assert((await p.locator('#field-expression option').allTextContents()).includes('Happy'));
   await p.click('#vReport summary');
   await p.waitForFunction(()=>document.querySelector('#vReportText').textContent.includes('Tops_Shirt_01'));
-  assert(!(await p.textContent('#vReportText')).includes('Retro test'));
+  assert(!(await p.textContent('#vReportText')).includes(old?'Legacy fixture':'Joint fixture'));
   if(old){
    assert.match(await p.textContent('#vReportText'),/Hair_Skin_Atlas \(check atlas\)/);
    const hair=await p.locator('#vHairMaterial option').evaluateAll(opts=>opts.find(x=>x.textContent.includes('Hair_Skin_Atlas')).value);
    await p.selectOption('#vHairMaterial',hair);await p.waitForSelector('#field-hairTint')
   }else{
    await p.selectOption('#vEyeMaterial','off');await p.waitForFunction(()=>!document.getElementById('field-eyes'));
-   const eyes=await p.locator('#vEyeMaterial option').evaluateAll(opts=>opts.find(x=>x.textContent.includes('iris')).value);
+   const eyes=await p.locator('#vEyeMaterial option').evaluateAll(opts=>opts.find(x=>/iris/i.test(x.textContent)).value);
    await p.selectOption('#vEyeMaterial',eyes);await p.waitForSelector('#field-eyes')
   }
   await p.selectOption('#field-motif','stars');await p.waitForTimeout(120);

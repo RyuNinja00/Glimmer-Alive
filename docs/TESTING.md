@@ -1,5 +1,12 @@
 # Testing and release guide
 
+## Selene branch
+
+Run `node tests/view_fidelity.mjs`, `node tests/freeform.mjs`, `node tests/fit_stress.mjs` and `node tests/reference.mjs` in addition to the offline suites below. Check avatar, imports, evolution, freeform, conflicts and tools in the browser harness. The headless geometry suite stubs bitmap decoding. Chromium exercises actual textures. The evolution test now checks reuse and disposal of 25 skinned primitives through 36 refits and ten coverage masks. Synthetic vowel pairs test routing and easing. They cannot establish the quality of natural speech. Earlier acceptance results for different models and rigs below are historical.
+
+On Windows verify the default portrait, turn through both profiles, check the five poses and switch each garment. Reopen a copy of an older look and verify policies, custom panels and persistence. Exercise both voice backends and an interrupted answer with a disposable account.
+
+
 [Handoff](HANDOFF.md) · [Architecture](ARCHITECTURE.md) · [Known limits](ROADMAP.md)
 
 Run PowerShell from the extracted repository root. The Windows installer ZIP includes the application tests. The full developer suite under `tests/` and release script under `tools/` are in the [source repository](https://github.com/RyuNinja00/Glimmer-Alive). Use synthetic data and a clean browser. Do not start the main installed launcher for tests.
@@ -27,9 +34,9 @@ Check each result before continuing. The command file pauses on completion and s
 | `test_roadmap.py` | 48 | Recall, adaptation, proposals, privacy and reliability |
 | `check.py` | 27 | Core behavior, transport, error cases and optional Workshop integration |
 | `test_handy.py` | 14 | Offline device bridge, ownership and failure paths |
-| `test_avatar.py` | 12 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
+| `test_avatar.py` | 13 | VRM structure, protected storage, stale revisions, planner, appearance context and routes |
 | `test_tools.py` | 19 | Intent, reviews, network boundaries, feedback, privacy, persistence and failures |
-| `test_psychology.py` | 18 | Mixed tone, preference changes, timing, reset, privacy, feedback and two years of changing choices |
+| `test_psychology.py` | 24 | Mixed tone, preference changes, timing, reset, privacy, feedback and two years of changing choices |
 | `test_style.py` | 15 | Personal style, note eligibility, freehand geometry, fresh outlines, retry, closet size, evolving and legacy responses |
 
 To isolate one group, run the file directly using the same interpreter and flags. For example, `& $py -I -B -X utf8 .\Companion-2.5\test_avatar.py`. `acceptance.py 13` runs the memory accuracy and 10k timing case. Use `Long check.cmd` for the synthetic two-year replay. Inspect `Learning checks.cmd` and `Scene checks.cmd` before running because they load a real model.
@@ -69,7 +76,7 @@ Quit Companion and unload competing GPU workloads first. Run one command at a ti
 & $py -I -B -X utf8 .\tests\browser\run.py freeform --live
 ```
 
-The live Freeform case requests two original designs, one on Mira and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
+The live Freeform case requests two original designs, one on Selene and one on a generated skinned VRM. It requires body and sleeve panels, exercises JSON transfer, checks a pinned eye color and requests changes to the nose and waist. It reports duration and panel count, then checks reload. A model that cannot meet the request fails this test. Use native Windows with Studio and a free GPU for this step. The synthetic browser suite runs independently.
 
 ## 3.1 preview on Windows
 

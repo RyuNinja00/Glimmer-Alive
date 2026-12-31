@@ -1,10 +1,16 @@
 # Glimmer Alive
 
-**Companion 3.1 preview for Windows** · Local AI companion for adults · Evaluation release
+**Selene development build · Companion 3.1 for Windows** · Local AI companion for adults · Evaluation release
 
 Glimmer Alive gives a local Muse Glimmer model a consistent character, editable memories, a journal and an animated 3D avatar. A user can correct a remembered detail, ask for its source, revisit a shared project or give the character room to develop a personal style. The model runs on the PC. Companion has its own browser interface, storage and scheduler.
 
-**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/evolving-atelier/downloads/Glimmer-Alive-3.1-Preview-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+**[Download the Windows package](https://github.com/RyuNinja00/Glimmer-Alive/raw/refs/heads/dev/realistic-human/downloads/Glimmer-Alive-Selene-Dev-Windows.zip)** · [SHA-256](https://github.com/RyuNinja00/Glimmer-Alive/blob/dev/realistic-human/downloads/Glimmer-Alive-Selene-Dev-Windows.zip.sha256) · [Installation walkthrough](docs/INSTALL.md) · [New chat handoff](docs/HANDOFF.md)
+
+## Try Selene
+
+Use a **fresh installation folder** and a disposable profile for evaluation. Open **Avatar**, rotate the preview and compare **Portrait** and **Full length**. Choose an expression or use Auto, then try a new hairstyle, garment or custom panel. Selene is a 30-year-old fictional character with a skinned body, textured face, independent eyes, procedural jewelry and an editable wardrobe. The model label has no effect on the name of your companion.
+
+This branch retires Mira. Existing wardrobe records keep their identifiers. Some older cuts and hairstyle names now select the closest available fitted pieces. Former garment-specific construction controls need new patterns. Read [the fit and migration notes](Companion-2.5/AVATAR.md) and [model provenance](Companion-2.5/AVATAR-SOURCES.md). Local tests use a simulated Windows account. Native Windows, live voice and your GPU still need evaluation.
 
 ## Try the 3.1 preview
 
@@ -42,7 +48,7 @@ To test the download before installing, extract the complete ZIP into a writable
 4. Run **Install.cmd**, choose a private, writable destination outside the extracted source, and type `INSTALL`. Open **Start-Companion-2.5.cmd** in the destination. Already running Glimmer on port 8888? Use **Companion-2.5 → Start Studio.cmd** instead.
 5. Try [the first-session checklist](docs/INSTALL.md#first-session-checklist). Choose **Quit Companion** to stop the local session.
 
-The ZIP includes the app, a Windows installer, bundled avatar renderer, original Mira starter model, documentation and tests. It uses the installed Studio environment. It contains no model weights, personal profiles or access keys. Companion runs without Workshop, Marinara, SillyTavern, a paid avatar host or a device. Optional live Handy use communicates with vendor services.
+The ZIP includes the app, a Windows installer, bundled avatar renderer, Selene starter model, documentation and tests. It uses the installed Studio environment. It contains no model weights, personal profiles or access keys. Companion runs without Workshop, Marinara, SillyTavern, a paid avatar host or a device. Optional live Handy use communicates with vendor services.
 
 ## What works today
 
@@ -51,7 +57,7 @@ The ZIP includes the app, a Windows installer, bundled avatar renderer, original
 | Chat and memory | Save a preference, start fresh, ask about it, then inspect or correct the supporting note. |
 | Character and relationships | Edit the adult character, tune conversation style, link significant moments and review proposed changes. |
 | Journal and initiative | Track plans separately from outcomes. Opt into weekly suggestions, callbacks or in-app check-ins within quiet hours. |
-| Avatar | Load Mira or import a VRM. Ask for a new outfit, export a fabric pattern, pin eye color or let Glimmer choose some details. |
+| Avatar | Load Selene or import a VRM. Ask for a new outfit, export a fabric pattern, pin eye color or let Glimmer choose some details. |
 | Speech | Listen with a local voice or dictate a draft and review it before sending. |
 | Scene and Intimacy | Keep fiction separate from Chat. The private room uses a temporary exchange. Optional device controls start locked. |
 | Privacy and recovery | Use separate profiles, review stored data, export a passphrase-protected recovery copy or restore a same-account backup. |

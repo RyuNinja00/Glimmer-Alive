@@ -11,4 +11,4 @@ The standalone memory, recap, relationship and project features were implemented
 
 ## Avatar renderer
 
-Three.js r169, GLTFLoader and BufferGeometryUtils are bundled under the MIT license in avatar/LICENSE.txt. The two add-ons use local module paths. Upstream source is at https://github.com/mrdoob/three.js/tree/r169 . Companion supplies its own VRM binding code, procedural wardrobe, and original Mira starter model and generator. No VRoid Studio files, third-party characters, online avatar service or editor bridge are included.
+Three.js r169, GLTFLoader and BufferGeometryUtils are bundled under the MIT license in avatar/LICENSE.txt. The two add-ons use local module paths. Upstream source is at https://github.com/mrdoob/three.js/tree/r169 . Companion supplies its own VRM binding code and wardrobe adapter. The Selene model combines CC0 MakeHuman assets processed by VRM Avatar Maker and a CC0 pore normal from CharacterCreator. See [asset provenance and rebuild steps](AVATAR-SOURCES.md). No online avatar service is required.

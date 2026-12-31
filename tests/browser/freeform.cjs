@@ -82,7 +82,7 @@ const assert=require('node:assert/strict');
    await p.click('#vKeep');await p.waitForTimeout(450);await p.reload();await start();
    assert.deepEqual(await data(),next);assert.deepEqual(errors,[]);
    assert.equal(await p.inputValue('#field-eyes'),'amber');
-   console.log('PASS live blank drafts on Mira and skinned import, transfer, pin, body, nose and reload');
+   console.log('PASS live blank drafts on Selene and skinned import, transfer, pin, body, nose and reload');
    return
   }
   assert.equal(calls.length,3);assert.equal((await data()).length,3);

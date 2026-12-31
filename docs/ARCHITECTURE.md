@@ -51,7 +51,7 @@ The panel calls a separate authenticated route on the same server. All model gen
 | `vault.py` | Windows protection, password-based portable recovery, flushed temporary write and replacement. |
 | `media.js`, `read_aloud.py`, `speech_cpu.py` | Local playback, microphone draft, Windows speech and optional offline transcription. |
 | `atelier.py`, `avatar/studio.js` | Catalog, encrypted asset store, per-field policy, style planning, feedback, history and applying previews. |
-| `avatar/view.js`, `avatar/design.js`, `avatar/make-mira.mjs` | VRM rig, animation, fit preview, geometry, material choices, pattern drawing and original procedural character source. |
+| `avatar/view.js`, `avatar/design.js`, `tools/build-selene.cjs` | Loads embedded VRM geometry. The offline build tool generates the packaged starter. The viewer blends expression, voice, head and eye motion. |
 | `workshop_link.py` | Fixed six-tool interface to an optional local checkout. |
 | `closeness.py`, `synth.js` | Session-only private generation and the original offline motion preview. |
 | `control.js`, `handy_bridge.py`, `adaptive/host.*` | Private UI, device session and transport boundary, host for the upstream Adaptive runtime. |
@@ -80,8 +80,8 @@ The Windows launchers and application folder retain their 2.5 names. The sidebar
 
 | Module | Responsibility |
 | --- | --- |
-| `avatar/tailor.js` | Builds opaque bodices, briefs, skirts, shorts and detailing on Mira’s rig, using a common rest profile. Releases replaced geometries and retains shared materials. |
-| `avatar/portrait.js` | Applies measurements from the cached rest pose. Compensates child scaling on Mira and delegates imported edits to the rest mesh adapter. |
+| `avatar/tailor.js` | Switches fitted clothing with coverage masks, refits cuts, builds neck accessories and supports seated skirts. |
+| `avatar/portrait.js` | Exposes measurements for the common weighted deformation path in form.js. |
 | `avatar/form.js` | Captures rest joints, materials and bind transforms. Applies bounded changes to the underlying imported mesh and compensates for joint motion. |
 | `avatar/panels.js` | Checks geometry, samples the rest envelope, triangulates, subdivides, skins and replaces freehand panels. Adjusts the lap in the seated pose. |
 | `avatar/workbench.js` | Edits panel corners on a chart, validates drafts, fits pieces and imports or exports pattern data. |

@@ -49,7 +49,6 @@ export function capture(stage,bones,parts,starter){
  }
  const rig={joint,byBone,loc,limbs,scales,hip,head,neck,chest,eye,half,size,starter,
   unit:stage.scale.y,parts:[],rank:new Map(),calibration:{}};
- if(starter)return rig;
  // Each GLTF primitive may share its input buffers, even when it belongs to
  // different joints. Split editable attributes lazily. Morph deltas stay bound.
  const owners=new Set();
@@ -279,7 +278,7 @@ function restore(e){
  e.o.material=e.mat;g.computeBoundingSphere();g.computeBoundingBox()
 }
 export function reshape(m,x){
- const r=m.rig,key=formKey(x)+x.hairTint+JSON.stringify(m.rig.calibration);
+ const r=m.rig,key=formKey(x)+x.hairTint+JSON.stringify(r.calibration)+(m.starter?x.garment+x.hairstyle:'');
  if(r.key===key)return;
  const active=!!(r.hairColor||r.eyeColor)||deltaKeys.some(k=>k!=='eyes'&&x[k]&&x[k]!=='original');
  const warp=deformation(r,x);
@@ -290,7 +289,10 @@ export function reshape(m,x){
   j.offset.applyMatrix3(j.local)
  }
  const paint=!!(r.hairColor||r.eyeColor||colors[x.skin]||colors[x.lipTint]||colors[x.shoeTint]||x.freckles==='strong'||x.freckles==='none');
- for(const e of r.parts)if(active)write(e,r,warp,paint);else restore(e);
+ for(const e of r.parts){
+  if(!e.o.visible)continue;
+  if(active)write(e,r,warp,paint);else restore(e)
+ }
  m.pose=()=>{for(const j of r.joint)j.bone.position.add(j.offset)};
  r.warp=warp;r.key=key
 }

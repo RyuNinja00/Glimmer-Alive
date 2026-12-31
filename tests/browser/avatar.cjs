@@ -33,7 +33,7 @@ const assert=require('assert'),fs=require('fs');
  await p.reload();await p.waitForFunction(()=>!!state&&!busy);await p.click('[data-tab=atelier]');await p.waitForSelector('#field-expression');assert.deepEqual(await fields(),selected);
  await p.setInputFiles('#vFile',{name:'invalid.vrm',mimeType:'application/octet-stream',buffer:Buffer.alloc(29)});
  await p.waitForFunction(()=>document.querySelector('#vInfo').className==='error');assert.deepEqual(await fields(),selected);
- await p.setInputFiles('#vFile',process.env.APP_UNDER_TEST+'/avatar/mira.vrm');
+ await p.setInputFiles('#vFile',process.env.APP_UNDER_TEST+'/avatar/selene.vrm');
  await p.waitForFunction(()=>document.querySelector('#vModels').value!=='mira');await p.waitForTimeout(200);
  await p.click('#vRemove');await p.waitForFunction(()=>document.querySelector('#vModels').value==='mira');
  if(n>=2){

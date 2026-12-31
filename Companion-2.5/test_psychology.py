@@ -60,6 +60,92 @@ class ResponseTests(unittest.TestCase):
             self.assertFalse(growth.plan(self.s,text,when()),text)
             self.assertFalse(psychology.cues(text),text)
 
+    def test_invitations_and_reinvitation(self):
+        self.op('welcome',enabled=True)
+        for text in ("Flirt with me.", "Could you flirt with me a little?", "Sarah, let's flirt!",
+                     "I’d like you to seduce me.", "Can we talk about our sexual needs?",
+                     "What turns you on?", "Please don’t stop flirting with me.", "Can we get a little flirty?",
+                     "Talk to me about intimacy.", "Let’s be more intimate."):
+            with self.subTest(text=text):
+                self.ask(text)
+                self.assertIn('Follow the invitation',self.bot.seen[0]['content'])
+        self.ask("Please stop flirting.")
+        self.ask("Let's flirt again.")
+        self.assertIn('Follow the invitation',self.bot.seen[0]['content'])
+        self.assertEqual(c.emotion(self.s,when()).dominant,'playful')
+
+    def test_mentions_do_not_invite_flirting(self):
+        self.op('welcome',enabled=True)
+        for text in ('What does the word flirting mean?', 'Define flirt.', 'Is intimacy the same as sex?',
+                     'She asked me to flirt with her.', 'He said “Flirt with me.”', 'Translate: "Seduce me."',
+                     "In my story, flirt with me.", 'If I say flirt with me, what happens?',
+                     'The script reads: `flirt with me`.', 'Explain how to flirt.', 'I desire a better lens.',
+                     'I used to like flirting.', 'My partner asked whether we should talk about sex.'):
+            with self.subTest(text=text):
+                self.ask(text)
+                self.assertNotIn('Follow the invitation',self.bot.seen[0]['content'])
+                self.assertNotIn('playful',c.emotion(self.s,when()).emotions)
+
+    def test_withdrawal_clears_playful_prompt_and_face(self):
+        self.op('welcome',enabled=True)
+        for text in ("Don’t flirt with me tonight.", "Please stop flirting and help me troubleshoot this printer.",
+                     "Slow down. I want space, no flirting right now.", "Stop.", "Not now.",
+                     "Stop teasing me.", "I don't want to talk about sex.", "Let's keep it professional.",
+                     "Flirt with me. Actually, stop.", "Don't turn me on."):
+            with self.subTest(text=text):
+                self.ask('Flirt with me.')
+                self.assertEqual(c.emotion(self.s,when()).dominant,'playful')
+                self.ask(text)
+                system=self.bot.seen[0]['content']
+                self.assertNotIn('Follow the invitation',system)
+                self.assertNotIn('Your tone can be playful',system)
+                self.assertIn('Drop the flirting',system)
+                self.assertNotIn('playful',self.s['mood']['emotions'])
+                self.assertNotIn('playful',c.emotion(self.s,when()).emotions)
+                self.ask('Thanks.')
+                self.assertNotIn('playful',c.emotion(self.s,when()).emotions)
+
+    def test_practical_switch_and_repair(self):
+        self.op('welcome',enabled=True)
+        for text in ('How do I fix the printer?', 'Can you help me debug this?', 'Back to work.',
+                     'Please troubleshoot this printer.', 'Explain recursion.', 'You misunderstood me.'):
+            with self.subTest(text=text):
+                self.s['mood']={}
+                self.ask('Flirt with me.')
+                self.ask(text)
+                system=self.bot.seen[0]['content']
+                self.assertNotIn('Follow the invitation',system)
+                self.assertNotIn('playful',system)
+                self.assertNotIn('playful',c.emotion(self.s,when()).emotions)
+        self.assertIn('Repair it',system)
+        self.assertEqual(c.emotion(self.s,when()).dominant,'contrite')
+
+    def test_teasing_can_stay_light(self):
+        self.op('welcome',enabled=True)
+        self.ask('Tease me gently about bringing three rulers.')
+        self.assertEqual(c.emotion(self.s,when()).dominant,'playful')
+        self.assertNotIn('Follow the invitation',self.bot.seen[0]['content'])
+        self.ask('I need space on my hard drive.')
+        self.assertNotIn('Drop the flirting',self.bot.seen[0]['content'])
+        self.ask('Flirt with disaster is an idiom.')
+        self.assertNotIn('Follow the invitation',self.bot.seen[0]['content'])
+
+    def test_romantic_hint_scope(self):
+        self.ask('Flirt with me.')
+        self.assertNotIn('Follow the invitation',self.bot.seen[0]['content'])
+        self.op('welcome',enabled=True)
+        self.ask('Flirt with me.')
+        previous=self.s['mood'].copy()
+        self.ask('Stop flirting.',mode='scene')
+        self.assertEqual(previous,self.s['mood'])
+        self.assertNotIn('Drop the flirting',self.bot.seen[0]['content'])
+        self.op('adapt',enabled=False)
+        self.ask('No more flirting.')
+        self.assertIn('Drop the flirting',self.bot.seen[0]['content'])
+        self.assertFalse(self.s['mood'])
+        self.ask('Flirt with me.')
+        self.assertIn('Follow the invitation',self.bot.seen[0]['content'])
+
     def test_listening_in_context(self):
         import closeness
         for phrase in ('Just listen.','Do not fix it. Just listen.',"I'm not looking for advice.", "Don't try to fix it."):

@@ -1,5 +1,13 @@
 # Proposed development after 2.5
 
+## Human avatar branch
+
+1. Qualify the skinned starter on Windows with a real voice. Compare stills across poses, camera angles and body extremes. Repair scalp, sleeve, boot and seated contact artifacts.
+2. Restore garment-specific construction controls with validated, skinned templates. Keep mapped legacy slots, pins, new drawings and imported VRMs intact.
+3. Add authored gaze and gesture timing, spring and contact support, and measured adaptive quality. Improve eye highlights and hair materials before increasing texture sizes.
+4. Trial a cancellable tool-result follow-up using existing approvals and short-lived evidence. Keep private rooms, direct device controls and STOP independent.
+
+
 [Current handoff](HANDOFF.md) · [Product goals](GOALS.md) · [Testing](TESTING.md)
 
 These are suggested milestones, with no release dates or implicit authorization. Start with the first unresolved dependency relevant to the user. Keep the last verified package usable while developing the next one.

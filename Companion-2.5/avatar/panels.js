@@ -72,7 +72,7 @@ function envelope(r){
  for(const [key,l] of Object.entries(r.limbs))profiles[key]=new Float32Array(30);
  const dx=new V(),p=new V();
  for(const e of r.parts){
-  if(['hair','brows','eye','mouth'].includes(r.rank.get(e.mat)||e.type))continue;
+  if(!e.o.visible||['hair','brows','eye','mouth'].includes(r.rank.get(e.mat)||e.type))continue;
   const coords=restPositions(e);
   for(let i=0;i<coords.length;i+=3){
    p.fromArray(coords,i);
@@ -140,14 +140,6 @@ function chart(m,x,place,layer,folds){
    const norm=Math.hypot(width*h,d*c+z);
    const offset=extra+Math.max(0,env.radius(y,u)-norm);
    let px=h*(width+offset),pz=z+c*(d+offset);
-   if(m.starter){
-    const dist=(a,b,k)=>x[a]===b?k:0;
-    const fall=(i,q)=>Math.exp(-(((t-i)/q)**2));
-    const delta=(dist('hips','full',.10)+dist('hips','slim',-.04))*fall(40,12)+
-     (dist('waist','fitted',-.10)+dist('waist','relaxed',.115))*fall(28,9)+
-     (dist('shoulders','slim',-.045)+dist('shoulders','broad',.09))*fall(5,10);
-    px*=1+delta;pz*=1+delta*.42+(pz>0?(dist('bust','full',.16)+dist('bust','slim',-.125))*fall(15,8):0)
-   }
    p.set(r.hip.x+px,y,r.hip.z+pz);
    const top=1-T.MathUtils.smoothstep(t,18,32),bottom=T.MathUtils.smoothstep(t,32,43);
    ids=[chest,spine,hip,0];weights=[top,1-top-bottom,bottom,0];
@@ -164,7 +156,7 @@ function chart(m,x,place,layer,folds){
     }
    }
   }
-  if(!m.starter){
+  {
    const move=r.warp(p,new V(),l?'limb':'panel');
    for(let i=0;i<4;i++)if(weights[i])move.addScaledVector(r.joint[ids[i]].delta,-weights[i]);
    p.add(move)

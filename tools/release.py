@@ -19,7 +19,7 @@ EXTRA = ('SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Con
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',
          'docs/PRIVACY.md','docs/DEPENDENCIES.md','docs/GOALS.md','docs/ROADMAP.md','docs/HANDOFF.md',
          'docs/ARCHITECTURE.md','docs/TESTING.md','CHANGELOG.md','SECURITY.md','AGENTS.md')
-OUT = ROOT / 'downloads' / 'Glimmer-Alive-3.1-Preview-Windows.zip'
+OUT = ROOT / 'downloads' / 'Glimmer-Alive-Selene-Dev-Windows.zip'
 
 
 def checksum(b):
@@ -30,7 +30,7 @@ def validate(name):
     p = ROOT / name
     if p.resolve() != p.absolute() or not p.is_file() or '..' in Path(name).parts:
         raise ValueError('Unexpected path '+name)
-    if name in EXTRA or name == install.LAUNCH or name == APP+'/avatar/mira.vrm':
+    if name in EXTRA or name == install.LAUNCH or name == APP+'/avatar/selene.vrm':
         return p
     if p.parent not in (ROOT / APP, ROOT / APP / 'adaptive', ROOT / APP / 'avatar'):
         raise ValueError('Outside app '+name)
@@ -77,7 +77,7 @@ def smoke(bundle, simulate=False):
         run(src/'install.py','--destination',dest,reject=True)
         if changed.read_bytes()!=b'locally edited file':
             raise RuntimeError('Existing install replaced')
-        for asset in ('avatar/mira.vrm','adaptive/index.js'):
+        for asset in ('avatar/selene.vrm','adaptive/index.js'):
             path=src/APP/asset
             buf=path.read_bytes()
             path.write_bytes(b'damaged')

@@ -59,7 +59,7 @@
   await passed(/swiftshader|llvmpipe|software|basic render/i.test(renderer)?'software':
    /4070\s*Ti/i.test(renderer)?'4070ti':/NVIDIA|Intel|AMD|Radeon/i.test(renderer)?'graphics':'unknown');
   $('#vZoom').click();
-  step='mira';
+  step='selene';
   const first=await design('Invent a two-tone outfit from scratch with a body panel and one left arm sleeve. Decide the outline of each piece.');
   verify($('#field-garment').value==='base_layer');
   await passed(step);

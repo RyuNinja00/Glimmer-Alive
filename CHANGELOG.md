@@ -1,5 +1,13 @@
 # Release history
 
+## Selene • development preview
+
+- Retired the primitive starter in favor of a skinned adult VRM with detailed skin, facial blendshapes, separate hair and fitted clothing. Reused the original wardrobe slot. Some older catalog options are approximations or inactive. See the avatar guide before saving a converted look.
+- Kept authored material factors and added rig-aware framing, nine automatic reactions, gaze, speech-driven vowels and procedural jewelry.
+- Distinguished invitations, withdrawal and changes of subject in English tone cues. Chat approvals and device ownership remain unchanged.
+- Requires a new installation folder. Native Windows performance and natural voice quality are unverified.
+
+
 This history describes tested milestones. The GitHub repository starts with the 2.5 distribution. Historical installers and personal data are excluded.
 
 ## 3.1 preview · dev/evolving-atelier

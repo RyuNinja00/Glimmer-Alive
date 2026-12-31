@@ -8,8 +8,11 @@ import {readFileSync} from 'node:fs';
 
 const array=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length);
 const blank=f=>Object.fromEntries(Object.entries(f).filter(([k])=>k!=='motif').map(([k,v])=>[k,v[0]]));
-const mira=await parse(array(readFileSync(new URL('../Companion-2.5/avatar/mira.vrm',import.meta.url))),true);
-const home=fields(mira);
+// Geometry test only. Real image decoding is covered by the browser suite.
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
+const selene=await parse(array(readFileSync(new URL('../Companion-2.5/avatar/selene.vrm',import.meta.url))),true);
+const home=fields(selene);
 const anatomy='jaw shoulders waist hips headShape bust headSize stature torso arms armBuild hands legs thighs calves feet neck skin faceLength eyeSize eyeSpacing brows nose cheeks chin lips lipTint ears freckles hairLength hairVolume eyes hairTint shoeTint'.split(' ');
 const pattern=[['body','#0a617a',7,[[0,10,1],[42,1,1],[60,12,2],[100,10,1],[100,92,18],[57,53,7],[0,92,18]]],
  ['arms','thread',2,[[0,1,1],[100,1,1],[100,40,5],[70,31,3],[0,40,5]]],
@@ -63,8 +66,8 @@ function panels(m,base,name){
  dress(m,base,false);assert.equal(m.draft.meshes.length,0);
  console.log('PASS',name,'custom geometry, skinning, seat, refit, invalid draft and disposal')
 }
-panels(mira,{...blank(home),garment:'base_layer'},'starter');
-dispose(mira);
+panels(selene,{...blank(home),garment:'base_layer'},'starter');
+dispose(selene);
 for(const [legacy,wide] of [[false,false],[true,false],[false,true]]){
  const src=fixture(legacy,wide),copy=Buffer.from(src);
  const m=await parse(array(src),false),catalog=fields(m),base=blank(catalog);
@@ -73,7 +76,7 @@ for(const [legacy,wide] of [[false,false],[true,false],[false,true]]){
  assert.equal(Object.keys(m.shapeMap).length,0);
  dress(m,base,false);pose(m);const original=snap(m);
  for(const k of anatomy){
-  assert.deepEqual(catalog[k],k==='hairTint'?['original',...home[k]]:home[k],k+' control unavailable');
+  assert.deepEqual(catalog[k],home[k],k+' control unavailable');
   const x={...base,[k]:catalog[k].at(-1)};
   dress(m,x,false);pose(m);
   const after=snap(m);

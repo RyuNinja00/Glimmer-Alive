@@ -1,4 +1,4 @@
-# Companion 2.5 · Freeform preview
+# Selene • development build
 
 ## Create an outfit from a blank pattern
 
@@ -8,9 +8,9 @@ For a first design, use **Avatar → Full length** and try this request.
 
 Choose **Design from scratch**. This asks Glimmer for fresh outlines and gives her no list of named garments to choose from. The local renderer wraps the pieces around the current body and attaches them to the rig. Glimmer must change at least one outline. Switching only colors, pleats, corner order or lift leaves the outlines unchanged. After two failed attempts the previous outfit stays. Use **Surprise me** for the earlier catalog workflow. Fitted freehand panels persist as a layer until you change or clear them.
 
-- **Mira** uses an opaque fitted lining when her base garment is changeable. A Fixed garment stays underneath. Each panel can use the fabric tile, contrasting thread or an independent color. To design a matching set over a specific base, select **Underwear** or **Lingerie** in Wardrobe and set **Garment** to **Fixed** first.
+- **Selene** uses a camisole and shorts beneath newly drawn pieces. A Fixed garment stays underneath. Each panel can use the fabric tile, contrasting thread or an independent color.
 - **Imported avatars** keep their original exported clothing as the base. Choose a close-fitting base for the most freedom. To keep the exported material intact while designing your own print, select **Imported materials → Fabric → Drawn panels only** before you start. This also works on a single shared texture. Changing the mapping reloads the saved look. A bulky coat or skirt can poke through a tight design. Increase lift at the affected corners. The program cannot reconstruct missing skin under exported clothes.
-- **Independent designs** are opt-in per model. Open **Freehand pattern studio**, set **Original panels** to **Free**, and check **Let Glimmer invent and replace panels on her own**. Enable **Show in Chat, Scene and Intimacy**, choose **Let Glimmer decide when** under **Personal style** and save the look. For an explicit Chat test, choose **When invited in Chat** and say “Design a longer outfit from scratch.” A fresh design can still use her taste, your ratings, approved inspiration and eligible memories. **Preview** allows proposals in Avatar. **Fixed** removes drawing permission. The catalog option for underwear and lingerie is separate. Freehand drawings are geometric and have no automatic clothing category detector.
+- **Independent designs** are opt-in per model. Open **Freehand pattern studio**, set **Original panels** to **Free**, and check **Let Glimmer invent and replace panels on her own**. Enable **Show in Chat, Scene and Intimacy**, choose **Let Glimmer decide when** under **Personal style** and save the look. For an explicit Chat test, choose **When invited in Chat** and say “Design a longer outfit from scratch.” A fresh design can still use her taste, your ratings, approved inspiration and eligible memories. **Preview** allows proposals in Avatar. **Fixed** removes drawing permission. The catalog option for extra outfits is separate. Freehand drawings are geometric and have no automatic clothing category detector.
 - **Keep unfinished work** by declining a model or material change while editing. Use **Fit panel** or **Fit pattern**, then **Save look** before switching. If another tab saved first, reload the stale tab to see the latest saved version.
 - **Check the fit** in Stand, Sit, Lean, Walk and Raise arms. Rotate the view and check the seams from behind. Use **Save look**, **Undo** or **Try previous save**. Favorite a successful combination before experimenting. Saving a look and exporting a pattern are separate actions.
 
@@ -30,15 +30,15 @@ Use a self-contained VRM 1.0 or legacy 0.x export of an adult character. Open **
 3. Prefer a dedicated iris or hair material. If the export combines them with skin, the optional **Approximate by position** mapping uses local vertex regions. Inspect closely for tint spill. Use **Leave alone** to stop material recoloring. A low-density face can show uneven tints. Freckle reduction can soften the cheek region but cannot erase markings painted into a texture. Missing geometry, merged hair and incomplete limb chains limit some effects.
 4. Check the result with expressions, speech and each pose. The app works from the original mesh for each edit and keeps the imported file unchanged. It does not implement VRoid Studio’s entire modeling system, simulate cloth collisions, or export a rewritten VRM.
 
-## The fitted catalog on Mira
+## The fitted catalog on Selene
 
-**Try this on Mira first.** In **Avatar**, choose **Full length**, type “Design a forest-green slip dress with a sweeping hem and your own embroidered motif” and press **Surprise me**. The small fabric tile shows the repeat. Try the five poses, turn the model to check the back, and choose **Save look**. The preview works locally on Windows using the existing Companion model connection. You can edit a design by hand even if a styling request fails.
+**Try this on Selene first.** In **Avatar**, choose **Full length**, type “Design a forest-green slip dress with a sweeping hem and your own embroidered motif” and press **Surprise me**. The small fabric tile shows the repeat. Try the five poses, turn the model to check the back, and choose **Save look**. The preview works locally on Windows using the existing Companion model connection. You can edit a design by hand even if a styling request fails.
 
 ## Let the character evolve
 
 1. In **Creative freedom**, enable **Use clothing and color preferences from Chat memories** if desired. Try “I love forest green dresses.” in ordinary Chat. After the next design, the panel lists the style terms Glimmer was offered. A current memory and a rating are independent. Remove or correct a memory in **Memories**. Reset ratings in **Personal style**.
 2. Set any features that should stay stable to **Fixed**. Use **Free face & body** to offer the remaining proportions and facial details to the planner. **Preview only** returns unpinned body controls to manual proposals. Both shortcuts preserve pins.
-3. To allow the character to choose intimate outfits on her own, enable the separate underwear and lingerie checkbox. You can request a manual preview explicitly in the design brief even with this off. A named full-model swap always asks for confirmation. The app cannot determine what clothes a custom VRM contains.
+3. Allow the extra tank and skirt sets independently using the checkbox in Creative freedom. Automatic changes still respect each field’s permission.
 4. Enable **Show in Chat, Scene and Intimacy**. Under **Personal style**, choose **Let Glimmer decide when** and save the current look. After three eligible Chat replies Glimmer can keep it or change Free details. She can choose a wait of 3–12 more eligible replies. The next interval is saved per model. The in-session counter restarts on load or a model switch. This is an in-app opportunity, with no background observer.
 5. To pause, set Initiative to **Only when asked here**. **Undo** steps back through session changes. **Try previous save** retrieves the most recent different saved look for this model even after reload. Both are previews until you press **Save look**. Keep named favorites for older designs. If Undo, Try previous save or a saved look would replace an unfinished pattern, cancel the prompt to keep drawing. Cancelling keeps your undo history. If the wardrobe is full, free space and save again. Automatic styling waits for a successful save. A stale tab requires a reload. **Clear avatar preferences** clears saved looks, votes, choices, settings and reference information. Imported model files remain available.
 
@@ -46,7 +46,13 @@ Manual styling remains the default. The planner can select catalog details or dr
 
 ## Design clothes and fabric
 
-Mira has the original sweater, jacket and wrap dress plus **day dress, slip dress, skirt set, lounge set, underwear** (bralette and briefs) and **lingerie** (longline bustier and briefs). The app builds panel geometry locally to fit the current proportions. The cuts share a fitted body surface. Glimmer can select necklines, straps, sleeve length, waist rise, trim, finishes, hems and embellishments, then draft a silhouette and invent a textile repeat.
+Selene has ten fitted selections including the halter, a sweater, tailored jacket, camisole and shorts, day dress, slip dress, skirt set, lounge set and two optional looks. Each uses skinned meshes and its own coverage mask. Only contour, hem, length, flare and finish have been retargeted from the old fitted catalog. Previous strap, rise, neckline, sleeve, cut, trim, accent and edge settings are inactive here. Use freehand panels for additional shapes.
+
+### Existing appearance profiles
+
+The internal key `mira` still identifies the starter slot. The original rig and generator have been removed. The wrap dress slot displays the halter, bun displays a ponytail, and the two former intimate slots display a tank with shorts and a bodice with a ruffled skirt. This is a visual change. Older drawings may need adjustment. Freehand drawings, model IDs, ratings, saved looks and pins still use the original store format. Keep a backup of the original profile before saving adapted looks. To return to the prior appearance, quit both builds and use the previous installation with its own untouched profile.
+
+The new model has ten wardrobe configurations, three hairstyles and four accessory choices including None. Inspect folds and seams after large proportion changes. The development renderer can show intersections, especially in seated poses, long skirts and layered designs. See [model sources](AVATAR-SOURCES.md).
 
 - **Pattern cutting → Adjust the silhouette** controls extra fullness at the chest, waist, hips and hem. Four digits record the four slider positions. Some details apply only to certain cuts. An italic label marks a control for another cut. A bralette has no skirt hem, for instance.
 - **Fabric designer → Draw an original repeat** edits an eight-by-eight stitch grid. The sixteen characters above it are a compact copy of the design. Each cell toggles one stitch. Select **Custom** in Motif to wear it. The model can draw its own grid. Try a delicate scale on a skirt and a bold scale on a smaller top. **Export fabric PNG** saves an ordinary 1024-pixel square tile.
@@ -56,14 +62,14 @@ Mira has the original sweater, jacket and wrap dress plus **day dress, slip dres
 
 ## Body and face
 
-Mira supports stature, head size and width, torso and neck length, shoulders, chest, waist, hips, arm length and build, hands, leg length, thighs, calves and feet. Face controls include length, jaw, cheeks, chin, ears, brows, eye size and spacing, iris color, nose, lips, lipstick, skin and freckles. Hair length, volume, style and color, accessories and shoe color are also adjustable. Blinks, gaze, expression bindings and speech remain active. Proportions have bounded ranges on this stylized adult rig.
+Selene supports stature, head size and width, torso and neck length, shoulders, chest, waist, hips, arm length and build, hands, leg length, thighs, calves and feet. Face controls include length, jaw, cheeks, chin, ears, brows, eye size and spacing, iris color, nose, lips, lipstick, skin and freckles. Hair length, volume, style and color, accessories and shoe color are also adjustable. Blinks, gaze, expression bindings and speech remain active. Proportions have bounded ranges on this skinned adult rig.
 
 The fitting system uses bone transforms, shared body offsets, procedural panels and seated corrections. It does not simulate cloth physics. At extremes, trims, straps, hair, a pin or limbs may intersect. The app does not export the edited mesh or modify VRoid project files. **Model compatibility** lists bones, missing expressions, detected shapes, materials and mapped slots. The report is local. Inspect material and shape names before sharing information from it. Shared or skin-like materials are skipped during automatic mapping. Selecting them explicitly can affect skin or several surfaces.
 
 ## Original 2.5 controls
 
 1. Quit any running copy using **Quit Companion**. Open **Start-Companion-2.5.cmd** in the AI Companion folder. The launcher starts a private local Unsloth Studio session with the installed Glimmer 1.5 model. Keep its console open.
-2. Open **Avatar**. The original adult starter, Mira, is ready to try. Your character name, voice and memories stay with your profile. Drag the model to rotate it, or use Full length and Fit preview.
+2. Open **Avatar**. The adult starter, Selene, is ready to try. Your character name, voice and memories stay with your profile. Drag the model to rotate it, or use Full length and Fit preview.
 3. Try “Dress for a walk in my garden. I love forest green and embroidered ferns. Pick the rest.” Press **Surprise me**. Glimmer explains its choice below the buttons. **Save look** sets the default for this model. **Undo** steps through up to 20 changes in this session. Save after undo to make it stick.
 4. Turn on **Show in Chat, Scene and Intimacy** to display the avatar beside conversations. Set Expression to Auto to follow Companion’s mood. If a chosen expression stays on screen, return to Auto and mark it Fixed.
 5. Open **Personal style** to choose when Glimmer can change the look. The default is manual. For a first test try **When invited in Chat** and write “Pick an outfit for our sunset walk.” The answer comes first. The separate styling request may take another few seconds, and the next message uses the applied look.

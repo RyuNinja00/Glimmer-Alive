@@ -2,7 +2,8 @@
 // shape names or geometry are copied from the application or a personal avatar.
 import * as T from '../Companion-2.5/avatar/three.js';
 
-export function fixture(legacy=false,wide=false){
+// Keep the default rig blink-only. Imports can opt into independent smile and jaw targets.
+export function fixture(legacy=false,wide=false,expressive=false){
  const j={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'Root',children:[]}],
   accessors:[],bufferViews:[],meshes:[],materials:[],extensions:{},skins:[]};
  const chunks=[],index={},humanBones={},positions=[],offsets=[],nodes=[],sc=wide?1.12:1;
@@ -54,7 +55,18 @@ export function fixture(legacy=false,wide=false){
    JOINTS_0:acc(ids,'VEC4',true),WEIGHTS_0:acc(weights,'VEC4')};
   const primitive={attributes:attrs,indices:acc(g.index.array,'SCALAR',true),material:j.materials.length};
   j.materials.push({name,pbrMetallicRoughness:{baseColorFactor:[.7,.47,.36,1]}});
-  if(mask)primitive.targets=[{POSITION:acc(deltas,'VEC3',false,true)}];
+  if(mask){
+   primitive.targets=[{POSITION:acc(deltas,'VEC3',false,true)}];
+   if(expressive){
+    const smile=[],jaw=[];
+    for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),front=p.getZ(i)>.072;
+     smile.push(0,front&&Math.abs(y-1.485)<.024&&Math.abs(x)<.049 ? .2*Math.abs(x) : 0,0);
+     jaw.push(y<1.49 ? .12*x : 0,0,0)
+    }
+    for(const shape of [smile,jaw])primitive.targets.push({POSITION:acc(shape,'VEC3',false,true)})
+   }
+  }
   const mesh=j.meshes.length,node=j.nodes.length;
   parts.push({mesh,node});j.meshes.push({name,primitives:[primitive]});
   j.nodes.push({name,mesh,skin:0});j.nodes[0].children.push(node);g.dispose()
@@ -84,6 +96,17 @@ export function fixture(legacy=false,wide=false){
   j.extensionsUsed=['VRMC_vrm'];
   j.extensions.VRMC_vrm={specVersion:'1.0',meta:{name:'Joint fixture'},humanoid:{humanBones},
    expressions:{preset:{blink:{morphTargetBinds:[{node:parts[0].node,index:0,weight:1}]}}}}
+ }
+ if(expressive){
+  if(legacy){
+   const groups=j.extensions.VRM.blendShapeMaster.blendShapeGroups;
+   groups.push({presetName:'joy',binds:[{mesh:parts[0].mesh,index:1,weight:100}]},
+    {presetName:'unknown',name:'jawWidth',binds:[{mesh:parts[0].mesh,index:2,weight:100}]})
+  }else{
+   const expressions=j.extensions.VRMC_vrm.expressions;
+   const binding=index=>({morphTargetBinds:[{node:parts[0].node,index,weight:1}]});
+   expressions.preset.happy=binding(1);expressions.custom={jawWidth:binding(2)}
+  }
  }
  j.buffers=[{byteLength:size}];
  const json=JSON.stringify(j),str=new TextEncoder().encode(json+' '.repeat((4-json.length%4)%4));

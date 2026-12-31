@@ -41,7 +41,7 @@ Before an upgrade, create both a full local backup and a portable recovery copy 
 | Already running or another tab changed state | Return to the original window. Use **Sync** to reload state. Reload an avatar editor with a revision conflict. Do not delete a live lock. |
 | Empty or stuck reply | Check the console and loaded model, stop the reply, shorten the draft and retry once the model is ready. Sync before resending to avoid duplicates. |
 | Notes appear missing | Check the profile label, Chat versus Scene, review status, direct-only setting, expiry, recaps and hidden sources. A missing BGE model leaves word search available. |
-| Avatar blank or slow | Try Mira, check WebGL 2 and GPU memory, then a smaller embedded VRM. Disable the display and reload after a lost graphics context. |
+| Avatar blank or slow | Try Selene, check WebGL 2 and GPU memory, then a smaller embedded VRM. Disable the display and reload after a lost graphics context. |
 | Fabric colors affect skin | Select the intended material manually or export a separate clothing material. Keep manual preview enabled for unverified shapes. |
 | No speech or dictation | Confirm an installed voice and microphone permission. Test Windows speech. Dictation fills a draft. Sending is manual. |
 | Workshop unavailable | Leave it off or confirm `GLIMMER_HOME` points to a trusted checkout with the expected entry point. |

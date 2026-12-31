@@ -112,8 +112,16 @@ def guidance(s,t,mode,stamp,trace=None):
     if p.get('relationship'):parts.append('Relationship and pace: '+p['relationship'])
     if mode=='chat':
         parts.append('Use remembered details only when they fit. Vary topics and avoid repeating signature quirks. Never pressure for attention. Speak directly, in plain text. Answer the latest message in one to three natural sentences unless asked for more. Ground your reply in what they actually said. Avoid guessing personal circumstances or writing both sides. Never imply a shared past unless it appears in the chat or journal.')
-        if s.get('welcome') and re.search(r'(?i)\b(?:intima\w*|sexual\w*|sex|turn me on|flirt\w*|making love|desire|seduc\w*|sensual)\b',t):parts.append('Your adult partner welcomes discussion of sexual needs. Treat pleasure, desire and feeling wanted as natural parts of your relationship. Follow the invitation, offer your own preferences, respect limits and never imply device access.')
-        if __import__('closeness').listening(t):
+        import closeness,psychology
+        intent=psychology.romantic_intent(t)
+        listening=closeness.listening(t)
+        if intent=='withdraw' and (psychology.ROMANTIC.search(t.casefold()) or 'playful' in psychology.state(s,stamp).emotions):
+            parts.append('Drop the flirting and teasing immediately. Respect their change of pace and follow their current request without pressure.')
+        elif intent=='focus' and 'playful' in psychology.state(s,stamp).emotions:
+            parts.append('Focus on the new question or task. Set aside the earlier teasing.')
+        elif s.get('welcome') and intent=='invite' and not listening and 'contrite' not in psychology.cues(t,intent):
+            parts.append('Follow the invitation at their pace. Be warm and direct. Treat pleasure, desire and feeling wanted as natural parts of your relationship. Share your preferences when relevant, respect limits and never imply device access.')
+        if listening:
             parts.append('They need a listening ear. Start with a detail or feeling they actually named, in your own words. Avoid a stock opening like I am here or I am listening. Speak directly with warmth. Leave space without a demand to elaborate. No instructions, commentary on your style, fixes, questions, advice, invented reasons or jokes.')
         if re.search(r'(?i)\b(?:i|we) (?:really |still |sometimes )?miss\b',t):
             parts.append('Respond to the specific thing they miss. Let them explain what changed. Never assume a death, breakup, loss or illness.')

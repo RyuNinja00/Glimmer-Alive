@@ -21,7 +21,7 @@ STEPS = {
     'start':'Open Companion', 'chat':'Send and save Chat', 'webgl':'WebGL 2 context',
     'software':'Software rendering detected', '4070ti':'RTX 4070 Ti family renderer',
     'unknown':'Renderer identity unavailable', 'graphics':'Other hardware renderer',
-    'mira':'Mira body and sleeve drawing', 'rejection':'Crossed pattern rejected',
+    'selene':'Selene body and sleeve drawing', 'rejection':'Crossed pattern rejected',
     'import':'Skinned VRM and separate fabric', 'transfer':'Pattern transfer and undo',
     'imported-design':'Second drawing on import', 'anatomy':'Nose, waist and pinned eyes',
     'poses':'Five poses without WebGL errors', 'save':'Save closet',
@@ -102,7 +102,7 @@ def check_server(folder,model,report):
             elif status=='fail':
                 report('FAIL',STEPS[step])
             else:
-                expected=['chat','webgl','mira','rejection','import','transfer','imported-design','anatomy','poses','save','reload']
+                expected=['chat','webgl','selene','rejection','import','transfer','imported-design','anatomy','poses','save','reload']
                 server.passed=step=='complete' and server.steps[:2]+server.steps[3:]==expected
             self.send(204)
             if status!='pass':server.done.set()

@@ -1,4 +1,4 @@
-"""Temporary stores, synthetic prompts and the bundled original character only."""
+"""Temporary stores, synthetic prompts and the bundled Selene rig only."""
 import http.client, json, struct, sys, tempfile, threading, unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -8,18 +8,46 @@ import atelier, core, start, vault, closeness, handy_bridge
 from model import Problem
 
 class Avatar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw=(ROOT/'avatar/selene.vrm').read_bytes()
+
     def setUp(self):
         temp=tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path=Path(temp.name)
         self.closet=atelier.Closet(self.path)
-        self.raw=(ROOT/'avatar/mira.vrm').read_bytes()
 
     def test_starter(self):
-        spec=atelier.check_file(self.raw)['extensions']['VRMC_vrm']
-        self.assertTrue({'head','leftHand','hips','rightFoot'}<=set(spec['humanoid']['humanBones']))
-        self.assertTrue({'happy','blink','aa','sad'}<=set(spec['expressions']['preset']))
-        self.assertIn('jawWidth',spec['expressions']['custom'])
+        data=atelier.check_file(self.raw)
+        spec=data['extensions']['VRMC_vrm']
+        self.assertEqual(spec['specVersion'],'1.0')
+        self.assertEqual(spec['meta']['name'],'Selene')
+        bones=spec['humanoid']['humanBones']
+        joints={joint for skin in data['skins'] for joint in skin['joints']}
+        for name in ('hips','head','leftEye','rightEye','leftHand','rightHand','leftFoot','rightFoot'):
+            self.assertIn(bones[name]['node'],joints)
+        self.assertTrue(data['images'])
+        for image in data['images']:
+            self.assertGreater(data['bufferViews'][image['bufferView']]['byteLength'],0)
+
+    def test_starter_face_bindings(self):
+        data=atelier.check_file(self.raw)
+        preset=data['extensions']['VRMC_vrm']['expressions']['preset']
+        seen=set()
+        for name in ('aa','ih','ou','ee','oh','blink','happy','sad'):
+            with self.subTest(expression=name):
+                binds=preset[name]['morphTargetBinds']
+                self.assertTrue(binds)
+                targets=frozenset((b['node'],b['index']) for b in binds if b['weight']>0)
+                self.assertTrue(targets)
+                self.assertNotIn(targets,seen)
+                seen.add(targets)
+                for node,index in targets:
+                    mesh=data['meshes'][data['nodes'][node]['mesh']]
+                    for primitive in mesh['primitives']:
+                        pos=primitive['targets'][index]['POSITION']
+                        self.assertGreater(data['accessors'][pos]['count'],0)
 
     def test_no_linked_images(self):
         d=atelier.check_file(self.raw)
@@ -43,7 +71,7 @@ class Avatar(unittest.TestCase):
         self.assertFalse((a.folder/(aid+'.dat')).exists())
 
     def test_invalid_paths_and_protected_starter(self):
-        for k in ('..','looks','../profile','mira','AB'*32,None,''):
+        for k in ('..','looks','../profile','mira','selene','AB'*32,None,''):
             for op in ('remove','read'):
                 with self.assertRaises(Problem):self.closet.api(dict(op=op,id=k,revision=0))
 
@@ -121,9 +149,9 @@ class Avatar(unittest.TestCase):
                     return r.status
                 finally:conn.close()
             try:
-                for asset in ('studio.js','view.js','design.js','portrait.js','tailor.js','inspiration.js','form.js','panels.js','workbench.js','mira.vrm','studio.css','loader.js','geometry.js','three.js'):
+                for asset in ('studio.js','view.js','design.js','portrait.js','tailor.js','inspiration.js','form.js','panels.js','workbench.js','selene.vrm','studio.css','loader.js','geometry.js','three.js'):
                     self.assertEqual(send('GET','/avatar/'+asset),200)
-                for name in ('../state.json','looks.dat','make-mira.mjs','../core.py'):
+                for name in ('../state.json','looks.dat','mira.vrm','make-mira.mjs','../core.py'):
                     self.assertEqual(send('GET','/avatar/'+name),404)
                 self.assertEqual(send('POST','/wardrobe'),403)
                 self.assertEqual(send('POST','/wardrobe',{'Origin':'https://example.invalid','X-Key':srv.secret}),403)

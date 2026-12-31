@@ -1,5 +1,11 @@
 # Start here in a new development chat
 
+## Selene development branch
+
+Work on `dev/realistic-human`, forked from 40a392e. The 3.1 and earlier entries below describe previous versions. Install downloads/Glimmer-Alive-Selene-Dev-Windows.zip into a new parent. Keep existing profiles separate. Read [starter changes and compatibility](../Companion-2.5/AVATAR.md) and [asset provenance](../Companion-2.5/AVATAR-SOURCES.md). Verify at portrait distance first. The immediate follow-up is a real Windows run while Muse Glimmer shares the 4070 Ti, with a disposable profile and no real device. Measure p90 frame time, free VRAM, voice onset, blinks, lip closure, seating and wardrobe seams. Keep the existing texture cap until measured.
+
+## Earlier baseline
+
 **Baseline:** [RyuNinja00/Glimmer-Alive](https://github.com/RyuNinja00/Glimmer-Alive) · `main` · Companion 2.5 for Windows · December 29, 2026
 
 ## 3.1 preview on dev/evolving-atelier

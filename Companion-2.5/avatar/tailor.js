@@ -1,253 +1,249 @@
-// Original Mira rig only. Coordinates are in metres in the rest pose, +Z faces the viewer.
-// Cut panels against a common torso profile before applying body and seat corrections.
+// Fitted meshes share one skeleton. The coverage table is a triangle delta from
+// the clothed default, so swapping outfits never exposes an intermediate state.
 import * as T from './three.js';
-
 export const cuts=['day_dress','slip_dress','skirt_set','lounge_set','underwear','lingerie'];
 export const intimate=['underwear','lingerie'];
 export const patternFields={
  contour:['0000','1425','5689'],
- neckline:['scoop','sweetheart','v_neck','square','asymmetric'],
- straps:['ribbon','wide','halter','cross_back'],
- cut:['classic','cropped','longline'],
- sleeves:['bare','short','long'],
- rise:['mid','high','low'],
  length:['knee','mini','midi','ankle'],
  flare:['a_line','straight','pleated','full'],
  hem:['level','high_low','petal','diagonal'],
- finish:['cotton','satin','velvet','ribbed'],
- trim:['piping','scalloped','lace','ruffle','clean'],
- accent:['champagne','ink','blush','ivory','silver','matching'],
- edge:['seams','bow','buttons','minimal']
+ finish:['satin','cotton','velvet','ribbed']
 };
-const trimColors={champagne:'#eabe78',ink:'#211831',blush:'#ffb7c4',ivory:'#fff3d9',silver:'#d6d7ef'};
+const skirt=key=>['wrap_dress','day_dress','slip_dress','skirt_set','lingerie'].includes(key);
 export function activeKeys(x){
  const active=new Set(['finish']);
- if(!cuts.includes(x.garment))return active;
- for(const key of ['contour','neckline','straps','trim','accent','edge'])active.add(key);
- if(['skirt_set','lounge_set',...intimate].includes(x.garment)){
-  active.add('rise');active.add('cut')
- }
- if(['day_dress','skirt_set','lounge_set'].includes(x.garment))active.add('sleeves');
- if(['day_dress','slip_dress','skirt_set'].includes(x.garment)){
-  for(const key of ['flare','length','hem'])active.add(key)
- }
+ if(x.garment!=='base_layer')active.add('contour');
+ if(skirt(x.garment))for(const k of ['length','flare','hem'])active.add(k);
  return active
 }
-
-const profile=[
- [.753,.085,.061,0],[.79,.171,.116,0],[.844,.194,.137,0],[.875,.197,.14,0],
- [.92,.188,.134,0],[.963,.162,.113,0],[1.01,.139,.098,0],[1.065,.127,.091,0],
- [1.12,.135,.105,.005],[1.155,.151,.116,.012],[1.205,.17,.132,.021],
- [1.248,.177,.126,.021],[1.29,.18,.107,.011],[1.327,.195,.092,0],
- [1.349,.165,.079,0],[1.362,.124,.071,0],[1.37,.074,.058,0],[1.38,.047,.046,0]
-];
-const {sin,cos,PI,abs,pow}=Math;
-const mix=T.MathUtils.lerp,clamp=T.MathUtils.clamp;
-function section(y){
- const i=Math.max(1,profile.findIndex(r=>r[0]>=Math.min(y,1.38)));
- const a=profile[i-1],b=profile[i],t=clamp((y-a[0])/(b[0]-a[0]),0,1);
- return [1,2,3].map(k=>mix(a[k],b[k],t))
-}
-function surface(a,y,ease=0){
- const [w,d,z]=section(y);
- return [(w+ease)*sin(a),y-1.20,z+(d+ease)*cos(a)]
-}
-function panel(point,rows=24,cols=80){
- const pts=[],uv=[],ids=[];
- for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
-  const u=j/cols,v=i/rows;
-  pts.push(...point((u-.5)*2*PI,v));uv.push(u,1-v);
-  const k=i*(cols+1)+j;
-  if(i&&j)ids.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)
- }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- g.setIndex(ids);g.computeVertexNormals();
- return g
-}
-
-function stitch(m,x){
- const pieces=[],fabric=m.shell.fabric,accent=m.shell.accent,skin=m.shell.skin;
- function add(name,mat,g,bone=m.bones.chest){
-  const part=new T.Mesh(g,mat);
-  part.name=name+'_tailored';part.frustumCulled=false;
-  pieces.push({part,bone});
-  return part
- }
- function cord(name,mat,fn,r,segments=32){
-  const points=Array.from({length:segments+1},(_,i)=>new T.Vector3(...fn(i/segments)));
-  add(name,mat,new T.TubeGeometry(new T.CatmullRomCurve3(points),segments,r,6,false))
- }
- if(x.garment==='base_layer'){
-  // Permanent opaque lining for freehand garments. It carries no old outfit,
-  // sleeve, trim or surface motif. Keep all body geometry underneath.
-  add('top',skin,panel((a,v)=>surface(a,mix(.828,1.38,v)),48));
-  add('top',m.shell.lining,panel((a,v)=>{
-   const y=mix(.773+.062*sin(a)**2,1.275+.022*sin(a)**2,v);
-   const [w,d,z]=section(Math.max(.855,y));
-   const ease=.006+.025*(1-v)**6;
-   return [(w+ease)*sin(a),y-1.20,z+(d+ease)*cos(a)]
-  },42));
-  add('top',m.shell.lining,new T.SphereGeometry(1,32,16).scale(.093,.055,.10).translate(0,-.394,0));
-  return pieces
- }
- const dress=['day_dress','slip_dress'].includes(x.garment);
- const bra=x.garment==='underwear',bustier=x.garment==='lingerie',shorts=x.garment==='lounge_set';
- const skirt=dress||x.garment==='skirt_set';
- const rise={mid:.949,high:1.009,low:.91}[x.rise];
- const shift={classic:0,cropped:.026,longline:-.026}[x.cut];
- const base=dress?1.028:(bra?1.132:bustier?1.022:1.00)+shift;
- const top=a=>{
-  const c=cos(a),front=Math.max(c,0),u=abs(sin(a));
-  const y={scoop:1.305-.061*front**3,sweetheart:1.287-.048*Math.exp(-((u/.28)**2)),
-   v_neck:1.308-.078*Math.max(0,1-u*1.4),square:1.267,
-   asymmetric:1.285+.036*sin(a)}[x.neckline];
-  return mix(1.235,y,clamp((c+.1)*2.1,0,1))+(bra||bustier?0:.017)
- };
- const waist=()=>base;
- // Cubic interpolation through four fitted offsets, with zero pressure on the
- // neck and shoulder anchors. The model can draft 10,000 independent profiles.
- const [chest,waistEase,hip,sweep]=Array.from(x.contour,Number);
- function allowance(y){
-  const t=clamp((y-1)/.265,0,1);
-  const curve=t*t*(3-2*t);
-  return (.0038*waistEase*(1-curve)+.002*chest*curve)*clamp((1.30-y)/.10,0,1)
- }
- const bodicePoint=(a,y,extra=0)=>surface(a,y,.008+extra+allowance(y));
- // Each bodice is bounded by its own neckline and hem. The trim follows both.
- function edging(name,fn,dir,mat=accent){
-  if(x.trim==='clean')return;
-  const width=x.trim==='piping'?.006:x.trim==='lace'?.021:.014;
-  const scallop=x.trim==='scalloped'||x.trim==='lace';
-  add(name,mat,panel((a,v)=>{
-   const [px,py,pz]=fn(a);
-   const wave=cos(32*a),frill=x.trim==='ruffle'?.008*(1+wave)*v:0;
-   const d=.002+frill;
-   return [px+d*sin(a),py+dir*v*width*(scallop?.74+.26*wave:1),pz+d*cos(a)]
-  },3,192));
-  if(x.trim==='lace'){
-   cord(name,fabric,t=>{
-    const a=(t-.5)*2*PI,[px,py,pz]=fn(a);
-    return [px+.004*sin(a),py+dir*(.008+.005*cos(32*a)),pz+.004*cos(a)]
-   },.0017,192)
-  }
- }
- add('top',skin,panel((a,v)=>surface(a,mix(.829,1.38,v)),48));
- const bodice=(a,v)=>bodicePoint(a,mix(waist(a),top(a),v));
- add('top',fabric,panel(bodice,36));
- edging('top',a=>bodice(a,1),-1);
- edging('top',a=>bodice(a,0),1);
- for(const sign of [-1,1]){
-  const width=x.straps==='wide'?.021:x.straps==='ribbon'?.009:.006;
-  const a=sign*.62,front=bodicePoint(a,top(a)-.006,.003),back=bodicePoint(sign*(PI-.62),1.228,.003);
-  const h=x.straps==='halter'?.072:.113;
-  const points=[front,[sign*.107,.113,.091],[sign*h,.163,.05],[sign*h,.17,0],
-   [sign*h,.161,-.055],[sign*.101,.116,-.089],back];
-  if(x.straps==='cross_back')points.splice(5,2,[sign*.062,.12,-.111],[0,.091,-.123],[-sign*.065,.059,-.128],[-back[0],back[1],back[2]]);
-  if(x.straps==='halter')points.splice(5,2,[sign*.055,.161,-.077],[0,.16,-.083]);
-  const seam=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  const g=panel((u,v)=>{
-   const p=seam.getPoint(v),d=u/PI*width;
-   return [p.x+d,p.y,p.z-d*sign*.38*cos(v*PI)]
-  },32,4);
-  add('top',fabric,g);
-  if(x.edge==='seams'||bustier)cord('top',accent,t=>bodicePoint(a,mix(base,top(a),t),.003),.0024)
- }
- if(x.edge==='bow'){
-  const y=top(0)-.018;
-  for(const s of [-1,1])cord('top',accent,t=>bodicePoint(s*.18*sin(t*PI),y+.013*sin(2*t*PI),.009),.004)
- }
- if(x.edge==='buttons')for(let i=1;i<=4;i++){
-  const p=bodicePoint(0,mix(base,top(0),i/5),.005);
-  add('top',accent,new T.SphereGeometry(.0058,12,8).translate(...p))
- }
- if(skirt){
-  const len={mini:.64,knee:.485,midi:.36,ankle:.195}[x.length];
-  const flare={straight:.033,a_line:.099,pleated:.119,full:.181}[x.flare];
-  const edge=a=>len+({level:0,high_low:.067*cos(a),petal:.037*cos(6*a),diagonal:.071*sin(a)})[x.hem];
-  const band=dress?1.063:rise;
-  function drape(a,v){
-   const y=mix(edge(a),band,v),t=clamp((.93-y)/(.93-len),0,1.3);
-   const [w,d,z]=section(Math.max(.864,y));
-   const fold=(x.flare==='pleated'?.016:.003)*cos(18*a)*t;
-   const slack=.022+(flare+.01*sweep)*t+fold+.003*hip*(1-t)+allowance(y)*clamp((y-.9)/.10,0,1);
-   return [(w+slack)*sin(a),y-1.2,z+(d+slack*.83+.02*t)*cos(a)]
-  }
-  add('dress',fabric,panel(drape,38,108));
-  edging('dress',a=>drape(a,0),1);
-  edging('dress',a=>drape(a,1),-1)
- }else{
-  const brief=(a,v)=>{
-   const u=abs(sin(a)),y=mix(shorts?.764:.765+.096*pow(u,1.45),rise,v);
-   const [w,d,z]=section(Math.max(.851,y));
-   const slack=.012+.0017*hip+.034*pow(u,2)*pow(1-v,2);
-   return [(w+slack*.75)*sin(a),y-1.2,z+(d+slack)*cos(a)]
-  };
-  add('top',fabric,panel(brief,18));
-  edging('top',a=>brief(a,1),-1);
-  // A closed fabric gusset follows the pelvis through seated/leg poses.
-  add('top',fabric,new T.SphereGeometry(1,32,16).scale(.092,.054,.099).translate(0,-.394,0));
-  if(shorts){
-   for(const side of ['left','right']){
-    const bone=m.bones[side+'UpperLeg'];
-    const leg=(a,v)=>[(.109+.001*v)*sin(a),mix(-.192,.025,v),.121*cos(a)];
-    add('short',fabric,panel(leg,8,48),bone);
-    if(x.trim!=='clean')add('short',accent,panel((a,v)=>[.111*sin(a),-.192+.014*v,.123*cos(a)],2,48),bone)
-   }
-  }else edging('top',a=>brief(a,0),1)
- }
- return pieces
-}
-
 export function prepare(m){
- const find=group=>m.parts.find(o=>o.name.startsWith(group+'_')).material;
- m.shell={skin:find('face'),fabric:find('top'),accent:new T.MeshStandardMaterial({side:T.DoubleSide}),
-  lining:new T.MeshStandardMaterial({color:0x352d43,side:T.DoubleSide}),original:m.parts.slice(),pieces:[]};
- for(const o of m.parts)o.userData.originalMaterial=o.material;
- m.releaseCut=()=>{
-  // The original trouser material may be detached while a new cut is on.
-  // Restore the original bindings so the normal scene cleanup visits it too.
-  for(const o of m.shell.original)o.material=o.userData.originalMaterial;
-  m.shell.accent.dispose();m.shell.lining.dispose()
+ if(m.shell)return;
+ const body=m.parts.find(o=>o.name==='body');
+ if(!body?.isSkinnedMesh||!m.wardrobe)throw Error('Reinstall the bundled Selene model.');
+ const cloth=m.rig.parts.filter(e=>e.mat.name.startsWith('cloth_'));
+ const hair=m.rig.parts.filter(e=>e.mat.name.startsWith('hair_'));
+ const indices=body.geometry.getIndex();
+ m.drape=seated=>drape(m,seated);
+ m.shell={body,cloth,hair,indices,cache:new Map(),key:''};
+}
+export function tailor(m,x){
+ m.drape(false);
+ const s=m.shell,k=x.garment;
+ const rule=m.wardrobe.coverage[k];
+ if(!rule||!s.cloth.some(e=>e.mat.name.startsWith('cloth_'+k+'_')))throw Error('Unknown outfit');
+ if(k!==s.key){
+  if(!s.cache.has(k)){
+   const skip=new Set(rule.hide),indices=[];
+   for(let i=0;i<s.indices.count;i+=3)if(!skip.has(i/3)){
+    for(let c=0;c<3;c++)indices.push(s.indices.getX(i+c))
+   }
+   s.cache.set(k,new Uint32Array(indices.concat(rule.show)))
+  }
+  // Reuse the GPU index buffer. Replacing that attribute on every change leaks
+  // the previous allocation in Three. Keep a separate immutable source copy.
+  const g=s.body.geometry;
+  if(!s.buffer){
+   s.buffer=new T.Uint32BufferAttribute(new Uint32Array(s.indices.count+
+    Math.max(...Object.values(m.wardrobe.coverage).map(v=>v.show.length))),1);
+   g.setIndex(s.buffer)
+  }
+  const active=s.cache.get(k);
+  s.buffer.array.set(active);s.buffer.array.fill(0,active.length);
+  s.buffer.needsUpdate=true;g.setDrawRange(0,active.length);
+  for(const e of s.cloth)e.o.visible=e.mat.name.startsWith('cloth_'+k+'_');
+  s.key=k;m.rig.envelope=null;
+ }
+ for(const e of s.hair)e.o.visible=e.mat.name==='hair_'+x.hairstyle;
+ for(const mat of m.fabrics){
+  mat.roughness=({satin:.51,cotton:.74,velvet:.91,ribbed:.68})[x.finish]??.6;
+  mat.metalness=0
  }
 }
-
-export function tailor(m,x){
- const custom=x.garment==='base_layer'||cuts.includes(x.garment),s=m.shell;
- const signature=JSON.stringify([x.garment,...Object.keys(patternFields).map(k=>x[k])]);
- if(s.key!==signature){
-  const next=custom?stitch(m,x):[];
-  for(const {part} of s.pieces){part.removeFromParent();part.geometry.dispose()}
-  for(const {part,bone} of next)bone.add(part);
-  s.pieces=next;s.key=signature;m.parts=s.original.concat(next.map(v=>v.part));
-  m.fitted=null;m.lastSit=undefined
- }
- const [roughness,metalness]={satin:[.26,.22],velvet:[.96,.045],cotton:[.78,0],ribbed:[.65,.06]}[x.finish];
- for(const mat of m.fabrics){mat.roughness=roughness;mat.metalness=metalness}
- s.accent.color.set(trimColors[x.accent]||'#ffffff');
- const sleeves=activeKeys(x).has('sleeves')?x.sleeves:'bare';
- for(const o of s.original){
-  const k=o.name.split('_')[0];
-  if(k==='top'||k==='collar')o.visible=!custom;
-  if(k==='cuff')o.visible=!custom||sleeves==='long';
-  if(k==='sleeve'||k==='trouser'){
-   const bare=k==='trouser'||sleeves==='bare'||sleeves==='short'&&o.parent.name.includes('LowerArm');
-   o.material=custom&&bare?s.skin:o.userData.originalMaterial;
-   if(k==='sleeve'&&o.userData.bare!==(custom&&bare)){
-    o.userData.bare=custom&&bare;
-    const g=o.geometry,p=g.attributes.position,rest=o.userData.armBase??=p.array.slice();
-    p.array.set(rest);
-    if(o.userData.bare){
-     const lower=o.parent.name.includes('LowerArm');
-     for(let i=0;i<p.count;i++){
-      const t=clamp(abs(p.getX(i))/(lower?.23:.284),0,1);
-      const taper=lower?.86-.32*t*t:.90-.06*t;
-      p.setXYZ(i,p.getX(i),p.getY(i)*taper,p.getZ(i)*taper)
-     }
-    }
-    p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()
-   }
+// Never use previously tailored coordinates as the input for a second edit.
+// The source is either the current anatomy pass or the exported rest position.
+export function finishCut(m,x){
+ const s=m.shell,signature=[m.rig.key,x.garment,x.contour,x.length,x.flare,x.hem].join('|');
+ jewelry(m,x);
+ if(signature===s.signature)return;
+ for(const e of s.cloth){
+  if(!e.o.visible)continue;
+  const g=e.o.geometry;
+  if(!e.cut){
+   e.cut=e.original.clone();e.cutNormal=e.normal.clone();
+   e.floor=Infinity;
+   for(let i=0;i<e.original.count;i++)e.floor=Math.min(e.floor,e.original.getY(i))
   }
+  // reshape may have reused its last buffer if only the hem changed.
+  if(g.attributes.position!==e.cut){
+   e.from=g.attributes.position;e.fromNormal=g.attributes.normal
+  }
+  const hem=skirt(x.garment)&&e.floor<.7;
+  const ease=x.garment==='base_layer'?'0000':x.contour||'0000';
+  const length=({mini:.08,midi:-.09,ankle:-.24})[x.length]||0;
+  const smooth=T.MathUtils.smoothstep;
+  for(let i=0;i<e.from.count;i++){
+   const p=e.original.getX(i),y=e.original.getY(i),q=e.original.getZ(i)-.017;
+   const bell=(h,w)=>Math.exp(-Math.pow((y-h)/w,2));
+   const f=hem?1-smooth(y,e.floor,.815):0,angle=Math.atan2(p,q);
+   const width=1+(.006*ease[0]*bell(1.17,.091)+.008*ease[1]*bell(1.01,.085)+
+    .006*ease[2]*bell(.85,.1))*(1-smooth(Math.abs(p),.17,.25));
+   const fold=({full:.24,straight:-.045,pleated:.056*Math.cos(angle*18)})[x.flare]||0;
+   const edge=({high_low:.045*Math.cos(angle),petal:.02*Math.sin(angle*8),diagonal:.053*Math.sin(angle)})[x.hem]||0;
+   const extra=width-1+f*(fold+.014*ease[3]);
+   e.cut.setXYZ(i,e.from.getX(i)+extra*p,e.from.getY(i)+f*(length+edge),e.from.getZ(i)+extra*q)
+  }
+  g.setAttribute('position',e.cut);e.cut.needsUpdate=true;
+  g.setAttribute('normal',e.cutNormal);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()
+ }
+ s.signature=signature
+}
+// Selene's collar profiles are in millimetres around the neck pivot, front to
+// back in 10-degree steps. Fit in the captured pose, even during an orbit.
+export function jewelry(m,x){
+ const r=m.rig,kind=x.jewelry,neck=m.bones.neck;
+ const key=[kind,x.garment,r.key].join('|'),old=m.neckpiece;
+ if(old?.userData.fit===key)return;
+ if(old){
+  old.removeFromParent();old.geometry.dispose();old.material.dispose();
+  m.neckpiece=null
+ }
+ if(!neck||!['moon_pin','pearls','scarf'].includes(kind))return;
+ const bind=r.joint[r.byBone.get(neck)],v=new T.Vector3(),d=new T.Vector3();
+ const {sin,cos,PI}=Math,moon=kind==='moon_pin',silk=kind==='scarf';
+ const wool=x.garment==='sweater',sport=x.garment==='lounge_set',jacket=x.garment==='jacket';
+ const lapel=[11,16,24,26,26,24,21,21,22,23,23,21,17,14,11,9,8,7,7];
+ function fit(px,py,pz){
+  v.set(px,py,pz).multiplyScalar(.001).add(bind.p);
+  if(r.warp){r.warp(v,d,'surface');v.add(d).sub(bind.delta)}
+  return v.applyMatrix4(bind.inverse).clone()
+ }
+ // Batch the whole piece under one bone and one opaque material.
+ const points=[],normals=[],indices=[];
+ function add(g,center,scale=1){
+  const start=points.length/3,{position:p,normal:n}=g.attributes;
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i).multiplyScalar(scale);
+   if(center)v.add(center);
+   points.push(v.x,v.y,v.z);normals.push(n.getX(i),n.getY(i),n.getZ(i))
+  }
+  if(g.index)for(const i of g.index.array)indices.push(start+i);
+  else for(let i=0;i<p.count;i++)indices.push(start+i)
+ }
+ const profile=moon?[85,78,70,62,58,57,56,55,54,54,54,53,51,46,41,38,36,35,34]:
+  [65,65,64,62,59,58,57,56,55,54,54,53,51,46,41,38,36,35,34];
+ function collar(i){
+  const j=Math.abs(i),a=i*PI/18,f=Math.max(0,cos(a)),side=Math.abs(sin(a));
+  const pad=wool?16+4*side:jacket?lapel[j]:sport?12*f*f:x.garment==='wrap_dress'?8*Math.max(0,Math.min(1,(j-8)/3)):0;
+  const radius=profile[j]+pad+(moon?3.5:7);
+  const y=18-f*f*(moon?90*(1-.62*side):62);
+  return fit(radius*sin(a),y,12+radius*cos(a))
+ }
+ const mm=.001/r.unit;
+ if(!silk){
+  const chain=new T.CatmullRomCurve3(Array.from({length:36},(_,i)=>collar(i<19?i:i-36)),true);
+  add(new T.TubeGeometry(chain,96,mm*(moon?1.1:.8),6,true));
+  if(moon){
+   const bail=collar(0),tilt=-.53;
+   add(new T.TorusGeometry(3.3,1,6,14).rotateX(tilt),bail,mm);
+   const arc=new T.Shape();
+   arc.moveTo(5,13);
+   arc.bezierCurveTo(-17,14,-17,-14,5,-13);
+   arc.bezierCurveTo(-7,-9,-7,9,5,13);
+   const pendant=new T.ExtrudeGeometry(arc,{depth:2,curveSegments:16,bevelSegments:2,bevelSize:.5,bevelThickness:.5});
+   pendant.translate(2,-16,-1).rotateX(tilt);
+   add(pendant,bail,mm)
+  }else{
+   const pearl=new T.SphereGeometry(1,9,6),count=Math.round(chain.getLength()/(mm*10.3));
+   const radius=chain.getLength()/count*.49;
+   for(let i=0;i<count;i++)add(pearl,chain.getPointAt(i/count),radius)
+  }
+ }else{
+  // Bias-cut silk with two soft folds and a small side knot.
+  const lower=[71,71,72,70,66,63,65,64,66,70,72,76,74,64,54,47,44,42,41];
+  const upper=[61,60,59,58,57,56,54,51,51,49,48,47,44,41,37,34,32,31,30];
+  function band(a,t){
+   const z=cos(a),c=Math.max(0,z),j=Math.round(Math.abs(a)*18/PI);
+   const pad=wool?22:jacket?22+5*Math.abs(sin(a)):sport?15:x.garment==='wrap_dress'&&j>=7?11:4;
+   const fold=3*sin(4*PI*t+.9*sin(a));
+   const radius=T.MathUtils.lerp(lower[j],upper[j],t)+pad+6+fold;
+   const y=T.MathUtils.lerp(-1-52*c*c,27-19*c*c,t)+3*sin(2*a);
+   return fit(radius*sin(a),y,12+radius*z)
+  }
+  function cloth(rows,cols,fn){
+   const p=[],idx=[],g=new T.BufferGeometry();
+   for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+    const q=fn(j/cols,i/rows),k=p.length/3;
+    p.push(q.x,q.y,q.z);
+    if(i&&j)idx.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)
+   }
+   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);
+   g.computeVertexNormals();add(g)
+  }
+  cloth(14,36,(u,t)=>band((u*2-1)*PI,t));
+  const knot=band(-PI/6,.42);
+  add(new T.SphereGeometry(1,14,9).scale(17,20,14).rotateZ(-.48),knot,mm);
+  for(const dir of [-1,1])cloth(12,8,(u,t)=>{
+   const w=2*u-1,k=t*(dir===1?86:64)+12*t*w*dir;
+   return knot.clone().addScaledVector(new T.Vector3(dir*k*.32+w*(10+9*t),-k,
+    .64*k+dir*4+3*cos(5*w+2*t)+(jacket?7:0)),mm)
+  })
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));geometry.setIndex(indices);
+ const material=new T.MeshStandardMaterial(moon?
+  {color:0xffc766,metalness:.62,roughness:.22,emissive:0x6b390f}:
+  silk?{color:0xaf3959,metalness:.06,roughness:.39,side:T.DoubleSide}:
+  {color:0xffeadc,metalness:.08,roughness:.23});
+ const part=m.neckpiece=new T.Mesh(geometry,material);
+ part.name='jewelry_'+kind;part.userData.fit=key;neck.add(part)
+}
+
+// For a seated pose, support the front across the lap and drop the train
+// behind the hips. Isolate the altered weights and restore on every refit.
+function drape(m,seated){
+ const s=m.shell;
+ if(s.seated===seated)return;
+ s.seated=seated;
+ if(!seated){
+  if(s.restore){s.restore();s.restore=null}
+  return
+ }
+ const e=s.cloth.find(e=>e.o.visible&&e.floor<.7&&skirt(s.key));
+ if(!e)return;
+ const g=e.o.geometry,{position,normal,skinWeight,skinIndex}=g.attributes;
+ const saved={position,normal,skinWeight,skinIndex};
+ const p=position.clone(),ids=skinIndex.clone(),w=skinWeight.clone();
+ g.dispose();
+ const bone=e.o.skeleton.bones.indexOf(m.bones.hips);
+ const rest=m.rig.loc.hips,delta=m.rig.joint[m.rig.byBone.get(m.bones.hips)].delta;
+ const knee=m.rig.joint[m.rig.byBone.get(m.bones.leftLowerLeg)];
+ const lap=(rest.y+delta.y-knee.p.y-knee.delta.y)/m.rig.unit;
+ const hip=rest.y/m.rig.unit,center=rest.z/m.rig.unit;
+ const smooth=T.MathUtils.smoothstep,mix=T.MathUtils.lerp;
+ for(let i=0;i<p.count;i++){
+  const y=e.original.getY(i);
+  if(y>=1.043)continue;
+  const px=p.getX(i),py=p.getY(i),pz=p.getZ(i);
+  const front=smooth((pz-center)/Math.max(Math.hypot(px,pz-center),.001),-.76,.36);
+  const across=Math.max(0,hip+.105-py),blend=1-smooth(y,.885,1.043);
+  const reach=Math.min(lap+.12,.138+across*.94);
+  const fall=Math.max(0,across-lap+.032);
+  const side=smooth(Math.abs(px),.15,.31);
+  const backY=Math.max(hip-.139,py);
+  const knee=Math.exp(-Math.pow((Math.abs(px)-.124)/.067,2));
+  const raised=hip+.126+.012*knee-.12*side-.019*across-fall+.006*Math.sin(74*px);
+  const targetY=mix(backY,raised,front);
+  const targetZ=mix(center-.171,center+reach-.018*side,front);
+  const span=1-.018*(1-smooth(y,.74,.94));
+  p.setXYZ(i,px*span,mix(py,targetY,blend),mix(pz,targetZ,blend));
+  if(y<.956){ids.setXYZW(i,bone,0,0,0);w.setXYZW(i,1,0,0,0)}
+ }
+ g.setAttribute('position',p);g.setAttribute('skinWeight',w);g.setAttribute('skinIndex',ids);
+ g.setAttribute('normal',normal.clone());g.computeVertexNormals();
+ s.restore=()=>{
+  g.dispose();
+  for(const [key,a] of Object.entries(saved))g.setAttribute(key,a)
  }
 }

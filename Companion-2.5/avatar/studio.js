@@ -28,7 +28,7 @@ window.atelier=(()=>{
   });
   return serial
  }
- const defaultModels=()=>({mira:'Mira · original',...store.list});
+ const defaultModels=()=>({mira:'Selene · realistic human',...store.list});
  function updateList(){
   $v('Models').replaceChildren();
   for(const [k,name] of Object.entries(defaultModels()))add($v('Models'),'option',name).value=k;
@@ -37,7 +37,8 @@ window.atelier=(()=>{
  }
  function normalize(x){return normalizeFor(info,x)}
  function normalizeFor(fields,x){return Object.fromEntries(Object.entries(fields).map(([k,values])=>[k,design.accepts(k,values,x?.[k])?x[k]:values[0]]))}
- const nice=k=>k.replace(/([A-Z])/g,' $1').replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+ const names={bun:'Ponytail',wrap_dress:'Halter dress',lingerie:'Ruffled skirt set',underwear:'Tank and shorts',base_layer:'Camisole and shorts'};
+ const nice=k=>Object.hasOwn(names,k)?names[k]:k.replace(/([A-Z])/g,' $1').replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
  const rules=()=>store.rules[loaded]??={};
  const permission=k=>rules()[k]||(anatomyKey(k)?'preview':'free');
  function policy(row,k){
@@ -122,7 +123,7 @@ window.atelier=(()=>{
    'Fabric · '+(model.panelFabric?'drawn panels only':mapped(model.fabrics))+'   Hair · '+mapped(model.strands)+'   Eyes · '+mapped(model.eyeMats),
    ...(model.rig.regions?.eyes||model.rig.regions?.hair?['Position-based coloring · '+Object.keys(model.rig.regions).filter(k=>model.rig.regions[k]).join(', ')]:[]),
    'Drawing surfaces · '+design.charts(model.rig).join(', '),
-   model.starter?'Mira supports freehand panels and fitted base layers.':'Joint and mesh edits · '+model.rig.parts.filter(e=>e.skin).length+' skinned primitives. Existing clothing stays under drawn panels.',
+   model.starter?'Selene · fitted clothing and freehand panels. Legacy looks adapt to the new wardrobe.':'Joint and mesh edits · '+model.rig.parts.filter(e=>e.skin).length+' skinned primitives. Existing clothing stays under drawn panels.',
    'Body and face controls · '+Object.keys(info).filter(anatomyKey).map(nice).join(', '),
    ...names].join('\n')
  }
@@ -294,7 +295,7 @@ window.atelier=(()=>{
    tell('Loading model…');
    mod??=await import('./view.js');design??=await import('./design.js');
    if(file&&file.size>67108864)throw Error('The file exceeds 64 MiB.');
-   const buf=file?await file.arrayBuffer():id==='mira'?await (await fetch('/avatar/mira.vrm')).arrayBuffer():await api({op:'read',id});
+   const buf=file?await file.arrayBuffer():id==='mira'?await (await fetch('/avatar/selene.vrm')).arrayBuffer():await api({op:'read',id});
    candidate=await mod.parse(buf,!file&&id==='mira');
    if(file){
     const hash=await crypto.subtle.digest('SHA-256',buf);
@@ -336,7 +337,7 @@ window.atelier=(()=>{
   viewer?.look(current,meta.tone);viewer?.show(studio||dock);visit()
  }
  let turns=0,welcomed=false,lastModel='',pendingSwap=null;
- const desc=x=>[design?.describe(x.panels),x.fabric,x.motif,x.garment,design?.cuts.includes(x.garment)?x.neckline:'',x.hairstyle,x.jewelry].filter(Boolean).join(' · ').replaceAll('_',' ')||'Custom look';
+ const desc=x=>[design?.describe(x.panels),x.fabric,x.motif,names[x.garment]||x.garment,names[x.hairstyle]||x.hairstyle,x.jewelry].filter(Boolean).join(' · ').replaceAll('_',' ')||'Custom look';
  const entry=()=>({id:loaded,look:{...current},why:$v('Why').textContent,at:Date.now()});
  const ours=list=>list.filter(x=>x.id===loaded);
  const localVotes=()=>store.taste[loaded]||{};
@@ -566,6 +567,7 @@ window.atelier=(()=>{
   if(model.panelFabric&&!(look.panels&&JSON.parse(look.panels).some(p=>p[1]==='fabric'))){
    for(const k of ['fabric','motif','scale','placement','variant','border'])delete look[k]
   }
+  if(model.starter)look.starter='selene';
   delete look.panels;delete look.stitches;delete look.contour;
   return look
  }

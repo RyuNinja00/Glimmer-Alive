@@ -24,7 +24,7 @@ backup-*.json
 *.onnx
 *.vroid
 *.vrm
-!/Companion-2.5/avatar/mira.vrm
+!/Companion-2.5/avatar/selene.vrm
 *.wav
 *.mp3
 *.mp4
@@ -48,3 +48,4 @@ Thumbs.db
 !/downloads/Glimmer-Alive-2.5-Windows.zip
 !/downloads/Glimmer-Alive-Atelier-Windows.zip
 !/downloads/Glimmer-Alive-Freeform-Windows.zip
+!/downloads/Glimmer-Alive-Selene-Dev-Windows.zip
