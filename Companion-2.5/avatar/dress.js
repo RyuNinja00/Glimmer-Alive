@@ -1,3 +1,4 @@
+import {cowl} from './cowl.js';
 import {coupling} from './coupling.js';
 import {pigment,complexionChart} from './dermis.js';
 import {loose,fitted} from './cloth.js';
@@ -117,13 +118,13 @@ export function tailor(rig,body,groups,photo,points){
   followers=[];bust.garment(null);
   active.removeFromParent();active=null;updates=[];mesh.material.dispose();dress(sports,null)
  }
- function wear(input){
+ function wear(input,draped=false){
   if(!input){clear();return}
   const design=recipe(input);
   const {plan,notes}=resolve(design.construction??original);
   if(design.construction)design.construction=plan;
   let corrected=0;
-  const next=[],trims=[],group=new T.Group();group.name='Lace ensemble';
+  const next=[],trims=[],upperTrim=[],group=new T.Group();group.name='Lace ensemble';
   function bind(name,g,m){
    const mesh=new T.SkinnedMesh(g,m);
    mesh.name=name;mesh.bind(rig.skeleton,new T.Matrix4());mesh.frustumCulled=false;group.add(mesh);
@@ -163,7 +164,7 @@ export function tailor(rig,body,groups,photo,points){
     const p0=new T.Vector3(),theta=new T.Quaternion();
     const anchors=new Map();
     const skirt=bind(side+' pleated mesh',panel,flounce(design.color));
-    const drape=loose(skirt,sign,physics);
+    const drape=loose(skirt,sign,physics,false,mesh);
     next.push((time,stance,held)=>{
      const seated=bone.rotation.x<-.9;
      for(let i=0;i<out.count;i++){
@@ -209,10 +210,12 @@ export function tailor(rig,body,groups,photo,points){
       const ribbon=bind(tail?'Satin tail':'Satin loop',bow,new T.MeshStandardMaterial({color:design.color,side:T.DoubleSide,roughness:.31}));
       const strip=tail?loose(ribbon,sign,physics,true):null;
       if(strip)next.push(strip.solve);
+      if(y0===379)upperTrim.push(ribbon);
       if(y0===379)trims.push(bindBust(strip?.guide??bow,bustWeight,spread));
      }
     }
    }
+   if(draped)next.push(cowl(mesh,joint('upperChest'),grid,bind,design,physics,shell,fabric.map,upperTrim));
    group.userData.layer=textile(design,tone,plan);
   }catch(error){
    for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose()}

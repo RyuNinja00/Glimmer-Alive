@@ -24,6 +24,10 @@ Click **Measure 10 seconds** and leave playback visible. Look for completed batc
 
 ### Watching the fabric
 
+Choose **Wear Obsession teal**, start a walk and check **Draped neckline**. The attached piece count changes from ten to eleven. Look at the sag between the two side seams, then rotate to a profile and try **Lean**. The new panel hangs over the fitted lace. The neckline control applies to Atelier patterns for this studio session. Turn it off to compare the same pose and base cut. Saving or rating a pattern leaves this preference out. Opening the example again clears the checkbox.
+
+The pleats check for contact with the moving hands and against their own folds. Fast changes of pose reset the cloth. The simulation can still miss small gaps or crossings, particularly between separate accessories. Report the pose, camera angle, body settings, garment dimensions and solver mode alongside a capture.
+
 Use **Walk** to see the pleats and ribbon tails lag behind the moving body. The fitted material can lift, slip and stretch. A structured bodice limits movement more than a soft top. The lining follows the body at tight folds, including the seated lap and underarms. A held pose uses the authored drape. Switching poses or pausing for a long interval resets inertia.
 
 ### Designing from photos

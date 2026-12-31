@@ -1,5 +1,9 @@
 # Release history
 
+## Selene VIII • continuous contact and independent drape
+
+The studio now checks for collisions during cloth substeps, including folds in the pleats and contact with moving fingers. An optional neckline drapes over the fitted layer and chest bow. The neckline is session-only. Existing patterns and user profiles keep their format. The local tissue solver now recomputes nonlinear stress on every iteration. The [rendering guide](docs/SELENE-RENDERING.md) explains the geometry covered, test results and remaining limitations.
+
 ## Selene VIII • neural cloth and volumetric tissue
 
 The Atelier studio example runs the NeDO garment optimizer on compatible WebGPU adapters alongside the existing constraints. Two reduced tetrahedral solids replace the spring response. Torso contact and tension feed back into the motion. New controls select the compute budget and measure active playback. The [technical guide](docs/SELENE-RENDERING.md) records the checkpoint, tested cases, hardware limits and known differences from the research demo.

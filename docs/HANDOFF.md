@@ -1,10 +1,13 @@
 # Start here in a new development chat
 
-## Selene VIII on main • neural cloth and volumetric tissue
+## Selene VIII on main • motion and contact
 
-Start with [the renderer and physics handoff](SELENE-RENDERING.md). The comparison baseline is 5b0f45f. This main update brings forward the Selene development history from a23d478, including the starter replacement and earlier reviewed Chat tools. The Windows evaluation archive retains its existing filename. Keep a separate installation for rollback. Older branch instructions below are historical.
+Start with [the rendering guide](SELENE-RENDERING.md) and [test commands](TESTING.md#neural-cloth-and-volumetric-tissue). Compare against fbcf94e for the last linear-tissue build. Use the teal studio outfit with **Draped neckline** off first, then turn it on to exercise the free panel. The option resets with a new studio session. No profile migration is needed. Keep a separate evaluation install for rollback. Older branch instructions below are historical.
 
-Run [the physics checks](TESTING.md#neural-cloth-and-volumetric-tissue) before changing the shader, chart mapping or contact logic. Native Windows timing with Glimmer loaded, continuous collision detection and measured garment response remain open. Fresh avatar photos and imported VRMs still use their own geometry paths.
+1. Run the single-figure Atelier on Windows and verify the adapter. Log three warmed 10-second walks for each of CPU, 4, 10 and 30 neural iterations, both with the 4070 Ti idle and with Glimmer 1.5 loaded. Capture frame-time percentiles, stale updates and memory. Profile the CPU collision pass separately before changing the default budget.
+2. Replay continuous transitions through walk, reach, lean and sit. A discrete stance change currently resets history. Keep the existing discontinuity reset for teleports. Add a smooth transition driver before claiming collision coverage along a blend.
+3. Measure minimum separation, maximum penetration and contact duration on dense posed surfaces. Include inter-panel pairs, hand–hem, the bow under the neckline and the seated lap. Regression fixtures should retain the failing pose, body settings, material, timestamps and triangle IDs.
+4. Compare measured fabric extension, fold shape and damping before changing material constants. Check residuals of the reduced nonlinear solve and the influence of a richer basis. Keep personal fits and imported VRMs separate until their surface bindings have tests.
 
 ## Cloth and portrait pass
 

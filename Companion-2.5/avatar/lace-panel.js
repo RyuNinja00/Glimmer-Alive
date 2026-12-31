@@ -122,11 +122,14 @@ export function mountLace(host,focus,bridge){
  button(options,'Reset body','studioReset',()=>{
   displayShape(baseline);return storeShape()
  });
+ const overlay=add(body,'label'),drape=add(overlay,'input');
+ drape.type='checkbox';drape.id='studioDrape';overlay.append(' Draped neckline · session only');
+ drape.onchange=()=>{if(active&&worn)show(pattern,'Neckline updated.',false,false)};
  const inputs={},selectors={},files=[];
  let worn=false,history=[],records=[],enabled=false;
  const status=add(pane,'p');status.id='sewFit';
  function show(next,label,auto=false,remember=true){
-  const clean=active.wear(next&&recipe(next));
+  const clean=active.wear(next&&recipe(next),drape.checked);
   if(remember)history=[worn?pattern:null,...history].slice(0,8);
   worn=!!clean;
   const fit=active.foundation.userData.fit;
@@ -290,7 +293,7 @@ export function mountLace(host,focus,bridge){
    benchmark.disabled=quality.disabled=false;
    saveEstimate.hidden=true;
    forget();active=scene;pane.hidden=!scene;pane.dataset.worn='false';
-   worn=false;pattern=teal;history=[];records=[];enabled=false;
+   drape.checked=false;worn=false;pattern=teal;history=[];records=[];enabled=false;
    if(brief)brief.value='';
    if(!scene)return;
    quality.value=String(scene.physics.stats.mode);

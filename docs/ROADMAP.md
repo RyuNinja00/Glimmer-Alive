@@ -2,6 +2,8 @@
 
 ## Selene VIII follow-up
 
+Prioritize the [motion and contact handoff](HANDOFF.md) for the next simulation pass. Measure the Windows GPU budget, test smoothly blended poses and dense inter-panel clearance, then validate material parameters before expanding the free-panel system to new garments.
+
 1. Qualify the [anatomical fit](ANATOMY.md) against withheld three-quarter photos and opposite profiles, including short hair, glasses, varying skin tones and lenses. Report errors by region and view. Tune rejection using those cases.
 2. Test live voice and eye contact on Windows while measuring frame time and peak VRAM with Glimmer loaded. Move the CPU fit to a cancellable worker. Design an explicit opt-in cache with deletion and versioning.
 3. Measure remaining lid contact errors, lip collisions and shadow artifacts. Capture independent ear and nape colors and calibrate the procedural hair shape. Validate against a neutral material and varying lighting.

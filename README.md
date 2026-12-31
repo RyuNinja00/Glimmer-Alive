@@ -10,7 +10,9 @@ Glimmer Alive gives a local Muse Glimmer model a consistent character, editable 
 
 [Rendering and simulation guide](docs/SELENE-RENDERING.md) · [Physics tests](docs/TESTING.md#neural-cloth-and-volumetric-tissue)
 
-The studio example now runs reduced tetrahedral tissue physics with garment feedback. On compatible hardware the browser also runs the bundled NeDO cloth network. Select **Measure 10 seconds** in Selene Atelier during a walk to check the active solver and timing. A CPU cloth path remains available.
+Try **Fit from photos → Try the studio example → Selene Atelier → Wear Obsession teal**. Play **Walk** and switch **Draped neckline** on and off. This temporary panel has two sewn edges and a freely hanging center. Saved patterns keep their current cut.
+
+The studio example now uses nonlinear tetrahedral tissue with garment feedback, continuous checks on moving cloth and hand contact at the pleats. On compatible hardware the browser also runs the bundled NeDO cloth network. Select **Measure 10 seconds** in Selene Atelier during a walk to check the active solver and timing. A CPU cloth path remains available.
 
 **Selene Atelier** uses one studio figure for sportswear and fitted garments. Open the [fitting guide](Companion-2.5/AVATAR.md) to try the teal benchmark, estimate a new cut from photos, or let Glimmer design from rated examples.
 

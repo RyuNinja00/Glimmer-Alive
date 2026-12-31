@@ -64,8 +64,25 @@ function measure(live,crossings){
  }
  const proxy={geometry:{index:{array:ids.subarray(0,g.drawRange.count)},attributes:{position:displaced}},
   applyBoneTransform:outer.applyBoneTransform.bind(outer)};
- const overlap=crossings(live.scene.getObjectByName('Lace ensemble').children,[proxy]);
- return {count,errors,bad,accessories:overlap.length,examples:overlap.slice(0,3)}
+ const parts=live.scene.getObjectByName('Lace ensemble').children;
+ const overlap=crossings(parts,[proxy]);
+ const overlay=parts.find(m=>m.name==='Draped neckline');
+ let seamMM=0;
+ if(overlay){
+  overlap.push(...crossings([overlay],[overlay,...parts.filter(m=>m.name.startsWith('Satin'))]));
+  // Bound the gap at both seams even when the cloth passes every
+  // intersection test. Distance to a vertex overestimates surface distance.
+  const {position,uv}=overlay.geometry.attributes;
+  for(let j=0;j<position.count;j++){
+   if(uv.getX(j)!==0&&uv.getX(j)!==1)continue;
+   const seam=overlay.applyBoneTransform(j,new Vector3().fromBufferAttribute(position,j));
+   let d=Infinity;
+   for(let i=0;i<skin.length;i++)d=Math.min(d,seam.distanceToSquared(skin[i]));
+   seamMM=Math.max(seamMM,Math.sqrt(d)*1000)
+  }
+  assert(seamMM<8,'Floating seam, nearest body vertex '+seamMM+' mm')
+ }
+ return {count,errors,bad,accessories:overlap.length,examples:overlap.slice(0,3),seamMM}
 }
 export async function shellSweep(live,stride,look,crossings,gpu,quality=4){
  let total=0,errors=0;
@@ -81,7 +98,7 @@ export async function shellSweep(live,stride,look,crossings,gpu,quality=4){
      await live.physics.pending;
      const s=live.physics.stats;
      console.log('NeDO',s.particles,s.accepted,s.peak,s.before,s.after,s.bytes);
-     assert(s.accepted>0&&s.before>s.after&&s.peak>0&&s.particles===6242,s.status)
+     assert(s.accepted>0&&s.before>s.after&&s.peak>0&&s.particles===(process.argv.includes('--drape')?6723:6242),s.status)
     }
    }
    if(gpu){

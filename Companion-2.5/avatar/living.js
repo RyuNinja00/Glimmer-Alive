@@ -109,9 +109,9 @@ export function living(scan,images){
    camera.lookAt(center);camera.updateProjectionMatrix();
    return camera
   }
-  function wear(pattern){
+  function wear(pattern,draped=false){
    if(!outfit)throw Error('Choose the studio example first.');
-   return outfit.wear(pattern)
+   return outfit.wear(pattern,draped)
   }
   return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,physics:outfit?.physics,wear,fit:face.fit,
    get studioShape(){return outfit?.shape},

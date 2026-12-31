@@ -1,11 +1,19 @@
-// XPBD sheets in world metres. Each particle has a moving contact plane
-// and a finite leash to its pattern point. Zero inverse mass means sewn.
+// XPBD sheets in world metres. Fitted particles use a moving contact
+// envelope. Detached panels use surface obstacles. Zero inverse mass means sewn.
+import {sweepPlane,selfSweep,handSweep} from './sweep.js';
 import * as T from './three.js';
 const {min,max,sqrt}=Math;
-export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow=42,thickness=0,physics}={}){
+export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow=42,thickness=0,physics,free=false,obstacle,detached=false}={}){
+ if(free)follow=0;
  const count=w*h,buf=()=>new Float64Array(count*3);
  const x=buf(),v=buf(),old=buf(),goal=buf(),from=buf(),normal=buf(),anchor=buf(),reaction=buf();
  const mass=new Float32Array(count).fill(1),gap=mass.slice(),slide=mass.slice(),lift=mass.slice();
+ // Detached vertices have no guide attraction. Leave the GPU search
+ // region wider than the entire panel. The CPU tests the actual obstacles.
+ if(detached){gap.fill(.5);slide.fill(.5);lift.fill(.5)}
+ const sweep=thickness&&selfSweep(w,h,thickness);
+ const prevN=buf(),prevAnchor=buf(),oldN=buf(),oldGap=mass.slice();
+ let checks=0,collisions=0,continuous=0,obstacleHits=0;
  const ends=[],flex=[],graph=[];
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){
   const a=y*w+i;
@@ -16,6 +24,12 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
   edge(1,0,stretch);edge(0,1,.75*stretch);
   edge(1,1,stretch*3);edge(-1,1,stretch*3);
   edge(2,0,bend);edge(0,2,bend)
+  // Coarser bending links propagate tension across the bias cut within
+  // one solve. These join material points and exert no world-space force.
+  if(detached){
+   edge(4,0,bend*.25);edge(8,0,bend*.5);edge(16,0,bend);
+   edge(0,4,bend*.33);edge(0,8,bend*.66)
+  }
  }
  const pairs=new Uint32Array(ends),compliance=new Float64Array(flex);
  const rest=new Float64Array(flex.length),lambda=rest.slice();
@@ -29,34 +43,40 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
   }
   ready=true
  }
- // Local broad phase for non-neighbour particles of a free sheet.
- const buckets=new Map();
- function separate(){
-  buckets.clear();
+ // Interpolate the plane (including changes in orientation and air gap)
+ // between previous and current frames. A guide is a one-sided obstacle.
+ function advancePlanes(t){
   for(let i=0;i<count;i++){
-   const a=3*i,X=Math.floor(x[a]/thickness),Y=Math.floor(x[a+1]/thickness),Z=Math.floor(x[a+2]/thickness);
-   const key=X+Y*4096+Z*16777216;
-   for(let s=-1;s<=1;s++)for(let t=-1;t<=1;t++)for(let u=-1;u<=1;u++){
-    const bucket=buckets.get(key+s+t*4096+u*16777216);
-    if(!bucket)continue;
-    for(const j of bucket){
-     if(!(mass[i]+mass[j])||Math.abs(i%w-j%w)<=1&&Math.abs((i/w|0)-(j/w|0))<=1)continue;
-     const b=3*j,dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2],d=sqrt(dx*dx+dy*dy+dz*dz);
-     if(d>=thickness||d<1e-8)continue;
-     const k=(thickness/d-1)/(mass[i]+mass[j]);
-     for(let n=0;n<3;n++){
-      const off=k*(x[a+n]-x[b+n]);x[a+n]+=mass[i]*off;x[b+n]-=mass[j]*off
-     }
-    }
+   const k=3*i;
+   for(let j=k;j<k+3;j++)prevN[j]=oldN[j]+t*(normal[j]-oldN[j])
+  }
+ }
+ function sweepGuides(t0,t1){
+  if(detached)return;
+  for(let i=0;i<count;i++){
+   if(!mass[i])continue;
+   const a=3*i;
+   const g0=oldGap[i]+t0*(gap[i]-oldGap[i]),g1=oldGap[i]+t1*(gap[i]-oldGap[i]);
+   let r0=g0,r1=g1,cross=g0+g1,cosine=0;
+   for(let j=a;j<a+3;j++){
+    const p=old[j]-prevAnchor[j],q=x[j]-anchor[j],m=prevN[j],n=oldN[j]+t1*(normal[j]-oldN[j]);
+    r0+=p*m;r1+=q*n;cross+=p*n+q*m;cosine+=m*n
    }
-   if(!buckets.has(key))buckets.set(key,[]);
-   buckets.get(key).push(i)
+   if(cosine<.2)continue; // reset-sized rotations are handled by the endpoint projection
+   const offset=sweepPlane(max(0,r0),r1,cross,cosine);
+   if(offset<1e-10)continue;
+   continuous++;
+   for(let j=a;j<a+3;j++){
+    const push=offset*(oldN[j]+t1*(normal[j]-oldN[j]));
+    x[j]+=push;reaction[j]+=push
+   }
   }
  }
  function contact(){
   for(let i=0;i<count;i++){
    const a=3*i,b=a+1,c=a+2;
    if(!mass[i]){x[a]=anchor[a];x[b]=anchor[b];x[c]=anchor[c];continue}
+   if(detached)continue;
    const dx=x[a]-anchor[a],dy=x[b]-anchor[b],dz=x[c]-anchor[c];
    const nx=normal[a],ny=normal[b],nz=normal[c],r=nx*dx+ny*dy+nz*dz;
    const tx=dx-r*nx,ty=dy-r*ny,tz=dz-r*nz;
@@ -76,16 +96,20 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
   if(!ready)measure();
   const dt=time-last,reset=held||key!==pose||!(dt>=0&&dt<=.15);
   if(!reset&&dt===0){reaction.fill(0);return}
-  reaction.fill(0);pose=key;last=held?undefined:time;contacts=0;travel=strain=0;
-  if(reset){x.set(goal);from.set(goal);v.fill(0);return}
-  const n=Math.ceil(dt*90-1e-7),ds=dt/n,inv=1/(ds*ds),drag=Math.exp(-damping*ds);
+  reaction.fill(0);pose=key;last=held?undefined:time;contacts=checks=collisions=continuous=obstacleHits=0;
+  obstacle?.frame(reset);travel=strain=0;
+  if(reset){x.set(goal);from.set(goal);oldGap.set(gap);oldN.set(normal);v.fill(0);return}
+  const n=Math.ceil(dt*(detached?180:90)-1e-7),ds=dt/n,inv=1/(ds*ds),drag=Math.exp(-damping*ds);
+  prevAnchor.set(from);
   for(let sub=1;sub<=n;sub++){
+   advancePlanes((sub-1)/n);
    old.set(x);lambda.fill(0);
    for(let j=0;j<x.length;j++){
     anchor[j]=from[j]+(goal[j]-from[j])*sub/n;
     x[j]+=v[j]*drag*ds+ds*ds*(follow*(anchor[j]-x[j])-(j%3===1?9.81:0))
    }
    if(net&&sub===n)net.predicted.set(x);
+   sweepGuides((sub-1)/n,sub/n);
    contact();
    if(net&&sub===n){
     net.inv=inv;net.start.set(x);physics.collect(net)
@@ -112,9 +136,16 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
       physics.stats.applied++
      }
     }
-    if(thickness&&iter===3)separate();
+
     contact()
    }
+   if(sweep){
+    const result=sweep(old,x,mass);
+    checks+=result.checks;collisions+=result.resolved
+   }
+   if(obstacle)obstacleHits+=obstacle.collide(old,x,mass,(sub-1)/n,sub/n);
+   sweepGuides((sub-1)/n,sub/n);contact();
+   prevAnchor.set(anchor);
    for(let j=0;j<x.length;j++)v[j]=max(-3,min(3,(x[j]-old[j])/ds))
   }
   let edges=0;
@@ -130,18 +161,18 @@ export function sheet(w,h,{wrap=false,stretch=.000018,bend=.001,damping=6,follow
    travel=max(travel,sqrt(dx*dx+dy*dy+dz*dz))
   }
   for(let i=0;i<reaction.length;i++)reaction[i]*=inv/n;
-  from.set(goal)
+  from.set(goal);oldGap.set(gap);oldN.set(normal)
  }
  return {x,goal,normal,reaction,gap,slide,lift,mass,step,measure,reset(){last=undefined},
-  get stats(){return {particles:count,travel,strain,contacts}}}
+  get stats(){return {particles:count,travel,strain,contacts,free,continuous,checks,collisions,obstacleHits}}}
 }
 
 // The dense render grid carries the pleat detail. Interpolate particle
 // displacements, so reducing solver resolution does not flatten the folds.
-export function loose(mesh,sign,physics,tail=false){
+export function loose(mesh,sign,physics,tail=false,body){
  const g=mesh.geometry,{position:p,skinIndex:idx,skinWeight:wt}=g.attributes;
  const cols=tail?37:108,rows=tail?8:32,sx=tail?1:2,sy=2,w=cols/sx+1,h=rows/sy+1;
- const sim=sheet(w,h,tail?{stretch:.000032,damping:11,follow:145,physics}:{thickness:.0035,physics});
+ const sim=sheet(w,h,tail?{stretch:.000006,bend:.0003,damping:8,free:true,physics}:{stretch:.0000038,bend:.00017,thickness:.00095,obstacle:handSweep(body,sign<0?'right':'left'),free:true,damping:7,physics});
  const {mass,goal,normal,x}=sim;
  const mat=new T.Matrix4(),inv=new T.Matrix4(),m0=mat.clone(),m1=mat.clone();
  const v=new T.Vector3(),n=new T.Vector3();
@@ -177,8 +208,8 @@ export function loose(mesh,sign,physics,tail=false){
    n.transformDirection(m).toArray(normal,3*a);
    // Inner contact envelope follows the lap, hip and swinging leg.
    sim.gap[a]=d*(tail?.001:seated?.0015:.0035);
-   sim.slide[a]=d*(tail?.003:seated?.003:.009);
-   sim.lift[a]=d*(tail?.008:seated?.006:.018)
+   sim.slide[a]=d*(tail?.008:seated?.004:.014);
+   sim.lift[a]=d*(tail?.019:seated?.009:.016)
   }
   sim.step(time,stance,held);
   inv.copy(m0).invert();

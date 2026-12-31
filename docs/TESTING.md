@@ -5,6 +5,12 @@
 Use a clean development checkout with Node 22.15 or newer, Playwright, Chromium and a Python environment containing NumPy and SciPy. Use the browser harness's GLIMMER_TEST_CHROMIUM variable to select an installed Chromium if needed. PYTHON can select a particular Python executable. The application and the tests use different environments.
 
 ```sh
+node tests/sweep.mjs
+node tests/couture.mjs --stress
+node tests/couture.mjs --drape --limits --sizes
+node tests/couture.mjs --drape --shell
+node tests/couture.mjs --drape --shell --gpu
+node tests/couture.mjs --drape --stride --reference
 node tests/tissue.mjs
 node tests/feedback.mjs
 node tests/bust.mjs
@@ -21,8 +27,11 @@ node tests/full_gnm.mjs
 ```
 
 - Tissue checks matrix symmetry and positive pivots, 24 extreme shapes, contact direction, inertial stability, repeated time, stale jobs, invalid output and pause. The separate bust test exercises support, settling and 15–120 Hz sampling.
+- Sweep checks constructed pass-throughs with two clear endpoints, collapsed and coplanar cases, inverse-mass response, pinned particles, moving guides, a refitted spatial tree, the finite-strain energy derivative and rest tangent. The independent cloth check moves the interior guide targets of a suspended swatch by 120 mm and checks both free sag and identical final positions. The seeded set has 1,024 moving vertex–face and 1,024 moving edge–edge contacts. Check both missed contacts and the count of conservative exits.
+- Stress changes pose every twelve frames and alternates 15, 120, 30 and 60 Hz. It crosses five combinations of body shape and strap spacing with five poses. Check frames 0, 5 and 11 of each segment against the body and the neckline against the bows and its own nonincident triangles. Require finite strain, independent movement and exercised contact. This tests reset handling at a pose cut. It does not interpolate the missing trajectory.
+- The optional `--drape` uses all 6,723 particles on the teal benchmark and adds the neckline to the triangle tests. Omitting the flag keeps the original 6,242. In the browser, verify ten → eleven → ten pieces, turn the overlay back on, save a rating and reload. The setting must clear while ratings and shape persist. To investigate a failure, keep size, strap, pose, timestamp and printed triangle identifiers, then repeat with the same solver and clock.
 - Solver compares the packed WGSL network with an independent NumPy/SciPy calculation. It tests partial tiles, multiple reduction groups, pins, contact bounds and all three iteration counts. The smaller fixed fixture comes from untransposed source weights. Both GPU tests require an actual WebGPU implementation. On Linux the harness explicitly permits SwiftShader for correctness testing. Timings there cannot predict a hardware result.
-- The GPU shell test waits for the network on sampled frames and checks that corrections reach each pose. The two higher budgets use the same shell test with the CPU reference. The stride check uses the CPU reference to inspect loose pieces during continuous motion and live refits. The ordinary shell and 435-case sweeps exercise the fallback. See [scope and counts](SELENE-RENDERING.md#verification-and-interpretation).
+- The GPU shell test waits for the network on sampled frames and checks that corrections reach each pose. The two higher budgets use the same shell test with the CPU reference. The stride check uses the CPU reference to inspect loose pieces during continuous motion and live refits. With the overlay enabled it also compares the neckline with the trims and checks for self-intersections. In the shell test, seamMM is the greatest distance of a sewn point to its nearest foundation vertex. Investigate readings approaching the 8 mm failure limit even if there are no crossings. The ordinary shell and 435-case sweeps exercise the fallback. See [scope and counts](SELENE-RENDERING.md#verification-and-interpretation).
 - Run the isolated browser cases **sewing** and **photofit** below. Sewing also tests the budget control, 10-second measurement and return to ordinary controls. For real hardware, measure an isolated single scene with the model idle and loaded.
 
 ## Cloth, shape and skin

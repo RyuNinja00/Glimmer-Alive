@@ -97,7 +97,7 @@ for(const side of ['left','right']){
   assert(blended>50)
  }
 }
-live.wear(teal);
+live.wear(teal,process.argv.includes('--drape'));
 assert(live.foundation.userData.fit.corrected>0);
 const ray=new Ray(),hit=new Vector3();
 function intersect(a,b,c,tri){
@@ -127,7 +127,7 @@ function crossings(parts,others){
    for(const v of tri){top=Math.max(top,v.y);bottom=Math.min(bottom,v.y)}
    bin(tri,k=>{
     if(!cells.has(k))cells.set(k,[]);
-    cells.get(k).push({tri,j,wing,uv,box:new Box3().setFromPoints(tri)})
+    cells.get(k).push({tri,j,wing,uv,i,box:new Box3().setFromPoints(tri)})
    })
   }
  }
@@ -140,6 +140,11 @@ function crossings(parts,others){
    bin(tri,k=>{
     for(const o of cells.get(k)||[]){
      if(!probe.intersectsBox(o.box)||found.has(o))continue;
+     if(o.wing===mesh){
+      if(i<=o.i)continue;
+      const v=ids.subarray(i,i+3);
+      if(v.includes(ids[o.i])||v.includes(ids[o.i+1])||v.includes(ids[o.i+2]))continue
+     }
      if(intersect(...tri,o.tri)||intersect(...o.tri,tri)){
       found.add(o);points.push([o.wing.name,Math.round(o.uv.getX(o.j)*100),Math.round(o.uv.getY(o.j)*100),ids[i]])
      }
@@ -199,16 +204,50 @@ if(process.argv.includes('--pressure')){
  assert(diff[0]===0&&peakDelta>.0001&&peakDelta<10);
  live.dispose();process.exit(0)
 }
+if(process.argv.includes('--stress')){
+ let probes=0,bodyHits=0,trimHits=0,selfHits=0,travel=0,checks=0,contacts=0,peakStrain=0;
+ for(const [size,strap,plunge,width] of [[50,76,27,-100],[145,119,66,100],[100,106,44,0],[145,76,27,100],[50,119,66,-100]]){
+  live.setStudioShape({size,width,fullness:width,spacing:-width,drop:width,motion:true});
+  live.wear({...teal,strap,plunge},true);
+  const parts=scene.getObjectByName('Lace ensemble').children;
+  const overlay=scene.getObjectByName('Draped neckline');
+  const trims=parts.filter(x=>x.name.startsWith('Satin'));
+  let time=.18;
+  for(const stance of ['walk','sit','reach','lean','stand']){
+   for(let j=0;j<12;j++){
+    time+=1/[15,120,30,60][j%4];
+    stride.time=time;
+    live.pose(stride,look,stance,false,0);
+    const stats=overlay.userData.cloth;
+    assert(stats.free&&stats.particles===481&&Number.isFinite(stats.travel)&&Number.isFinite(stats.strain));
+    travel=Math.max(travel,stats.travel);peakStrain=Math.max(peakStrain,stats.strain);
+    checks+=stats.checks;contacts+=stats.obstacleHits;
+    if(![0,5,11].includes(j))continue;
+    rig.skeleton.update();
+    const a=crossings(parts,[live.foundation]),b=crossings([overlay],trims),c=crossings([overlay],[overlay]);
+    if(a.length+b.length+c.length)console.log({size,strap,stance,j},a.slice(0,2),b.slice(0,2),c.slice(0,2));
+    probes++;bodyHits+=a.length;trimHits+=b.length;selfHits+=c.length
+   }
+  }
+  console.log('Checked',size,strap,{probes,bodyHits,trimHits,selfHits,travel,peakStrain,checks,contacts})
+ }
+ assert(travel>.003&&travel<.1&&checks>0&&contacts>0&&peakStrain<.25);
+ assert.equal(bodyHits+trimHits+selfHits,0);
+ live.dispose();process.exit(0)
+}
 if(process.argv.includes('--stride')){
  const neural=process.argv.includes('--reference');
  if(neural)await live.physics.enable(4,false,(await import('./neural_cpu.mjs')).reference());
  // Two uninterrupted steps, a resize in each direction and settling.
  // Inspect the instant after changing a control as well as the posed frame.
  const parts=scene.getObjectByName('Lace ensemble').children;
+ const overlay=parts.find(m=>m.name==='Draped neckline');
+ const layers=overlay?[overlay,...parts.filter(m=>m.name.startsWith('Satin'))]:[];
  let probes=0,crossed=0;
  function probe(i,label){
   rig.skeleton.update();
   const result=crossings(parts,[live.foundation]);
+  if(overlay)result.push(...crossings([overlay],layers));
   if(result.length)console.log(label,i,result.length,result.slice(0,4));
   probes++;crossed+=result.length
  }
@@ -270,11 +309,11 @@ assert.deepEqual(p.array,rest);
 const sizes=process.argv.includes('--sizes')?[50,100,145]:[100];
 for(const size of sizes)for(const variant of trials){
  live.setStudioShape({size,motion:true});
- live.wear(variant);
+ live.wear(variant,process.argv.includes('--drape'));
  const fitted=live.foundation;
  const state=presence(()=>.4,true);
  const parts=scene.getObjectByName('Lace ensemble').children.filter(m=>m!==fitted);
- assert.equal(parts.length,10);
+ assert.equal(parts.length,process.argv.includes('--drape')?11:10);
  for(const mesh of [fitted,...parts]){
   assert.equal(mesh.skeleton,rig.skeleton);
   const {skinWeight,position}=mesh.geometry.attributes;
@@ -305,7 +344,7 @@ for(const size of sizes)for(const variant of trials){
  for(const mesh of parts)mesh.geometry.addEventListener('dispose',()=>disposed++);
  assert.throws(()=>live.wear({...teal,flare:200}));
  assert.equal(scene.getObjectByName(fitted.name),fitted);
- live.wear({...teal,color:'#aa3434'});assert.equal(disposed,10);assert.equal(fitted,live.foundation);
+ live.wear({...teal,color:'#aa3434'});assert.equal(disposed,parts.length);assert.equal(fitted,live.foundation);
  assert.equal(scene.getObjectsByProperty('name','Lace ensemble').length,1);
  live.wear(null);assert.equal(body.geometry.index,initial)
 }
