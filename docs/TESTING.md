@@ -1,5 +1,9 @@
 # Testing and release guide
 
+## Studio body and Glimmer decisions
+
+Run the collision suite below. It also checks exactly one connected component, consistent edge winding, a single open collar with 320 edges, blended wrist and arm weights, stable geometry after changes, rejection of invalid plans, preference ranking and normalization of all 8,640 input combinations. This is a rule check, not a render of each combination. Use the browser cases `photofit` and `sewing` in isolation. The former covers manual design, adjustment and deletion. The latter exercises saved examples, opt-in after reload, pins, invitation handling and Chat with a simulated model. Both use temporary accounts. For live validation repeat the AVATAR.md example on Windows, examine all five poses and reload after rating a corrected design. Record model, quantization, context, rejected outputs, latency and peak GPU use.
+
 ## Selene VIII • lace fitting
 
 Run `node tests/couture.mjs --limits` (preset and four length and flare extremes), `node tests/living.mjs`, `node tests/full_gnm.mjs`, `node tests/reference.mjs` and the browser case `photofit` as below. The collision check samples ten standing times, sixteen phases of one stride, sitting, leaning and reaching. It bins posed flounce and ribbon triangles in 20 mm cells and tests edge crossings in both directions against the fitted figure and hands. The tight regions share a surface by design. This test cannot detect all coplanar contact, containment, in-between frames or fabric self-contact. Inspect shader boundaries, seams, the back opening and underarm edges in the viewer.

@@ -1,10 +1,12 @@
 # Architecture and maintenance map
 
-## Reference-based lace fitting
+## Studio foundation and fitted clothing
 
-The studio example opens a local panel in avatar/lace-panel.js. File reads are versioned to invalidate stale selections. The inputs and bitmap buffers never enter the closet or a model prompt. avatar/couture.js computes a circular hue histogram, foreground rows, density and gap statistics, with bounded per-field defaults. The JSON reader reconstructs an allowlisted recipe. Changes are explicit, separate from wardrobe automation.
+The bundled studio animation builds avatar/foundation.js once on a 3.6 mm lattice. A rolling surface net joins the torso, limbs and fingers. It uses the existing 52-joint rig and zips the open collar to matching vertices on the separate GNM surface. The reach corrective relaxes both shoulder regions in posed coordinates, then stores positions and normals in bind space. Other reconstructions keep the captured surface and hands.
 
-avatar/dress.js splits the live index at the fitted neck and substitutes the body triangles below it. The continuous fitted surface carries cut coordinates in rest space and copies the original joint binding. avatar/embroidery.js shades the lining, lace, seams, closure and hosiery. The ribbons are skinned strips. Two separate pleated panels follow the pelvis and each thigh with interpolated rotations. Sitting uses a separate lap and seat shape. This is pose-specific deformation without a general cloth solver. Replacing or releasing the pattern disposes transient materials, maps and meshes and restores the original face and body index.
+The local image reader in avatar/couture.js estimates bounded measurements and suggests a cut from hue, row extent, occupancy and gaps. avatar/seam.js normalizes named techniques and ranks explicit local ratings. avatar/lace-panel.js versions asynchronous requests and file selections. The studio bridge in avatar/studio.js reuses style_plan and wardrobe revisions, checks permissions before and after inference, and leaves the regular wardrobe, imported models and face controls separate.
+
+avatar/embroidery.js shades fitted layers in rest coordinates. avatar/dress.js binds separate ribbons and pleats and projects hip vertices against the body field. Standing and walking follow the hip rotation. Sitting uses a separate lap and seat shape. This is pose-specific deformation. The previous fitting stays active until a candidate is built. Changing or removing the outfit retires accessories, material and texture resources without changing the body topology.
 
 [Handoff](HANDOFF.md) · [Validation](TESTING.md) · [Privacy](PRIVACY.md)
 

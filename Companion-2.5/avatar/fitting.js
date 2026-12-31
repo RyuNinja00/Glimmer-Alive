@@ -31,7 +31,7 @@ async function picture(file){
   return await createImageBitmap(image,{resizeWidth:Math.round(1440*w/max),resizeHeight:Math.round(1440*h/max),resizeQuality:'high'})
  }finally{image.close()}
 }
-export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSource,sample,portrait,onLive,onAnalysis}){
+export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,workerSource,sample,portrait,onLive,onAnalysis}){
  host.classList.add('sf');
  const inputs={},images={},notes={},titles={},touched={},toggles={};
  let payload=null,worker=null,timer=0,epoch=0,proposal=null,before=null,after=null;
@@ -73,7 +73,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
    scanData.profileReady=next.fit.profileP90!=null;
    liveLabel();
    if(images.profile)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
-   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · '+(scanData.studio?'Open Lace studio to fit a new outfit.':'Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')+depthNote());
+   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · '+(scanData.studio?'Open Selene Atelier to fit a new outfit.':'Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')+depthNote());
    return true
   }catch(e){
    if(!committed)next?.dispose();
@@ -123,7 +123,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   },'sfPrimary');
   tryIt.id='fitExample'
  }
- const lace=mountLace(host,()=>focus(false));
+ const lace=mountLace(host,()=>focus(false),sewing);
  const grid=create(host,'div','','sfGrid');
  const report=(text,error=false)=>{msg.textContent=text;msg.classList.toggle('sfError',error)};
  function dispose(slot){
@@ -445,7 +445,7 @@ export function mountFit(host,{get,put,locked=()=>false,focus,packData,workerSou
   if(put(next,'Reverted the photo fit.')){portrait?.(null);resetState();report('Fit undone. You can preview it again.')}
  }
  resetState();
- return {wardrobe,leave(){
+ return {lace,wardrobe,leave(){
   lace.forget();loadingSample=false;
   if(!animated){resetPhotos();resetState();return}
   // The running scene owns copies of the albedo maps. Forget the input

@@ -1,5 +1,9 @@
 # Release history
 
+## Selene VIII • body and Atelier
+
+A shared studio mesh joins shoulders, hands, wrists and legs. Reach uses a corrective shape. Sportswear and fitted patterns share one rig. Added local cut inference, configurable construction, fit reporting, rated examples, manual and opt-in Chat design, and geometry and browser coverage.
+
 ## Selene VIII • Lace studio
 
 The animated studio example now accepts cropped outfit views for a fitted lace teddy and stockings. Includes a three-view teal preset, local pattern editing and exchange, pose-specific hip drape, reversible preview, collision checks and a browser regression case. Existing wardrobes and profiles require no conversion.

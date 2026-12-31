@@ -1,13 +1,25 @@
 # Selene • development build
 
-## Lace studio on the animated example
+## Selene Atelier on the studio example
 
-1. In Atelier, open **Fit from photos** on the bundled Selene model and choose **Try the studio example**. Open **Lace studio** below the example button. **Wear Obsession teal** fits the supplied three-view pattern. Drag the preview to turn, then try Walk, Sit, Lean and Reach.
-2. To adapt a similar teddy, select a straight front crop from shoulders through stocking tops. Use a plain background, saturated fabric, clear straps, separated arms and a centered model. A back view measures the opening below the waist strap. A second front angle helps estimate flare when the first photo shows the skirt spread. Select **Measure and fit**. Inputs are local JPG, WebP or PNG files up to 16 MiB and 36 megapixels each. Clear selections with **Clear files**.
-3. Adjust the fabric color and sliders. The values are pattern parameters scaled in the studio model’s millimetres, including half-spacing for the straps and opening. They are visual estimates unsuitable for manufacturing. Use **Save pattern** and **Load pattern** for local JSON. Saving exports the last pattern even if you have restored the original outfit.
-4. The preview follows the active animation into Chat. **Restore studio outfit** brings back the original sportswear. **Return to wardrobe** releases the whole reconstruction. Save first if you want to keep changes. Changing the wardrobe or replacing the reconstruction can end this session.
+Open **Fit from photos** on the bundled Selene model. Select **Try the studio example**, then expand **Selene Atelier**. Try **Wear Obsession teal**, switch to **Reach**, and drag to inspect the wrists, shoulders and back. **Restore studio outfit** switches to sportswear on the same underlying figure. **Return to wardrobe** releases the reconstruction.
 
-This tool targets one garment family on the supplied studio animation. It uses a lined, closed brief, opaque cups, floral stitching, crossed ribbons, front and rear suspenders, a back clasp, layered hip panels and stockings. It estimates proportions on a fixed pattern. It cannot infer arbitrary cuts, sewing instructions or hidden detail. Dark neutrals, skin-toned fabric, busy scenes, heavy perspective or incomplete crops can give wrong estimates. Check loose panels from both sides. Personal photo reconstructions keep their captured outfits. The separate editable wardrobe, static GLB, automatic styling planner and VRM imports are unchanged.
+### Designing from photos
+
+1. Use a centered front crop from shoulders through stocking tops with separated arms and a plain background. Choose a JPG, WebP or PNG up to 16 MiB and 36 megapixels per view. A rear view can reveal the opening. A second front angle helps estimate flare. Clear an ambiguous optional view and retry if it conflicts.
+2. Choose **Measure and fit lace** to preserve the lined teal design with new measurements, or **Infer a new cut** to estimate construction from the fabric silhouette, straps, width, gaps and density. Both run in this browser. Check the listed defaults. A close measurement match can supply unobserved dimensions, bows and hosiery from a liked pattern or the three-view benchmark. The report identifies any borrowed details. The model receives no pictures.
+3. Adjust the neckline, sleeves, lower panels, fabric, pleats, bows and stockings. The fitter reconciles combinations, such as dropping suspenders under leggings. Sliders use studio millimetres including half-spacing for straps and lacing. Some controls affect only specific pieces. Check movement with Walk and Sit. **Undo fitting** restores the preceding preview.
+4. **Save pattern** exports the last design as a small JSON file with color, dimensions and optional construction choices. **Load pattern** also accepts the original teal format. Keep newer designs with this build, as older versions ignore new construction fields. The preview stays active in Chat until released or replaced.
+
+The shared figure includes the limbs, hands and feet. The fitted cloth is drawn on its surface. Bows and pleated side panels use moving geometry with hip clearance and a seated shape. Garment layers are specific to this example. Personal reconstructions retain their captured outfits. The VRM editor and static GLB use their own body surfaces. Unsupported cuts, hidden seams, neutral or skin-toned fabrics, busy backgrounds and perspective may produce inaccurate results. The measurements are visual estimates.
+
+### Letting Glimmer use the fitter
+
+Enter a design brief such as “Wine satin, wrap front, long sleeves, fitted leggings” and choose **Ask Glimmer to design**. The app sends a compact menu and rating summary to the configured model. It checks the answer, resolves conflicting combinations and fits the design. If the model cannot provide a valid plan the previous outfit stays in place. You can always use the controls without a model.
+
+**Like** and **Dislike** save the final pattern and vote locally, up to 12 distinct entries. Adjustments made before rating are included. Rating the same pattern again replaces its vote. **Recall** loads the selected example. **Remove rating** removes that entry and **Clear ratings** clears them all. Patterns you simply try on remain temporary.
+
+For automatic changes in Chat, enable the avatar, allow original panels in **Freehand pattern studio**, and set the garment, fabric and original panel controls to Free. Set Initiative to invitations or an automatic cadence. Enable **Use this studio in Chat** and leave the studio example running. Try “Design a new outfit from scratch.” The existing intimate wardrobe option also controls whether automatic plans include corsets, briefs, ruffles and hosiery. Reloading the app retains ratings and permission but releases the live model. Open the example again to resume. Uncheck the studio option to return automatic styling to the usual wardrobe.
 
 Reference for the supplied pattern was the [Obsession teal product gallery](https://www.spicylingerie.com/obsession-teal-lace-crotchless-teddy-stockings.html), style EY-KMA581880180DT, views 1, 2 and 3. The preset contains measurements and color only. The embroidery is drawn in code. No store photographs are distributed.
 

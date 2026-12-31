@@ -1,5 +1,7 @@
 # Data map and privacy controls
 
+**Selene Atelier** reads garment references in the browser. Local JSON exports contain dimensions, color and optional construction choices. The Like and Dislike controls explicitly save up to 12 rated designs in the protected wardrobe alongside the optional automatic styling switch. Clear ratings to remove them. Remove exported JSON separately. Model design requests include the brief, choices, color and summary of preferences, including the construction of a similar liked design if available. The existing notes option controls additional preferences. The automatic studio opt-in also enables a short description of the worn design in appearance context. Photo pixels, local filenames and mesh arrays stay out of the prompt.
+
 **Full GNM** adds two explicit exports. A .selene-source contains the decoded close-ups at preview resolution. A .gnmfit contains facial geometry, fitted coefficients, projections and image digests. Keep both private. Neither is sent to the chat model or saved to the profile. Clear photos releases the active set and cannot delete external files. Delete exported copies and backups separately. The [setup command](FULL-GNM.md) downloads dependencies, Google code and models. Fitting runs locally.
 
 [Home](../README.md) · [Recovery instructions](OPERATIONS.md#profile-maintenance) · [Report a concern](../SECURITY.md)

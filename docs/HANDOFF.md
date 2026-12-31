@@ -1,5 +1,9 @@
 # Start here in a new development chat
 
+## Selene VIII • shared body and Atelier
+
+Based on 41b80c2 on dev/realistic-human. Start with [the studio guide](../Companion-2.5/AVATAR.md) and [validation](TESTING.md). New optional wardrobe data lives under sewing. No profile migration is needed. To roll back, keep exported patterns and use the previous build in its own directory. Earlier versions render only the original cut. Next validate with the actual Windows Glimmer setup, independently labeled reference crops and intermediate arm angles. Check memory and frame cost before extending the generated body to arbitrary rigs.
+
 ## Selene VIII • image-guided lace fitting
 
 Based on fc0027b, on dev/realistic-human only. Follow the [Lace studio guide](../Companion-2.5/AVATAR.md) and [test plan](TESTING.md). The example is a separate live rig. This feature adds a session outfit to that rig. There is no profile migration. Save pattern JSON before leaving the rig. Roll back by using the earlier build from its own folder. Next evaluate independent garments with centered crops, deep hip flexion, hand clearance, unsupported hues and sustained GPU cost on Windows. Preserve photo isolation and the previous appearance when an import fails.

@@ -41,7 +41,8 @@ export function living(scan,images){
   body.name='Reconstructed Selene';
   const lamp=new T.DirectionalLight(0xfffaf4,1.24);lamp.position.set(-2,3,4);
   scene.add(lamp,new T.HemisphereLight(0xfffaf5,0xc39587,2.36));
-  bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
+  if(scan.studio)outfit=tailor(rig,body,result.groups);
+  else bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
   const eyes=optics(face,fixedHead,body);
   const hair=groom(face,fixedHead);
   const orient=new T.Euler(0,0,0,'YXZ');
@@ -80,7 +81,8 @@ export function living(scan,images){
    w[6]=clamp(.65*(a.face.sad||0)+.5*(a.face.angry||0));
    w[7]=clamp(.32*w[1]);
    eyes(orient.y,orient.x-.039,w[3],w[4]);
-   if(outfit?.clearance){
+   outfit?.mesh.geometry.userData.reach(stance==='reach');
+   if(outfit){
     if(stance!=='reach'&&stance!=='sit'){
      for(const side of ['left','right']){
       bones[side+'UpperArm'].rotateZ((side==='left'?1:-1)*outfit.clearance)
@@ -109,9 +111,9 @@ export function living(scan,images){
    return camera
   }
   function wear(pattern){
-   outfit??=tailor(rig,body,result.groups);
+   if(!outfit)throw Error('Choose the studio example first.');
    return outfit.wear(pattern)
   }
-  return {scene,camera,pose,frame,dispose,rig,body,wear,fit:face.fit}
+  return {scene,camera,pose,frame,dispose,rig,body,foundation:outfit?.mesh,wear,fit:face.fit}
  }catch(e){dispose();throw e}
 }

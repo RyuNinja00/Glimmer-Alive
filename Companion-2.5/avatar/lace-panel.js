@@ -1,4 +1,5 @@
-import {teal,trace,recipe,limits} from './couture.js';
+import {techniques,choices,original,describe,draft,recall} from './seam.js';
+import {teal,complete,interpret,trace,recipe,limits} from './couture.js';
 
 async function pixels(file){
  if(!file)return;
@@ -14,7 +15,7 @@ async function pixels(file){
  }finally{pic.close()}
 }
 
-export function mountLace(host,focus){
+export function mountLace(host,focus,bridge){
  let active,version=0,pattern=teal;
  function add(parent,tag,label){
   const el=document.createElement(tag);parent.append(el);
@@ -22,7 +23,7 @@ export function mountLace(host,focus){
   return el
  }
  const pane=add(host,'details');pane.hidden=true;pane.id='laceFit';
- add(pane,'summary','Lace studio · fitted teddy and stockings');
+ add(pane,'summary','Selene Atelier · design and fit');
  const row=add(pane,'div');row.className='laceRow';
  const message=add(pane,'p');message.id='laceMessage';message.setAttribute('role','status');
  function button(parent,label,id,action){
@@ -33,22 +34,32 @@ export function mountLace(host,focus){
   };
   return el
  }
- const inputs={},files=[];
- function show(next,label){
-  const clean=next&&recipe(next);
-  active.wear(clean);
+ const inputs={},selectors={},files=[];
+ let worn=false,history=[],records=[],enabled=false;
+ const status=add(pane,'p');status.id='sewFit';
+ function show(next,label,auto=false,remember=true){
+  const clean=active.wear(next&&recipe(next));
+  if(remember)history=[worn?pattern:null,...history].slice(0,8);
+  worn=!!clean;
+  const fit=active.foundation.userData.fit;
+  status.textContent=clean?[fit.parts+' attached pieces',fit.corrected+' hip points adjusted',...fit.notes].join(' · '):'Studio base layer';
   if(clean){
    pattern=clean;
+   for(const [k,el] of Object.entries(selectors))el.value=(clean.construction??original)[k];
    for(const [key,input] of Object.entries(inputs)){
     input.value=pattern[key];
     if(input.type==='range')input.nextSibling.value=input.value
    }
   }
   message.textContent=label;
-  pane.dataset.worn=String(!!clean);focus()
+  pane.dataset.worn=String(!!clean);if(auto)bridge.refresh();else focus()
  }
  button(row,'Wear Obsession teal','laceTeal',()=>show(teal,'Three-view pattern · lined floral lace and fishnets.'));
  button(row,'Restore studio outfit','laceOff',()=>show(null,'Original studio outfit restored.'));
+ button(row,'Undo fitting','sewUndo',()=>{
+  if(!history.length)throw Error('No earlier fitting.');
+  show(history[0],'Previous fitting restored.',false,false);history.shift()
+ });
  add(pane,'p','For a similar cut, choose a clear front crop from shoulders through stocking tops. Use a plain background and saturated fabric. Rear and second front views are optional. Photos stay in this tab.');
  const picks=add(pane,'div');picks.className='laceFiles';
  for(const [i,view] of ['Front','Back','Second angle'].entries()){
@@ -57,17 +68,35 @@ export function mountLace(host,focus){
   input.onchange=()=>{++version};files.push(input)
  }
  function forget(){++version;for(const f of files)f.value='';load.value=''}
- button(pane,'Measure and fit','laceMeasure',async token=>{
+ async function measure(token,infer){
   const picked=files.map(f=>f.files[0]);
   if(!picked[0])throw Error('Choose a front view first.');
   const views=await Promise.all(picked.map(pixels));
   if(token!==version||!active)return;
-  const {pattern,measured}=trace(...views);
+  const {pattern,measured,evidence,borrowed}=infer?complete(interpret(...views),records):trace(...views);
   const estimated=Object.keys(limits).filter(k=>!measured.includes(k)).map(k=>limits[k][0].toLowerCase());
-  show(pattern,'Fitted from '+picked.filter(Boolean).length+' view(s). Pattern defaults for '+estimated.join(', ')+'.');
+  show(pattern,'Fitted from '+picked.filter(Boolean).length+' view(s). '+(borrowed||'Pattern defaults for '+estimated.join(', ')+'.'));
+  if(evidence)message.textContent+=' Suggested construction from '+evidence.join(', ')+'. Check fabric and fastenings by eye.';
   forget()
- });
+ }
+ button(pane,'Measure and fit lace','laceMeasure',token=>measure(token,false));
+ button(pane,'Infer a new cut','sewTrace',token=>measure(token,true));
  button(pane,'Clear files','laceClear',()=>{forget();message.textContent='Reference files cleared.'});
+ const construction=add(pane,'div');construction.className='sewGrid';
+ for(const [k,values] of Object.entries(techniques)){
+  const el=selectors[k]=add(add(construction,'label',k),'select');el.id='sew-'+k;
+  for(const v of values)add(el,'option',v.replaceAll('_',' ')).value=v;
+  el.onchange=()=>{
+   ++version;
+   const plan={...(pattern.construction??original),[k]:el.value};
+   if(k==='neckline'&&el.value!=='straps'&&plan.bodice==='corset')plan.bodice='fitted';
+   if(k==='sleeves'&&el.value!=='bare'&&['straps','one_shoulder'].includes(plan.neckline)){
+    plan.neckline='scoop';if(plan.bodice==='corset')plan.bodice='fitted'
+   }
+   if(k==='stockings'&&el.value!=='none')plan.lower='brief';
+   show({...pattern,construction:plan},'Fitting updated.')
+  }
+ }
  const controls=add(pane,'div');controls.className='laceFields';
  for(const [key,[name,min,max]] of Object.entries({color:['Fabric'],...limits})){
   const label=add(controls,'label',name),el=inputs[key]=add(label,'input');el.id='lace-'+key;
@@ -94,9 +123,87 @@ export function mountLace(host,focus){
    if(token===version&&active)show(data,'Saved pattern fitted.')
   }catch{if(token===version)message.textContent='Invalid lace pattern. Current outfit retained.'}
  };
- return {forget,attach(scene,worn=false){
-  forget();active=scene;pane.hidden=!scene;pane.dataset.worn=String(worn);
-  message.textContent='The fitted outfit stays active in Chat until you release the animation. Save a pattern to reuse it.';
-  if(worn)show(teal,'Three-view pattern · lined floral lace and fishnets.')
- }}
+
+ const shelf=add(pane,'div');shelf.className='laceRow';
+ const saved=add(shelf,'select');saved.id='sewSaved';saved.setAttribute('aria-label','Rated patterns');
+ const note=add(pane,'p');
+ function redraw(){
+  saved.replaceChildren();
+  for(const [i,row] of records.entries()){
+   const p=row.pattern,q=describe(p);
+   add(saved,'option',(row.vote===1?'Liked':'Avoid')+' · '+q.textile+' '+q.bodice+' '+p.color).value=i
+  }
+  saved.hidden=!records.length;
+  const {likes,avoid}=recall(records,pattern);
+  note.textContent=[bridge?'Ratings save up to 12 fitted patterns in your wardrobe.':'Ratings last until this page closes.',likes.length?'Favors '+likes.slice(0,3).join(', '):'',avoid.length?'Avoids '+avoid.slice(0,3).join(', '):''].filter(Boolean).join(' ')
+ }
+ async function commit(rows,on=enabled){
+  const token=version;
+  if(bridge&&!(await bridge.save({records:rows,enabled:on})))throw Error('Could not save ratings.');
+  if(token!==version&&!active)return;
+  records=rows;enabled=on;redraw();
+  if(toggle)toggle.checked=on;
+  message.textContent='Sewing preferences updated.'
+ }
+ function rate(vote){
+  if(!worn)throw Error('Wear a pattern before rating it.');
+  return commit([{pattern,vote},...records.filter(r=>JSON.stringify(r.pattern)!==JSON.stringify(pattern))].slice(0,12))
+ }
+ button(shelf,'Like','sewLike',()=>rate(1));
+ button(shelf,'Dislike','sewDislike',()=>rate(-1));
+ button(shelf,'Recall','sewRecall',()=>{
+  if(!records.length)throw Error('Rate a fitting first.');
+  show(records[saved.value].pattern,'Rated fitting restored.')
+ });
+ button(shelf,'Remove rating','sewForget',()=>commit(records.filter((_,i)=>i!==Number(saved.value))));
+ button(shelf,'Clear ratings','sewErase',()=>commit([]));
+ let toggle,brief;
+ async function generate(token,occasion,auto){
+  const {favorite,likes,avoid}=recall(records,pattern);
+  const prior=describe(pattern);
+  const taste={likes,avoid,referenceColor:pattern.color,closestLiked:favorite?describe(favorite):undefined,
+   constructionRules:'Corset uses straps. Straps and one_shoulder use bare arms. Shorts and leggings replace stockings. Separates omit bows. Keep uses the current dye.'};
+  message.textContent='Glimmer is drafting a fitting…';
+  const result=await bridge.design({choices,prior,taste},occasion,auto);
+  if(!active||token!==version)return false;
+  if(!result?.look)throw Error('No valid plan returned. Current fitting retained.');
+  if(result.keep){message.textContent='Glimmer kept this fitting.';return true}
+  const next=draft(pattern,{...prior,...result.look});
+  show(next,'Glimmer · '+result.why,auto);
+  return true
+ }
+ if(bridge){
+  const section=add(pane,'div');section.className='sewAI';
+  brief=add(add(section,'label','Design brief'),'input');brief.maxLength=310;
+  brief.placeholder='A wine satin wrap for an evening out';brief.id='sewBrief';
+  button(section,'Ask Glimmer to design','sewAsk',token=>generate(token,brief.value,false));
+  const label=add(section,'label');
+  toggle=add(label,'input');toggle.type='checkbox';toggle.id='sewAuto';
+  label.append(' Use this studio in Chat with my existing initiative and pattern permissions.');
+  toggle.onchange=async()=>{
+   ++version;
+   const next=toggle.checked;toggle.checked=enabled;
+   try{await commit(records,next)}catch(e){message.textContent=e.message}
+  };
+  add(section,'p','Glimmer receives the brief, fabric choices, color and rating summary. Photos stay here. Automatic changes require Free garment, fabric and panel settings and original pattern permission.')
+ }
+ return {forget,get enabled(){return !!active&&enabled},
+  get look(){return worn&&enabled?describe(pattern):null},
+  auto(occasion){return generate(++version,occasion,true)},
+  attach(scene,initial=false){
+   forget();active=scene;pane.hidden=!scene;pane.dataset.worn='false';
+   worn=false;pattern=teal;history=[];records=[];enabled=false;
+   if(brief)brief.value='';
+   if(!scene)return;
+   const data=bridge?.read();
+   if(Array.isArray(data?.records))for(const r of data.records.slice(0,12)){
+    try{if(r?.vote===1||r?.vote===-1)records.push({pattern:recipe(r.pattern),vote:r.vote})}catch{}
+   }
+   enabled=data?.enabled===true;if(toggle)toggle.checked=enabled;redraw();
+   for(const [k,el] of Object.entries(selectors))el.value=original[k];
+   for(const [k,el] of Object.entries(inputs)){el.value=teal[k];if(el.type==='range')el.nextSibling.value=el.value}
+   status.textContent='';
+   message.textContent='This fitting lasts until you release the animation. Save a pattern or rate it to reuse it.';
+   if(initial)show(teal,'Three-view pattern · lined floral lace and fishnets.')
+  }}
 }

@@ -33,7 +33,7 @@ globalThis.document={createElement(name){
 }};
 const live=living(scan,images);
 const {body,rig,scene}=live;
-import {teal,trace,recipe,limits} from '../Companion-2.5/avatar/couture.js';
+import {teal,complete,trace,recipe,limits} from '../Companion-2.5/avatar/couture.js';
 import {Ray,Box3} from '../Companion-2.5/avatar/three.js';
 const stub=document.createElement;
 document.createElement=name=>{
@@ -51,7 +51,36 @@ assert.throws(()=>recipe({...teal,color:'#12345;'}));
 assert.deepEqual(recipe({...teal,source:'private'}),teal);
 assert.throws(()=>live.wear({}),/pattern/);
 assert.equal(body.geometry.index,initial);
+// The only open loop is the exact 320-point seam to the GNM neck.
+const shared=live.foundation.geometry,rest=shared.attributes.position.array.slice();
+const {position:p,skinIndex:si,skinWeight:sw}=shared.attributes;
+const edges=new Map(),parent=Uint32Array.from({length:p.count},(_,i)=>i);
+function root(x){while(x!==parent[x])x=parent[x]=parent[parent[x]];return x}
+for(let i=0;i<shared.index.count;i+=3)for(let j=0;j<3;j++){
+ const a=shared.index.getX(i+j),b=shared.index.getX(i+(j+1)%3);
+ assert.notEqual(a,b);
+ const k=Math.min(a,b)*p.count+Math.max(a,b);
+ const e=edges.get(k)||[0,0];e[0]++;e[1]+=a<b?1:-1;edges.set(k,e);
+ parent[root(a)]=root(b)
+}
+let rim=0,winding=0;
+for(const [k,[count,sign]] of edges){
+ if(count===1){assert(Math.floor(k/p.count)>=p.count-320);rim++}
+ else{assert.equal(count,2);if(sign!==0)winding++}
+}
+console.log('Body',p.count,'vertices, collar',rim,'winding errors',winding,'components',new Set(parent.map(root)).size);
+assert.equal(rim,320);assert.equal(winding,0);assert.equal(new Set(parent.map(root)).size,1);
+edges.clear();
+for(const side of ['left','right']){
+ for(const suffix of ['UpperArm','Hand']){
+  const joint=rig.skeleton.bones.indexOf(rig.bones[side+suffix]);
+  let blended=0;
+  for(let i=0;i<p.count;i++)if(si.getY(i)===joint&&sw.getY(i)>.05&&sw.getY(i)<.95)blended++;
+  assert(blended>50)
+ }
+}
 live.wear(teal);
+assert(live.foundation.userData.fit.corrected>0);
 const ray=new Ray(),hit=new Vector3();
 function intersect(a,b,c,tri){
  for(const [s,e] of [[a,b],[b,c],[c,a]]){
@@ -66,7 +95,7 @@ function posed(mesh){
  return i=>cache[i]??=mesh.applyBoneTransform(i,new Vector3().fromBufferAttribute(p,i))
 }
 function crossings(parts,others){
- const bounds=new Box3(),cells=new Map(),points=[];
+ const probe=new Box3(),bounds=new Box3(),cells=new Map(),points=[];
  function bin(tri,cb){
   bounds.setFromPoints(tri);
   const a=bounds.min.multiplyScalar(50).floor(),b=bounds.max.multiplyScalar(50).floor();
@@ -80,7 +109,7 @@ function crossings(parts,others){
    for(const v of tri){top=Math.max(top,v.y);bottom=Math.min(bottom,v.y)}
    bin(tri,k=>{
     if(!cells.has(k))cells.set(k,[]);
-    cells.get(k).push({tri,j,wing,uv})
+    cells.get(k).push({tri,j,wing,uv,box:new Box3().setFromPoints(tri)})
    })
   }
  }
@@ -89,9 +118,10 @@ function crossings(parts,others){
   for(let i=0;i<ids.length;i+=3){
    const tri=[vert(ids[i]),vert(ids[i+1]),vert(ids[i+2])];
    if(tri.every(v=>v.y>top)||tri.every(v=>v.y<bottom))continue;
+   probe.setFromPoints(tri);
    bin(tri,k=>{
     for(const o of cells.get(k)||[]){
-     if(found.has(o))continue;
+     if(!probe.intersectsBox(o.box)||found.has(o))continue;
      if(intersect(...tri,o.tri)||intersect(...o.tri,tri)){
       found.add(o);points.push([o.wing.name,Math.round(o.uv.getX(o.j)*100),Math.round(o.uv.getY(o.j)*100),ids[i]])
      }
@@ -107,7 +137,7 @@ if(process.argv.includes('--limits')){
 }
 for(const variant of trials){
  if(variant!==teal)live.wear(variant);
- const fitted=scene.getObjectByName('Fitted lace and hosiery');
+ const fitted=live.foundation;
  const state=presence(()=>.4,true);
  const parts=scene.getObjectByName('Lace ensemble').children.filter(m=>m!==fitted);
  assert.equal(parts.length,10);
@@ -122,7 +152,7 @@ for(const variant of trials){
    state.time=time;
    live.pose(state,{pose:'natural',expression:'auto'},stance,false,0);
    rig.skeleton.update();
-   const points=crossings(parts,[fitted,scene.getObjectByName('Articulated hands')]);
+   const points=crossings(parts,[fitted]);
    samples++;total+=points.length;
    if(points.length)console.log(stance,time,points.length,points.filter((_,i)=>i%Math.ceil(points.length/6)===0).flat().join(','))
   }
@@ -130,11 +160,43 @@ for(const variant of trials){
  console.log({flare:variant.flare,drop:variant.drop,samples,total});
  assert.equal(total,0);
  let disposed=0;
- for(const mesh of [fitted,...parts])mesh.geometry.addEventListener('dispose',()=>disposed++);
+ for(const mesh of parts)mesh.geometry.addEventListener('dispose',()=>disposed++);
  assert.throws(()=>live.wear({...teal,flare:200}));
  assert.equal(scene.getObjectByName(fitted.name),fitted);
- live.wear({...teal,color:'#aa3434'});assert.equal(disposed,11);
+ live.wear({...teal,color:'#aa3434'});assert.equal(disposed,10);assert.equal(fitted,live.foundation);
  assert.equal(scene.getObjectsByProperty('name','Lace ensemble').length,1);
  live.wear(null);assert.equal(body.geometry.index,initial)
 }
+import {choices,original,describe,draft,recall,resolve,techniques} from '../Companion-2.5/avatar/seam.js';
+const valid={...describe(teal),bodice:'separates',sleeves:'wrist',neckline:'cross_wrap',lower:'leggings',overskirt:'none',dye:'wine'};
+for(const key of Object.keys(choices)){
+ assert.throws(()=>draft(teal,{...valid,[key]:undefined}));
+ assert.throws(()=>draft(teal,{...valid,[key]:'invalid'}))
+}
+const two=live.wear(draft(teal,valid));
+assert.equal(two.construction.ribbons,'none');assert.equal(two.construction.stockings,'none');
+assert.equal(live.foundation.userData.fit.parts,0);
+assert.equal(two.color,'#8e2948');
+assert.throws(()=>live.wear({...teal,construction:{...original,lower:42}}));
+assert.equal(shared,live.foundation.geometry);assert.deepEqual(shared.attributes.position.array,rest);
+const memory=recall([{pattern:teal,vote:-1},{pattern:two,vote:1}],teal);
+assert(memory.likes.includes('bodice=separates'));assert(memory.avoid.includes('bodice=corset'));
+assert.equal(memory.favorite,two);
+const inferred={pattern:{...teal,construction:{...original,ribbons:'none',stockings:'opaque'}},measured:['color','strap','plunge','waist','drop']};
+const rated={pattern:{...teal,flower:72,color:'#af8566'},vote:1};
+assert.equal(complete(inferred,[rated]).pattern.flower,72);
+assert.equal(complete(inferred,[rated]).pattern.color,teal.color);
+assert.equal(complete(inferred,[{...rated,vote:-1}]),inferred);
+assert.equal(complete(inferred,[{...rated,pattern:{...rated.pattern,drop:90}}]),inferred);
+let combinations=0;
+function check(keys,plan){
+ if(keys.length){
+  for(const value of techniques[keys[0]])check(keys.slice(1),{...plan,[keys[0]]:value});
+  return
+ }
+ const resolved=resolve(plan).plan;
+ assert.deepEqual(resolve(resolved).plan,resolved);combinations++
+}
+check(Object.keys(techniques),{});
+console.log('PASS stable body and',combinations,'construction inputs normalized');
 live.dispose()

@@ -1,5 +1,6 @@
-// Millimetres in the canonical studio pattern. Only these numbers and a
-// colour travel with an exported pattern, never pixels or file metadata.
+// Studio millimetres and named construction choices. An exported pattern
+// contains no source pixels or file metadata.
+import {construction,original} from './seam.js';
 import {clamp} from './rebuild.js';
 
 export const limits={
@@ -18,6 +19,7 @@ export function recipe(input){
   if(!Number.isFinite(x)||x<min||x>max)throw Error(label+' is outside the fitted range.');
   clean[key]=Math.round(x)
  }
+ if(input.construction!==undefined)clean.construction=construction(input.construction);
  return clean
 }
 function hsv(r,g,b){
@@ -107,4 +109,59 @@ export function trace(front,rear,angle){
   set('back',40+92*quant(triangle,.78)/r.bust)
  }
  return {pattern:recipe(p),measured}
+}
+
+// Crops use the same vertical landmarks as trace(). Return the evidence
+// separately so the UI can explain and override ambiguous construction.
+export function interpret(front,rear,angle){
+ const {pattern,measured}=trace(front,rear,angle);
+ const {span,w,h,rows,bust,wide}=mask(front);
+ const extent=r=>r.length?r.at(-1)-r[0]:0;
+ const fill=(a,b)=>quant(span(a,b,r=>r.length/w/bust),.5);
+ const gap=span(.34,.52,r=>r.length/w).filter(x=>x<.042).length/h;
+ const waist=fill(.36,.455),legs=fill(.81,.93);
+ const side=quant(span(.13,.28,extent),.8);
+ const straps=measured.includes('strap'),flare=wide/bust;
+ const laceUp=straps&&waist<.76&&gap<.04;
+ const plan={
+  bodice:gap>=.04?'separates':laceUp?'corset':'fitted',
+  neckline:straps?'straps':fill(.09,.16)>.6?'high':'scoop',
+  sleeves:!straps&&side>bust*1.12?'short':'bare',
+  lower:legs>.78?'shorts':'brief',
+  textile:waist<.74?'lace':'matte',overskirt:flare>1.19?'pleats':'none',
+  ribbons:'none',stockings:legs>.15&&legs<=.78?'opaque':'none'
+ };
+ const evidence=['width ratio '+flare.toFixed(2),'waist fill '+Math.round(waist*100)+'%',
+  'separation '+Math.round(gap*100)+'%',straps?'paired straps':'strap shape unclear'];
+ return {pattern:recipe({...pattern,construction:plan}),evidence,measured}
+}
+
+// Only borrow hidden details from a close construction match. The public
+// reference needs stronger evidence than the user's own rated examples.
+export function complete(result,records){
+ const {pattern,measured}=result,keys=measured.filter(k=>Object.hasOwn(limits,k));
+ const observed=pattern.construction;
+ if(!observed||keys.length<4)return result;
+ const known=records.slice();
+ if(keys.length>=7&&!known.some(r=>JSON.stringify(r.pattern)===JSON.stringify(teal)))
+  known.push({pattern:teal,vote:1,sample:true});
+ let best=Infinity,match;
+ for(const row of known){
+  const cut=row.pattern.construction??original;
+  if(row.vote!==1||cut.bodice!==observed.bodice||cut.lower!==observed.lower||cut.overskirt!==observed.overskirt)continue;
+  const distance=Math.sqrt(keys.reduce((total,k)=>{
+   const [,lo,hi]=limits[k];
+   return total+((pattern[k]-row.pattern[k])/(hi-lo))**2
+  },0)/keys.length);
+  if(distance<best&&distance<=(row.sample?.045:.14)){best=distance;match=row}
+ }
+ if(!match)return result;
+ const cut=match.pattern.construction??original;
+ const next={...pattern,construction:{...observed,ribbons:cut.ribbons,stockings:cut.stockings}};
+ const borrowed=['bows and hosiery'];
+ for(const k of Object.keys(limits))if(!keys.includes(k)){
+  next[k]=match.pattern[k];borrowed.push(limits[k][0].toLowerCase())
+ }
+ const source=match.sample?'the three-view benchmark':'a similar liked pattern';
+ return {...result,pattern:recipe(next),borrowed:'Used '+source+' for '+borrowed.join(', ')+'.'}
 }

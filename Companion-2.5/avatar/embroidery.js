@@ -1,3 +1,4 @@
+import {techniques} from './seam.js';
 // Original thread artwork. The channels carry the satin stitch, its highlights
 // and a low contrast tulle ground. Repeat in rest space so poses cannot swim.
 import * as T from './three.js';
@@ -77,6 +78,7 @@ const vert=`
  }`;
 
 const frag=`
+ uniform int bodice,neckline,sleeves,lower,textile,stockings;
  uniform sampler2D lace;
  uniform vec3 dye,skin;
  uniform float strap,opening,plunge,waist,band,back,flower;
@@ -99,7 +101,8 @@ const frag=`
   vec3 n=normalize(norm);
   if(!gl_FrontFacing)n=-n;
   vec2 st=vec2(a,y);
-  if(zone>1.5)st.x*=.74;
+  float legArc=max(0.,zone-2.)*320.;
+  if(zone>1.5&&y< -143.)st.x=legArc*.74;
   vec3 motif=texture2D(lace,st/flower).rgb;
   vec3 small=texture2D(lace,st.yx/flower*1.91+vec2(.34,.18)).rgb;
   float thread=motif.r*.81+motif.g*2.46+small.r*.47;
@@ -108,9 +111,13 @@ const frag=`
   float glint=smoothstep(.5,.94,motif.r)*(.50+motif.g);
   vec3 lining=dye*.092+vec3(.008,.003,.004);
   vec3 silk=lining+dye*(thread*1.30+motif.b*.75+small.b*.17);
+  if(textile==1)silk=dye*(.54+.12*cos(1.41*a)+.09*cos(2.82*a));
+  if(textile==2)silk=dye*(.73+.23*cos(a*.058+y*.013)+.09*sin(.052*y+n.x*6.));
+  if(textile==3)silk=dye*(.68+.07*floss);
+  if(textile!=0)glint=textile==2?.91:.04;
   vec3 c=skin;
   float sheen=.05;
-  if(zone<.5){
+  if(zone<.5||y< -84.&&y> -99.&&x<200.){
    float b=471.239-a;
    // Two cut cups, a curved cradle and a narrow bridge above the eyelets.
    float arc=clamp((a-100.)/100.,-1.,1.);
@@ -183,6 +190,7 @@ const frag=`
    c*=1.-.22*exp(-abs(y-282.)*.105)*step(a,180.);
    c*=1.-.15*smoothstep(192.,235.,a)*(1.-smoothstep(235.,269.,a));
   }else if(zone>1.5){
+   a=legArc;
    float cuff=y+band+3.*cos(a*.33);
    float line1=repeatLine(a+(y+band)*.87,15.708,.65);
    float line2=repeatLine(a-(y+band)*.87,15.708,.65);
@@ -201,8 +209,58 @@ const frag=`
    float clip=length(vec2(suspender,(cuff-4.)*.62));
    c=mix(c,vec3(.52,.5,.44),stroke(clip-4.,1.3));
    // Continue the lined brief where the thigh emerges from the pelvis.
-   float seam=-139.+140.*smoothstep(8.,208.,x);
+   float seam=-140.+143.*smoothstep(1.,180.,min(pattern.x,471.239-pattern.x));
    c=mix(c,silk,inside(seam-y));
+  }
+  if(y> -104.&&y< -19.&&x<195.){
+   float d=abs(x-91.)-6.;
+   float attachment=-86.+30.*smoothstep(0.,78.,abs(x));
+   c=mix(c,ribbon(x-91.,6.),inside(d)*inside(y-attachment));
+  }
+  bool arm=zone>.5&&zone<1.5&&(y> -76.||x>198.);
+  bool thigh=zone>=1.5;
+  if(thigh&&y< -99.&&stockings!=0){
+   c=skin;
+   if(stockings==1)c=mix(c,dye*(.34+.11*n.z),inside(y+band));
+   float bottom=-140.+143.*smoothstep(1.,180.,min(pattern.x,471.239-pattern.x));
+   c=mix(c,silk,inside(bottom-y));
+  }
+  if(stockings!=0&&y> -105.&&y< -19.&&x<195.){
+   float edge=-140.+143.*smoothstep(1.,180.,min(pattern.x,471.239-pattern.x));
+   c=mix(skin,silk,inside(edge-y));
+  }
+  if(bodice!=0&&y>0.&&!thigh){
+   // Independent front/back edges, optional crossed binding and sleeves.
+   float front=1.-smoothstep(155.,258.,a);
+   float top=380.+.65*(plunge-40.)+17.*sin(.018*a);
+   if(neckline==1)top=460.+55.*smoothstep(0.,104.,x);
+   if(neckline==2)top=mix(514.,396.+1.29*x,front);
+   if(neckline==3)top=535.;
+   if(neckline==4)top=448.+.59*pattern.z;
+   float edge=top-y;
+   if(neckline==0)edge=max(edge,6.-abs(x-strap));
+   float hem=waist+57.;
+   float boundary=bodice==1?edge:max(min(edge,y-hem),waist-27.-y);
+   if(arm){
+    float end=sleeves==1?375.:(sleeves==2?285.:12.);
+    boundary=sleeves==0?-12.:y-end;
+    if(neckline==4&&pattern.z>0.)boundary=y-369.;
+   }
+   float binding=stroke(boundary-4.,3.8);
+   vec3 base=silk*(.83+.12*n.z+.12*n.x);
+   if(neckline==2&&!arm){
+    float seam=y-396.+1.29*pattern.z;
+    base=mix(base,ribbon(seam,7.),stroke(seam,7.)*front*step(waist,seam+y));
+   }
+   if(bodice==1&&!arm)base=mix(base,ribbon(y-waist,8.),stroke(y-waist,8.));
+   c=mix(skin,mix(base,ribbon(boundary-4.,4.),binding),inside(-boundary));
+   sheen=(.34+glint)*inside(-boundary);
+  }
+  if(!arm&&lower!=0&&y<waist-26.){
+   float hem=y+(lower==1?217.:770.);
+   vec3 base=silk*(.71+.17*n.z);
+   if(y< -105.)base*=.87+.19*smoothstep(6.,28.,legArc);
+   c=mix(skin,mix(base,ribbon(hem-6.,6.),stroke(hem-6.,6.)),inside(-hem));
   }
   vec3 light=normalize(vec3(-.52,.71,.84));
   float spec=pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),23.);
@@ -226,11 +284,30 @@ const frag=`
   gl_FragColor=vec4(max(c,vec3(.001)),1.);
   #include <colorspace_fragment>
  }`;
-export function textile(p,tone){
+export function textile(p,tone,plan){
  const map=embroidery();
  const uniforms={lace:{value:map},skin:{value:tone},dye:{value:new T.Color(p.color)}};
+ for(const [k,items] of Object.entries(techniques))uniforms[k]={value:items.indexOf(plan[k])};
  for(const k of ['strap','opening','plunge','waist','band','back','flower'])uniforms[k]={value:p[k]};
  const m=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
  m.addEventListener('dispose',()=>{map.dispose();map.image.width=map.image.height=1});
  return m
+}
+
+export function activewear(tone){
+ return new T.ShaderMaterial({uniforms:{skin:{value:tone}},side:T.DoubleSide,vertexShader:vert,fragmentShader:`
+ varying vec4 pattern;
+ varying vec3 norm;
+ uniform vec3 skin;
+ void main(){
+  float h=pattern.y;
+  bool arm=pattern.w>.5&&pattern.w<1.5&&(h> -76.||abs(pattern.z)>198.);
+  vec3 c=skin;
+  if(arm?h>342.:h>45.&&h<524.)c=vec3(.018,.064,.078);
+  if(!arm&&h<=45.)c=vec3(.025,.029,.063);
+  vec3 n=normalize(norm);
+  c*=.73+.41*dot(n,normalize(vec3(-.5,.8,.84)))+.12*n.z;
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`})
 }

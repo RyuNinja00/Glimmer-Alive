@@ -43,6 +43,10 @@ class FakeChat:
     truncated=False
     direct=True
     def stream(self, messages, **kwargs):
+        if '"constructionRules"' in messages[-1]['content']:
+            spec=json.loads(messages[-1]['content'])
+            yield json.dumps(dict({k:v[-1] for k,v in spec['choices'].items()},why='I chose ocean matte separates.'))
+            return
         yield 'Coffee? '
         yield '<script>bad()</script>'
 
@@ -233,7 +237,7 @@ def run(test, live):
                     if test=='avatar':
                         data=core.load(srv.path,strict=True)
                         assert '_visual' not in data and len(data['history'])==2
-                    if test in ('imports','device','evolution','freeform','photofit'):assert srv.path.read_bytes()==before
+                    if test in ('imports','device','evolution','freeform','sewing','photofit'):assert srv.path.read_bytes()==before
                     if test=='evolution':
                         closet=srv.closet.read()
                         assert 'secret-test-file' not in str(closet) and 'data:image' not in str(closet)
@@ -275,8 +279,8 @@ def run(test, live):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('case',choices=['navigation','media','avatar','photofit','imports','device','evolution','freeform','conflicts','psychology','tools','all'])
+    parser.add_argument('case',choices=['navigation','media','avatar','sewing','photofit','imports','device','evolution','freeform','conflicts','psychology','tools','all'])
     parser.add_argument('--live',action='store_true',help='Use Glimmer in a fresh private Studio session. Hardware stays simulated.')
     options=parser.parse_args()
-    for test in (['navigation','media','avatar','photofit','imports','device','evolution','freeform','conflicts','psychology','tools'] if options.case=='all' else [options.case]):
+    for test in (['navigation','media','avatar','sewing','photofit','imports','device','evolution','freeform','conflicts','psychology','tools'] if options.case=='all' else [options.case]):
         run(test,options.live)

@@ -65,3 +65,10 @@
 #laceFit output{font-variant-numeric:tabular-nums;text-align:right}
 #laceFit #laceTeal{background:#105867;color:white}
 #laceFit button{margin:2px}
+#laceFit .sewGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(117px,1fr));gap:9px;margin:14px 0}
+#laceFit .sewGrid label{text-transform:capitalize}
+#laceFit select,#sewBrief{display:block;max-width:100%;min-width:0;margin:4px 0;width:100%}
+#laceFit .sewAI{padding-top:12px;border-top:1px solid var(--line)}
+#laceFit #sewAuto{width:auto}
+#laceFit #sewFit{color:var(--brand);font-variant-numeric:tabular-nums}
+#laceFit [hidden]{display:none}

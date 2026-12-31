@@ -347,6 +347,18 @@ window.atelier=(()=>{
    const {mountFit}=await import('./fitting.js');
    if(!model?.starter||photo)return;
    photo=mountFit($v('PhotoPanel'),{
+    sewing:{
+     read:()=>store.sewing,
+     save:async next=>{
+      if(dead||locked()||!model?.starter||tab!=='atelier')return false;
+      const previous=store.sewing;store.sewing=next;
+      if(await write())return true;
+      if(store.sewing===next)store.sewing=previous;
+      return false
+     },
+     refresh:()=>viewer?.look(current,meta?.tone),
+     design:sew
+    },
     sample:async()=>{
      const [image,rows]=await Promise.all(['png','json'].map(ext=>fetch('/avatar/selene-studio.'+ext)));
      if(!image.ok||!rows.ok)throw Error('Missing studio example');
@@ -535,8 +547,44 @@ window.atelier=(()=>{
   }
   if(brief&&canAuto()){turns=0;ask(true,brief)}
  }
+ async function sew(spec,occasion,auto){
+  const allowed=()=>model?.starter&&!dead&&!opening&&!locked()&&
+   ['garment','fabric','panels'].every(k=>permission(k)!=='pin'&&(!auto||permission(k)==='free'))&&
+   (auto?canAuto()&&pref().patterns&&photo?.lace.enabled&&store.initiative!=='manual':tab==='atelier');
+  if(request||busy||!allowed())throw Error('Check garment, fabric and panel permissions. Previous fitting kept.');
+  const choices={...spec.choices};
+  if(!pref().intimates&&(auto||!/\b(?:underwear|lingerie|corset|teddy|stockings|briefs)\b/i.test(occasion))){
+   choices.bodice=['fitted','separates'];choices.lower=['shorts','leggings'];
+   choices.stockings=['none'];choices.overskirt=['none']
+  }
+  const ticket=request={model,sewing:true,initiative:store.initiative};
+  const evolve=auto&&store.initiative==='evolve';
+  const {partnerLikes,partnerDislikes,direction}=summary();
+  try{
+   const ok=await run({op:'style_plan',choices,prior:spec.prior,
+    taste:{...spec.taste,partnerLikes,partnerDislikes,direction},
+    brief:shortBrief(occasion||'Design an original fitted look for Selene using the sewing choices.'),
+    useNotes:!!pref().useNotes,partial:evolve,evolve});
+   if(!ok||ticket!==request)return
+  }finally{if(request===ticket)request=null}
+  if(ticket.model!==model||!allowed()||auto&&ticket.initiative!==store.initiative)return;
+  const result=ticket.result;
+  if(evolve&&result){
+   pref().next=Number.isInteger(result.revisit)&&result.revisit>=3&&result.revisit<=12?result.revisit:6;
+   turns=0;cadence();write()
+  }
+  return result
+ }
  async function ask(auto=false,occasion='',swap=false,originate=false){
   if(!model||opening||busy||request||locked()||dead)return;
+  if(auto&&!swap&&photo?.lace.enabled){
+   $v('Hint').textContent='Designing a fitting…';
+   try{
+    const ok=await photo.lace.auto(occasion);
+    $v('Hint').textContent=ok?'Studio fitting ready':'Previous fitting kept'
+   }catch(e){$v('Hint').textContent=e.message}
+   return
+  }
   if(!auto&&!swap&&patternEditor?.dirty()&&!confirm('Replace unfitted panel edits with Glimmer’s next design?'))return;
   const choices=swap?{outfit:Object.values(store.aliases)}:Object.fromEntries(Object.entries(info).filter(([k])=>permission(k)==='free'||!auto&&permission(k)==='preview'));
   if(originate&&!choices.panels){tell('Set Original panels to Preview or Free in the pattern studio.',true);return}
@@ -567,6 +615,7 @@ window.atelier=(()=>{
  }
  function receive(result){
   if(request?.model!==model||!model||locked())return;
+  if(request.sewing){request.result=result;return}
   const {auto,swap,choices}=request;
   if(!result.look||request.baseline!==JSON.stringify(current)||dead||opening||
    !Object.entries(result.look).every(([k,v])=>Object.hasOwn(choices,k)&&design.accepts(k,choices[k],v)&&
@@ -624,6 +673,13 @@ window.atelier=(()=>{
    for(const k of ['fabric','motif','scale','placement','variant','border'])delete look[k]
   }
   if(model.starter)look.starter='selene';
+  const fitting=photo?.lace.look;
+  if(fitting){
+   look.garment=fitting.bodice+' '+fitting.lower;
+   look.fabric=fitting.dye==='keep'?fitting.textile:fitting.dye+' '+fitting.textile;
+   look.construction=fitting.neckline+' '+fitting.sleeves;
+   delete look.drape;delete look.panelColors
+  }
   delete look.photoFit;delete look.panels;delete look.stitches;delete look.contour;
   return look
  }
