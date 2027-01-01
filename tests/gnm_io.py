@@ -16,6 +16,40 @@ import gnm_setup as setup
 
 
 class FullFitFiles(unittest.TestCase):
+    def test_native_https_fallback(self):
+        from unittest.mock import patch
+        import hashlib
+        from ssl import SSLCertVerificationError
+        from urllib.error import URLError
+
+        url = 'https://example.invalid/pinned.zip'
+        expected = hashlib.sha256(b'fixture').hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)/'source'
+            target.write_bytes(b'previous')
+            failure = URLError(SSLCertVerificationError('chain'))
+            with patch('urllib.request.urlopen', side_effect=failure), \
+                    patch.object(setup, 'windows_curl', return_value=Path(tmp)/'curl.exe'), \
+                    patch.object(setup.subprocess, 'run') as run:
+                def response(args, *, check):
+                    self.assertTrue(check)
+                    self.assertIn('--disable', args)
+                    self.assertNotIn('--insecure', args)
+                    self.assertEqual(args[args.index('--proto-redir')+1], '=https')
+                    self.assertEqual(args[-1], url)
+                    Path(args[args.index('--output')+1]).write_bytes(payload)
+
+                run.side_effect = response
+                payload = b'wrong'
+                with self.assertRaises(ValueError):
+                    setup.obtain(target, url, expected)
+                self.assertEqual(target.read_bytes(), b'previous')
+                payload = b'fixture'
+                setup.obtain(target, url, expected)
+                setup.obtain(target, url, expected)
+                self.assertEqual(target.read_bytes(), payload)
+                self.assertEqual(run.call_count, 2)
+
     def test_mapping(self):
         path = ROOT/'tools/gnm.order'
         self.assertEqual(setup.digest(path), setup.MAP_HASH)

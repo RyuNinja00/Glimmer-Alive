@@ -4,6 +4,51 @@
 
 [Home](../README.md) · [Use the studio](../Companion-2.5/AVATAR.md) · [Install](INSTALL.md) · [Test commands](TESTING.md) · [Project goals](GOALS.md)
 
+## Current pass against 9dc6682
+
+For the installed workflow see [photo fitting](PHOTO-RECONSTRUCTION.md). Use **GNM Body v4** on the separate angled avatar to combine the standing views with optional GLB section measurements. Compare against the direct estimate with the same portrait and clothing allowances. The studio example and the saved wardrobe keep their existing appearance and profile readers.
+
+### How body fitting works
+
+Google's [GNM Body](https://google.github.io/GNM/body/) supplies the shape distribution. The [v4 shape model](https://github.com/google/GNM/blob/aa3c1150a8b0ab75304cd8784a840accb5a47f0c/gnm/shape/README_BODY.md) supports 37,105 vertices, including head and hands. The browser computes the conditional estimate for 100 body modes and 61 correlated skeletal modes. The front and side mask processing, robust conditioning and transfer are specific to Glimmer. There is no extra learned photo-to-body predictor in this path. GNM Head identity coefficients and GNM Body identity coefficients have different meanings.
+
+The offline converter selects fixed edge samples on 27 material rings. In mm, let A map standardized identity changes to 54 widths and depths plus six height and span observations. Let B also include the centre depth and four diagonal supports per ring. Store the template mean and B Aᵀ. The first 60 rows give A Aᵀ. The browser solves (A Aᵀ + R) u = measured − mean by Cholesky factorization and evaluates mean + B Aᵀ u. Three reweighted passes downweight mask outliers. R includes extra variance for occluded sections and the shoulder cut. A cap on the standard-normal vector length limits extrapolation. The solution transfers a bounded fraction of the estimated change using the measured confidence, manual edits last.
+
+The matching full-model forward test checks 195 linear observables at the same material points. In three generated cases the maximum discrepancy was below 0.0002 mm. This checks the algebra. It cannot establish real human dimensions, solve hidden depth or certify that rendered maxima stay at those points. The surface transfer keeps Selene's connected topology, collar, skinning, garment coordinates and animation. A native body would also require adapting the cut, skin weights, hand motion and collision geometry. The upstream preview lacks learned pose correctives.
+
+### Motion, fabric and tissue
+
+The captured walk pools 11 strides from two Bandai Namco Research clips. The fitted support plane and heel-to-toe motion use the actual foot surface. The contact shadow follows the minimum of the transformed sole samples. Continuous pose changes preserve motion history. A hard seek or a long gap can still reset it. The existing direct pose API retains cuts for deterministic inspection.
+
+A separate 52 × 21 top has sewn front and back boundaries, material-specific stretch, bend, drag and friction, 4–14% ease, a grain direction and an optional cropped layer. The default outfit and saved patterns remain available. The cowl limits signed projected area near folds before the moving depth test. A reach had folded the smallest cut through itself at the widest strap. After correction the 75-probe stress test found zero body, trim or cowl self crossings. Dense sweeps are optional. Use the closest clearance, peak deficit, residual and contact span together. A broad-phase rejection or an unresolved interval is different from a sampled clearance. The hand–hem fixture reports a 0.32 mm peak deficit in 322 frames.
+
+Each side of the enriched solid uses 18 degrees of freedom, a curved attachment, slightly asymmetric response, a gravity load and garment reaction. Compare the energy gradient, tangent and time-step convergence in `tests/solid-rich.mjs`. These coefficients and the fabric presets are visual simulations with no calibration to tissue scans or fabric tests.
+
+### Windows timing
+
+Physical RTX 4070 Ti, 12,282 MiB, driver 621.47, Chromium 161.0.8219.4, ANGLE D3D11 and WebGPU NVIDIA Lovelace. One 720 × 900 studio walk in the pleated outfit. Each entry uses the median of three run percentiles, peak device-wide MiB sampled every 200 ms, and total stale batches and expired panel corrections. The solver column includes submission and completion. The kernel column is a GPU timestamp interval. A busy frame skips submitting another batch. Panel expirations can affect several panels in a single batch.
+
+| Run | Iterations | Frame p50 / p95 ms | Solver p50 ms | Kernel p50 ms | Peak MiB | Stale / submitted | Expired panels |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 9dc6682 unloaded | 4 | 127.6 / 136.6 | 257.7 | — | 5436 | 57 / 57 | — |
+| 9dc6682 unloaded | 10 | 126.3 / 139.3 | 254.0 | — | 5329 | 61 / 61 | — |
+| 9dc6682 unloaded | 30 | 125.1 / 129.7 | 253.4 | — | 5341 | 58 / 58 | — |
+| Development unloaded | 4 | 34.8 / 61.6 | 10.2 | 3.8 | 5530 | 1 / 562 | 22 |
+| Development unloaded | 10 | 34.0 / 35.5 | 9.5 | 4.1 | 5525 | 2 / 592 | 0 |
+| Development unloaded | 30 | 34.0 / 35.0 | 42.6 | 17.2 | 5447 | 0 / 365 | 0 |
+| Earlier development, loaded | 4 | 35.9 / 37.8 | 48.9 | 16.8 | 11241 | 0 / 413 | 0 |
+| Earlier development, loaded | 10 | 35.8 / 39.2 | 48.5 | 17.6 | 11241 | 0 / 412 | 22 |
+| Earlier development, loaded | 30 | 36.4 / 38.7 | 49.6 | 29.6 | 11411 | 1 / 408 | 11 |
+| Earlier development, generating | 4 | 52.0 / 67.5 | 17.8 | 1.6 | 11377 | 0 / 543 | 11 |
+| Earlier development, generating | 10 | 55.1 / 69.4 | 18.2 | 4.0 | 11424 | 0 / 532 | 0 |
+| Earlier development, generating | 30 | 42.0 / 62.8 | 54.3 | 12.8 | 11444 | 0 / 376 | 418 |
+
+The paired unloaded windows ran eight seconds each during development, before the final sole shadow and neckline fixes. The older loaded and generating passes were separate ten-second windows with Glimmer 1.5 through Unsloth Studio. Substantial background memory use prevented a matching repeat under the 10,600 MiB startup requirement. Never infer a final loaded frame budget from these separate runs. The hardware scores describe the single-figure studio, not an offline comparison with four scenes.
+
+The current NeDO path uses 32 × 32 output tiles, a bounded rational activation approximation, cached graph data, a single outstanding readback and a module worker when available. The CPU solver keeps advancing if the GPU answer is late. The previous figures and architecture below document the baseline before this pass.
+
+## Previous Selene VIII implementation
+
 The studio renders a deforming triangle mesh in Three.js. A local face model supplied the fitted head. A trained network proposes garment motion. A separate finite element model computes soft tissue displacement. The language model can suggest a garment recipe, while the renderer and physics code run independently of conversation.
 
 The comparison uses [fbcf94e](https://github.com/RyuNinja00/Glimmer-Alive/tree/fbcf94efa5d341728a4dd01b0c25622beff70b55). That version already used NeDO, XPBD, linear tetrahedral tissue and the same rig. The current studio adds finite-strain dynamics, swept contact and a separate cloth panel. The changes apply to the bundled studio example. The starter, imported VRMs and personal photo fits retain their existing paths.

@@ -1,3 +1,5 @@
+import {knuckles} from './hand.js';
+import {proportions,templateJoints} from './proportions.js';
 import {shadeGraft} from './anatomy.js';
 import * as T from './three.js';
 import {clamp,mix,smooth} from './rebuild.js';
@@ -22,7 +24,7 @@ export function rigSurface(surface,face,scan){
  const section=(group,y)=>{
   const n=(group.count-2)/group.rows;
   let row=group.first;
-  while(row+n<group.first+group.count-2&&p.getY(row)>y)row+=n;
+  while(row+n<group.first+group.count-2&&p.getY(row)>y+(scan.angled?1e-6:0))row+=n;
   return row
  };
  const middle=(group,y)=>{
@@ -30,6 +32,8 @@ export function rigSurface(surface,face,scan){
   return V().fromBufferAttribute(p,i).lerp(V().fromBufferAttribute(p,i+n/2),.5)
  };
  const core=groups[0];
+ const form=scan.tailored?proportions(scan,g,core.first):null;
+ const studio=!!(scan.studio||form);
  joint('hips',null,middle(core,hip));
  joint('spine','hips',middle(core,mix(hip,chest,.41)));
  joint('chest','spine',middle(core,chest));
@@ -58,19 +62,29 @@ export function rigSurface(surface,face,scan){
   const j=(a.p[11].x>a.p[12].x)===(dir>0)?11:12;
   const elbow=world(a.p[j+2].y),wrist=world(a.p[j+4].y)+.014;
   const knee=world(a.p[j+14].y),ankle=world(a.p[j+16].y);
-  if(!(elbow<shoulder-.045&&wrist<elbow-.045&&wrist>hip-.24&&wrist<hip+.25))throw Error('Use a relaxed standing pose with both wrists visible.');
-  const hand=middle(arm,wrist),upper=middle(arm,shoulder-.021);
-  const fore=middle(arm,elbow);
-  if(Math.abs(hand.y-wrist)>.049)throw Error('Show both hands with space between the arms and waist.');
+  if(!scan.angled&&!(elbow<shoulder-.045&&wrist<elbow-.045&&wrist>hip-.24&&wrist<hip+.25))throw Error('Use a relaxed standing pose with both wrists visible.');
+  const hand=scan.angled?V():middle(arm,wrist),upper=scan.angled?V():middle(arm,shoulder-.021);
+  const fore=scan.angled?V():middle(arm,elbow);
+  if(!scan.angled&&Math.abs(hand.y-wrist)>.049)throw Error('Show both hands with space between the arms and waist.');
+  const end=form?V():middle(leg,ankle),thigh=form?V():middle(leg,hip-.102).setY(hip-.033),shin=form?V():middle(leg,knee);
+  if(form){
+   const ref=templateJoints(dir);
+   for(const [i,v] of [upper,fore,hand,thigh,shin,end].entries())v.set(...ref[i]).multiplyScalar(.001)
+  }else if(scan.studio){
+   // Remove sleeve thickness from the shoulder pivot and account for
+   // the palm being forward of the wrist on the profile photograph.
+   upper.x-=dir*.013;fore.x+=dir*.005;
+   hand.x+=dir*.012;hand.z-=.022
+  }
   joint(side+'Shoulder','upperChest',middle(core,shoulder).lerp(upper,.41));
   joint(side+'UpperArm',side+'Shoulder',upper);
   joint(side+'LowerArm',side+'UpperArm',fore);
   joint(side+'Hand',side+'LowerArm',hand);
-  joint(side+'UpperLeg','hips',middle(leg,hip-.102).setY(hip-.033));
-  joint(side+'LowerLeg',side+'UpperLeg',middle(leg,knee));
-  joint(side+'Foot',side+'LowerLeg',middle(leg,ankle));
+  joint(side+'UpperLeg','hips',thigh);
+  joint(side+'LowerLeg',side+'UpperLeg',shin);
+  joint(side+'Foot',side+'LowerLeg',end);
   joint(side+'Eye','head',face.front(dir*.5,0));
-  for(let i=arm.first;i<arm.first+arm.count;i++){
+  if(arm)for(let i=arm.first;i<arm.first+arm.count;i++){
    const y=p.getY(i),q=y-wrist;
    if(q<-.004)cut[i]=1;
    if(y>elbow+.102)blend(i,'upperChest',side+'UpperArm',smooth(-.036,.09,shoulder-y));
@@ -83,11 +97,19 @@ export function rigSurface(surface,face,scan){
     p.setXYZ(i,mix(p.getX(i),x+(p.getX(i)-x)*.975,v),y,mix(p.getZ(i),z+(p.getZ(i)-z)*.90,v));
    }
   }
-  for(let i=leg.first;i<leg.first+leg.count;i++){
+  if(leg)for(let i=leg.first;i<leg.first+leg.count;i++){
    const y=p.getY(i);
    if(y>knee+.16)blend(i,'hips',side+'UpperLeg',smooth(.045,.192,hip-y));
    else if(y>ankle+.126)blend(i,side+'UpperLeg',side+'LowerLeg',smooth(-.108,.105,knee-y));
    else blend(i,side+'LowerLeg',side+'Foot',smooth(-.089,.036,ankle-y))
+  }
+  if(studio){
+   // Helper rotations share the elbow pivot. Only the fitted
+   // surface uses them. Keep the original 52 photo bones intact.
+   for(let i=0;i<4;i++)joint(side+'LowerArm'+i,side+'LowerArm',fore.clone());
+   joint(side+'LowerArmW',side+'LowerArm',hand.clone());
+   knuckles(side,dir,hand,joint);
+   continue
   }
   const index=section(arm,wrist+.033);
   const rgb=[color.getX(index),color.getY(index),color.getZ(index)];
@@ -102,9 +124,9 @@ export function rigSurface(surface,face,scan){
    [.004,.079,.006,.031,.014],[.004,.083,.006,.012,.008],[.004,.084,.006,0,0]]});
   for(const [k,name] of ['Index','Middle','Ring','Little','Thumb'].entries()){
    const thumb=k===4;
-   const base=thumb?-.021:.029-.017*k,len=[.077,.086,.08,.062,.065][k],r=[.0091,.0096,.009,.0077,.0115][k];
+   const base=thumb?.021:.029-.017*k,len=[.077,.086,.08,.062,.065][k],r=[.0091,.0096,.009,.0077,.0115][k];
    const y=thumb?.027:.068+Math.sin(k*1.7)*.003;
-   const center=t=>[base+(thumb?-.019*t:(1.39-k)*.0038*t)-.012*t*t,y+len*t,.007+(thumb?.023*t:.002*t+.021*t*t)];
+   const center=t=>[base+(thumb?.019*t:(1.39-k)*.0038*t)-.012*t*t,y+len*t,.007+(thumb?.023*t:.002*t+.021*t*t)];
    const part=side+name;
    const joints=[part+'Proximal',part+'Intermediate',part+'Distal'];
    for(const [j,v] of [0,.45,.74].entries())joint(joints[j],j?joints[j-1]:palm,local(...center(v)));
@@ -125,7 +147,7 @@ export function rigSurface(surface,face,scan){
  const hands=palms(digits,indices);
  stage.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(Object.values(bones));
- return {stage,bones,cache,positions,fixedHead,skeleton,hands}
+ return {studio,form,stage,bones,cache,positions,fixedHead,skeleton,hands}
 }
 
 function palms(parts,index){

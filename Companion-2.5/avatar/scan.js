@@ -167,7 +167,40 @@ function slices(scan,kind,sign){
  }
  return list
 }
+// Only the collar loop and spinal pivots are required to attach a
+// portrait to a stand-alone fitted body. Do not interpret crossed arms,
+// long hair or clothing in an angled view as neutral torso rings.
+function portraitSurface(scan,image){
+ const {eye,collar,neckWidth,neckDepth,shoulder,hip}=scan.angled;
+ const n=320,ys=[eye,collar];
+ for(let i=1;i<=22;i++)ys.push(collar-2*i);
+ const chest=mix(hip,shoulder,.61);
+ ys.push(shoulder+59,shoulder,mix(chest,shoulder,.67),chest,mix(hip,chest,.41),hip);
+ ys.sort((a,b)=>b-a);
+ const count=ys.length*n+2,xyz=new Float32Array(3*count);
+ for(const [i,y] of ys.entries())for(let j=0;j<n;j++){
+  const a=2*Math.PI*j/n,t=a-.47*Math.sin(a);
+  const centre=mix(-18,-26,smooth(hip,shoulder,y))+21*Math.sin(Math.PI*clamp((y-hip)/(shoulder-hip)));
+  xyz[3*(i*n+j)]=.001*(-10+neckWidth*Math.sin(t));
+  xyz[3*(i*n+j)+1]=.001*y;
+  xyz[3*(i*n+j)+2]=.001*(centre+neckDepth*Math.cos(t))
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.BufferAttribute(xyz,3));
+ geometry.setAttribute('color',new T.BufferAttribute(new Uint16Array(count*4),4,true));
+ geometry.setIndex([]);
+ const result={geometry,groups:[{kind:'core',first:0,rows:ys.length,count}],eyes:[-.01,.001*eye],portrait:true};
+ try{
+  result.face=graft(result,scan,{portrait:image},{portrait:pixels(image)},true);
+  geometry.computeVertexNormals();geometry.computeBoundingBox();
+  return result
+ }catch(e){geometry.dispose();throw e}
+}
 export function surface(scan,images,{animated=false}={}){
+ if(scan.angled){
+  if(!animated)throw Error('Use the activewear preview for angled photographs.');
+  return portraitSurface(scan,images.portrait)
+ }
  const {a,b,c}=scan;
  if(!a||!b)throw Error('A full-length front and side are required.');
  const photos=Object.fromEntries(Object.entries(images).map(([k,v])=>[k,pixels(v)]));

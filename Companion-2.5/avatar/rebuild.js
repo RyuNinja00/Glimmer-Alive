@@ -5,6 +5,20 @@ export const clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x));
 export const mix=(a,b,t)=>a+(b-a)*t;
 export function smooth(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
 export const center=r=>(r[0]+r[1])*.5,width=r=>r[1]-r[0];
+export function curve(rows){
+ // Shape-preserving cubic through nonuniform cross sections.
+ const slopes=rows.map((v,i)=>v.map((x,k)=>{
+  const a=rows[i-1],b=rows[i+1];
+  if(!a||!b)return 0;
+  const l=(x-a[k])/(v[0]-a[0]),r=(b[k]-x)/(b[0]-v[0]);
+  return l*r<=0?0:2*l*r/(l+r)
+ }));
+ return y=>{
+  let i=1;while(i<rows.length-1&&rows[i][0]<y)i++;
+  const a=rows[i-1],b=rows[i],h=b[0]-a[0],t=clamp((y-a[0])/h);
+  return a.slice(1).map((v,j)=>mix(v,b[j+1],t*t*(3-2*t))+h*t*(1-t)*((1-t)*slopes[i-1][j+1]-t*slopes[i][j+1]))
+ }
+}
 const median=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)];
 function rowsOf(mask,w,h){
  const {bits,w:mw,h:mh}=mask,k=w/mw,rows=[];
@@ -137,6 +151,15 @@ export function sections(a,b,c){
  return out
 }
 const neutral=[0.279,0.1906,0.2255,0.2152,0.188,0.2367,0.1892,0.2444,0.1998,0.226,0.212,0.1845,0.219,0.1783,0.2157,0.1798,0.2319,0.186,0.2514,0.1676,0.2725,0.1752,0.2968,0.1968,0.3276,0.1968,0.1685,0.146,0.1379,0.1368,0.1216,0.1307,0.1038,0.126,0.0925,0.1184,0.086,0.1076,0.086,0.1107,0.0892,0.1061,0.0892,0.1153,0.0892,0.1168,0.086,0.1122,0.0762,0.1061,0.0665,0.0968,0.0535,0.103];
+export function encodeSections(values){
+ let coverage=0;
+ const sections=values.map((v,i)=>{
+  if(!v||!neutral[i]||v<.53*neutral[i]||v>1.52*neutral[i])return 0;
+  coverage++;
+  return Math.round(clamp((v/neutral[i]-1)*400,-100,100))||0
+ });
+ return {sections,coverage}
+}
 export function reconstruct(rows,reports){
  const get=k=>rows.find(row=>row.slot===k&&!row.warning);
  const good=k=>/^(Proportions|Profile depth|Body|Face|Outline)/.test(reports[k]||'');
@@ -148,13 +171,9 @@ export function reconstruct(rows,reports){
   offsets.relief=relief(points);
  let coverage=0;
  if(a&&b){
-  const values=sections(a,b,c);
-  offsets.sections=values.map((v,i)=>{
-   if(!v||!neutral[i]||v<.53*neutral[i]||v>1.52*neutral[i])return 0;
-   coverage++;
-   return Math.round(clamp((v/neutral[i]-1)*400,-100,100))||0
-  });
-  if(coverage<32)delete offsets.sections
+  const encoded=encodeSections(sections(a,b,c));
+  coverage=encoded.coverage;
+  if(coverage>=32)offsets.sections=encoded.sections
  }
  return {a,b,c,offsets,coverage,points,front:get('front')?.landmarks,profile:get('profile')?.profile}
 }

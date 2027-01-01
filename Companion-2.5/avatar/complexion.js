@@ -6,12 +6,14 @@ const vertexShader=`
  #include <morphtarget_pars_vertex>
  #include <skinning_pars_vertex>
  attribute vec3 capture,lateral;
- attribute vec2 detail;
+ attribute vec3 detail;
  attribute vec4 color;
  varying vec3 portrait,base,norm,side;
- varying vec2 region;
+ varying vec3 region;
+ varying float restY;
+ varying vec3 bindPoint;
  void main(){
-  portrait=capture;side=lateral;region=detail;base=color.rgb;
+  bindPoint=position;restY=position.y;portrait=capture;side=lateral;region=detail;base=color.rgb;
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
@@ -25,8 +27,14 @@ const fragmentShader=`
  uniform sampler2D source,profile;
  uniform vec2 resolution;
  uniform vec3 gain;
+ uniform float collarLevel;
+ uniform vec3 eyeOrigin;
+ uniform vec3 units;
+ uniform float loose;
  varying vec3 portrait,base,norm,side;
- varying vec2 region;
+ varying vec3 region;
+ varying float restY;
+ varying vec3 bindPoint;
  float grain(vec2 p){return fract(sin(dot(p,vec2(41.91,17.77)))*438.575);}
  vec3 safe(vec3 t,vec3 fallback){
   float gray=smoothstep(.28,.57,t.b)*(1.-smoothstep(.04,.18,abs(t.r-t.b)));
@@ -41,22 +49,45 @@ const fragmentShader=`
    vec3 tex=safe(texture2D(source,uv).rgb,c);
    vec3 low=(texture2D(source,uv+px).rgb+texture2D(source,uv-px).rgb+
     texture2D(source,uv+vec2(px.x,-px.y)).rgb+texture2D(source,uv-vec2(px.x,-px.y)).rgb)*.25;
-   tex+=.07*(tex-low);
-   tex=mix(tex,base*vec3(.46,.36,.30),region.x*.85);
+   tex+=.15*(tex-low);
+   tex=mix(tex,base*vec3(.62,.49,.44),region.x*.73);
    c=mix(c,tex,portrait.z);
    float micro=(grain(floor(uv*resolution*2.))-.5)*portrait.z;
-   c*=1.+.064*micro;n=normalize(n+vec3(.043*micro,.025*micro,0.));
+   c*=1.+.084*micro;n=normalize(n+vec3(.043*micro,.025*micro,0.));
   }
   float nose=clamp(-region.y,0.,1.);
-  c=mix(c,vec3(.072,.026,.019),smoothstep(.025,.91,nose)*.47);
+  // Occlusion follows the fitted folds. Suppress baked highlights
+  // and duplicate shadows in the photograph inside the nasal cavity.
+  float fold=clamp(region.z,0.,1.);
+  float depth=smoothstep(.026,.52,fold);
+  float cavity=nose*smoothstep(.052,.30,fold);
+  c=mix(c,base*vec3(.63,.49,.42),.72*cavity);
+  c=mix(base,c,smoothstep(collarLevel,collarLevel+.022,restY));
   float skin=smoothstep(.035,.18,c.r-c.b);
   vec3 light=normalize(vec3(-.50,.67,.88));
   float diffuse=dot(n,light),rim=pow(1.-clamp(n.z,0.,1.),3.);
   float lobe=pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),mix(35.,65.,max(0.,region.y)));
-  c*=.875+.166*diffuse;
-  c*=1.-.137*region.x;
-  c+=skin*(vec3(.025,.006,.004)*max(0.,.36-diffuse)+vec3(.026,.022,.019)*lobe*(1.+region.y));
-  c+=vec3(.019,.012,.008)*rim*smoothstep(.06,.33,c.r);
+  // Keep the relief in eye-relative millimetres. The photo supplies
+  // pigment while the rim of the brow, jaw and temples turn with the head.
+  vec3 local=(bindPoint-eyeOrigin)*units;
+  float temple=smoothstep(40.,81.,abs(local.x))*(1.-smoothstep(50.,98.,-local.z));
+  float brow=smoothstep(42.,92.,local.y);
+  float hairShade=loose*max(temple*.35+.16*brow,smoothstep(48.,112.,abs(local.x))*.23);
+  float jaw=(1.-smoothstep(-119.,-87.,local.y))*smoothstep(9.,58.,-local.z);
+  float recess=exp(-dot(vec2((abs(local.x)-29.)*.04,(local.y-3.)*.066),vec2((abs(local.x)-29.)*.04,(local.y-3.)*.066)));
+  // Broad wrap for skin, with a little more warm light at the terminator.
+  c*=.808+.262*diffuse;
+  c*=1.-skin*(.28*jaw+.084*recess+.58*hairShade);
+  c+=vec3(.021,.003,.001)*skin*max(0.,.26-diffuse);
+  c*=1.-.043*region.x;
+  float blocked=clamp(.70*cavity+.29*nose,0.,1.);
+  vec3 transmittance=exp(-fold*vec3(.87,1.09,1.24));
+  transmittance*=1.-blocked*depth*vec3(.78,.82,.84);
+  float specular=(1.-depth)*(1.-.61*region.x);
+  c+=skin*(vec3(.025,.006,.004)*max(0.,.36-diffuse)+vec3(.044,.039,.036)*lobe*specular*(1.+region.y));
+  c*=transmittance;
+  c+=vec3(.019,.012,.008)*rim*specular*smoothstep(.06,.33,c.r);
+  c=mix(base*(.875+.166*diffuse)+vec3(.025,.006,.004)*max(0.,.36-diffuse),c,smoothstep(collarLevel,collarLevel+.012,restY));
   gl_FragColor=vec4(max(c,vec3(0.)),1.);
   #include <colorspace_fragment>
  }`;
@@ -68,7 +99,8 @@ function project(image){
 }
 export function complexion(face,image,profile){
  const texture=project(image),side=profile?project(profile):texture;
- const uniforms={profile:{value:side},source:{value:texture},resolution:{value:new T.Vector2(face.w,face.h)},
+ const uniforms={eyeOrigin:{value:new T.Vector3(face.cx,face.cy,face.zEye)},
+  units:{value:new T.Vector3(1/face.mm,1/face.mm,1/face.zScale)},loose:{value:+!!face.loose},collarLevel:{value:-1},profile:{value:side},source:{value:texture},resolution:{value:new T.Vector2(face.w,face.h)},
    gain:{value:new T.Vector3(...face.gain.map(v=>v*v))},open:{value:0}};
  const m=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide});
  m.addEventListener('dispose',()=>{for(const map of new Set([texture,side])){map.dispose();map.image.width=map.image.height=1}});
@@ -88,28 +120,50 @@ const eyeVertex=`
 const eyeFragment=`
  varying vec3 point,ray,n;
  uniform float closure;
+ uniform mat4 orbital;
+ uniform vec2 lids[17];
  uniform vec3 iris;
  void main(){
   vec3 N=normalize(n);
   vec3 hit=normalize(point-vec3(0.,0.,smoothstep(9.,14.7,point.z)*7.7));
   vec3 path=refract(normalize(ray),hit,1./1.376);
   vec2 q=point.xy+path.xy*clamp((point.z-13.)/max(.15,-path.z),0.,6.);
-  q.y+=1.84; float d=length(q),a=atan(q.y,q.x);
+  q.y+=1.41; float d=.973*length(q),a=atan(q.y,q.x);
   float fibers=.1*sin(a*51.+d*1.3)+.15*sin(a*118.-d*.64)+.08*cos(223.*a+sin(d));
   float radial=sin(a*19.+.7*sin(a*29.)+d*2.);
-  vec3 c=iris*(.82+fibers+.075*radial+.32*smoothstep(2.5,4.8,d));
+  float collarette=1.-smoothstep(.15,.54,abs(d-3.44-.19*radial));
+  vec3 c=iris*(.69+.67*fibers+.12*radial+.35*smoothstep(2.5,4.8,d));
+  c+=vec3(.029,.013,.004)*collarette;
   c+=vec3(.039,.021,.006)*(1.-smoothstep(2.6,4.,d));
   c*=1.-.62*smoothstep(4.5,6.04,d);
-  c=mix(vec3(.003,.002,.004),c,smoothstep(2.45,2.76,d));
-  vec3 white=mix(vec3(.436,.394,.366),vec3(.185,.090,.088),smoothstep(6.,13.,abs(point.x)));
-  c=mix(c,white,max(smoothstep(5.94,6.57,d),1.-smoothstep(9.,12.,point.z)));
-  float lid=point.y+point.x*point.x*.032+closure*6.;
-  float shade=.9-.65*smoothstep(-3.1,2.97,lid)-.11*closure;
-  c*=shade*(1.-.37*smoothstep(2.7,6.6,-point.y));
-  float l=dot(N,normalize(vec3(-.21,.099,1.)));
-  c+=vec3(.98,.94,.9)*pow(max(0.,l),664.)+.033*pow(max(0.,l),21.);
-  c+=vec3(.82,.89,.99)*pow(max(0.,dot(N,normalize(vec3(.19,.128,1.)))),891.);
-  c+=vec3(.012,.016,.018)*pow(max(0.,dot(N,normalize(vec3(.05,-.37,1.)))),52.);
+  c=mix(vec3(.003,.002,.004),c,smoothstep(2.28,2.55,d));
+  // The cornea rotates inside the aperture. Reconstruct the shadow
+  // from the animated eyelid margins in the fixed head frame.
+  vec3 head=(orbital*vec4(point,0.)).xyz;
+  float u=clamp((head.x/14.5+1.)*8.,0.,15.9999);
+  vec2 rim=mix(lids[int(u)],lids[int(u)+1],fract(u));
+  float top=max(0.,rim.x-head.y),bottom=max(0.,head.y-rim.y);
+  float canthus=smoothstep(6.7,12.7,abs(head.x));
+  float vein=1.-smoothstep(.0,.19,abs(sin(2.18*head.y+sin(head.x*.48)+.3*sin(head.x*1.83))));
+  vec3 white=mix(vec3(.475,.431,.404),vec3(.174,.080,.073),canthus);
+  white*=1.-vec3(.066,.201,.235)*vein*canthus;
+  c=mix(c,white,max(smoothstep(5.78,6.5,d),1.-smoothstep(9.,12.,point.z)));
+  float shade=(.21+.79*smoothstep(-.2,5.3,top))*(.58+.42*smoothstep(0.,2.35,bottom));
+  shade*=.92-.24*closure;
+  float sheen=exp(-pow(abs(bottom-.22)*4.1,2.))*smoothstep(.3,1.7,top);
+  c=c*shade+vec3(.034,.03,.026)*sheen;
+  // Broad reflected softbox and a dimmer pane across the corneal dome.
+  // Let the upper lid mask the reflected light during a blink.
+  vec3 r=reflect(vec3(0.,0.,-1.),N);
+  vec2 box=abs((r.xy-vec2(-.21,.24))*vec2(4.7,7.4));
+  float softbox=1.-smoothstep(.69,1.34,max(box.x,box.y));
+  float glint=exp(-dot(box,box)*1.48);
+  float pane=exp(-dot(r.xy-vec2(.19,.22),r.xy-vec2(.19,.22))*62.);
+  float room=exp(-pow(abs(r.y-.18)*4.3,2.))*(1.-smoothstep(.10,.78,abs(r.x)));
+  float wetness=smoothstep(0.,1.3,top)*smoothstep(.0,1.2,bottom)*smoothstep(.0,.5,r.z);
+  c+=wetness*(vec3(.11,.14,.18)*softbox+vec3(.85,.87,.92)*glint+vec3(.17,.21,.27)*pane+
+    vec3(.035,.045,.062)*room);
+  c+=vec3(.009,.014,.021)*pow(max(0.,dot(N,normalize(vec3(.05,-.37,1.)))),52.);
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
  }`;
@@ -124,7 +178,8 @@ export function optics(face,root,body){
   }
   globe.computeVertexNormals();
   const pigment=new T.Color().setRGB(...face.iris.map(v=>clamp((v+12)/255,.15,.7)),T.SRGBColorSpace);
-  const uniforms={closure:{value:0},iris:{value:new T.Vector3(.112,.058,.027).lerp(new T.Vector3(pigment.r,pigment.g,pigment.b),.48)}};
+  const aperture=new Float32Array(34);
+  const uniforms={closure:{value:0},orbital:{value:new T.Matrix4()},lids:{value:aperture},iris:{value:new T.Vector3(.112,.058,.027).lerp(new T.Vector3(pigment.r,pigment.g,pigment.b),.48)}};
   const eye=new T.Mesh(globe,new T.ShaderMaterial({uniforms,vertexShader:eyeVertex,fragmentShader:eyeFragment}));
   eye.name='Cornea';eye.position.copy(center);eye.scale.setScalar(radius*.993);root.add(eye);
   function line(name,num,color,opacity,palette){
@@ -148,14 +203,14 @@ export function optics(face,root,body){
    return pos
   }
   // Root, bend and tip follow the deformed lid at every pose.
-  const lash=line('Lashes',820,0xffffff,1,[[612,0x21120d,.76],[168,0x512e24,.39],[40,0x2f1a14,.91]]);
-  const wet=line('Tear line',40,0xffd8c3,.15);
+  const lash=line('Lashes',820,0xffffff,1,[[612,0x21120d,.69],[168,0x512e24,.26],[40,0x2f1a14,.91]]);
+  const wet=line('Tear line',40,0xffd8c3,.075);
   const strands=Array.from({length:144},(_,k)=>{
    const lower=k>=102,j=lower?k-102:k;
    const noise=n=>.5+.5*Math.sin(k*31.419+n*19.2+i*4.71+k*k*.697);
    const t=(j+.25+.46*noise(4))/(lower?42:102);
-   const len=face.mm*(lower?3.4:7.3)*Math.pow(Math.sin(t*3.06),.52)*(.37+.78*noise(7));
-   return {lower,t:lower?20.9+t*16.6:1.6+17.8*t,len,lift:noise(0)*.425,fan:.07+.55*(lower?1-t:t)+.27*(noise(1)-.5)}
+   const len=face.mm*(lower?2.35:8.4)*Math.pow(Math.sin(t*3.06),.52)*(.32+.71*noise(7));
+   return {lower,t:lower?20.9+t*16.6:1.6+17.8*t,len,lift:noise(0)*.40,fan:.07+.55*(lower?1-t:t)+.27*(noise(1)-.5)}
   });
   const at=j=>{
    const q=new T.Vector3().fromBufferAttribute(position,j);
@@ -168,6 +223,20 @@ export function optics(face,root,body){
    uniforms.closure.value=b;
    eye.rotation.set(clamp(pitch,-.32,.32),clamp(yaw-sign*.016,-.46,.46),0,'YXZ');
    const loop=lids[2].map(at);
+   uniforms.orbital.value.makeRotationFromQuaternion(eye.quaternion);
+   const scale=14.5/eye.scale.x;
+   for(let h=0;h<=16;h++){
+    const x=center.x+(h/8-1)*eye.scale.x;
+    let high=-Infinity,low=Infinity;
+    for(let j=0;j<40;j++){
+     const a=loop[j],b=loop[(j+1)%40];
+     if(x<Math.min(a.x,b.x)||x>Math.max(a.x,b.x)||a.x===b.x)continue;
+     const y=(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)-center.y)*scale;
+     high=Math.max(high,y);low=Math.min(low,y)
+    }
+    aperture[2*h]=Number.isFinite(high)?high:0;
+    aperture[2*h+1]=Number.isFinite(low)?low:0
+   }
    let u=0,v=612;
    for(const {lower,t,len,lift,fan} of strands){
     const j=Math.floor(t),p=loop[j],r=loop[j+1],s=t-j;
@@ -177,7 +246,7 @@ export function optics(face,root,body){
     for(let h=1;h<=steps;h++){
      const a=h/steps;
      const bx=x+sign*len*a*fan;
-     const by=y+len*a*(lower?-.56-lift+.13*a:lift-.30+.56*a-.76*b);
+     const by=y+len*a*(lower?-.56-lift+.13*a:lift-.38+.63*a-.69*b);
      const bz=z+len*a*(1.03-.25*a-.23*fan);
      const off=lower?v:u;
      lash.setXYZ(off,ax,ay,az);lash.setXYZ(off+1,bx,by,bz);

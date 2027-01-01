@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selene VIII · Motion study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4f0;color:#192c30;font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1560px;margin:auto;padding:22px 4vw}
+header,.bar,.caption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal 36px/1.2 Georgia,serif;letter-spacing:-1px;margin:.15em 0}
+small,.caption{font-size:12px;letter-spacing:.04em;color:#56666a}
+header small{font-size:11px;letter-spacing:.17em;font-weight:700;color:#08685d}
+#play{padding:12px 24px;border-radius:28px;background:#0f594e;color:white;min-width:112px}
+button,select{font:inherit;color:inherit;background:white;border-radius:6px;border:1px solid #c4cbca;padding:7px 9px;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #368e7f}
+.bar{justify-content:start;margin:15px 0}
+label{display:grid;gap:4px;font-size:12px;color:#425455}
+select{font-size:14px;font-weight:500}
+.stage.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#original figcaption{background:#645144}
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:12px;overflow:hidden;background:#f5f4f0}
+figure{position:relative;margin:0;min-width:0;background:#dddbdb;cursor:grab;touch-action:none}
+figure:active{cursor:grabbing}
+canvas{display:block;width:100%;height:min(64vh,65vw);min-height:230px}
+figcaption{padding:9px 15px;background:#213338;color:white;letter-spacing:.035em;font-size:13px}
+figure:last-child figcaption{background:#11665a}
+input{accent-color:#126c60;width:100%;min-width:0}
+.camera{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;margin:16px 0;gap:20px}
+#status{max-width:52ch}
+@media(max-width:680px){main{padding:12px}h1{font-size:28px}header small{letter-spacing:.08em}.bar{gap:6px}select{padding:6px;font-size:12px}figcaption{font-size:11px;padding:8px}#play{min-width:72px;padding:9px}.camera{gap:12px}input{margin:0}.camera label{min-width:0}}
+</style>
+<main>
+<header><div><small>GLIMMER ALIVE &nbsp; / &nbsp; SELENE VIII</small><h1>Motion study</h1></div>
+<div><button id="watch" disabled>Watch walk</button> <button id="play" disabled>▶ &nbsp; Play</button></div></header>
+<div class="bar">
+<label>Camera<select id="frame"><option value="face">Portrait</option><option value="eyes">Eyes</option><option value="neck">Neck & shoulders</option><option value="upper">Upper body</option><option value="torso">Garment</option><option value="hand">Wrist</option><option value="hip">Hips</option><option value="foot">Ankle</option><option value="full">Full figure</option></select></label>
+<label>Garment<select id="outfit"><option value="sport">Studio activewear</option><option value="calibrated">Refit from example</option><option value="photo">Personal photo workflow</option><option value="teal">Teal lace</option><option value="drape">Draped neckline</option><option value="woven">New sewn top</option><option value="layers">New layered top</option></select></label>
+<label>Studio fit<select id="shape"><option value="baseline">Default</option><option value="relaxed">Fuller, relaxed fit</option></select></label>
+<label>Pose<select id="stance"><option value="stand">Stand</option><option value="walk">Walk</option><option value="lean">Lean</option><option value="reach">Reach</option><option value="sit">Sit</option></select></label>
+<label>Light<select id="light"><option value="studio">Studio</option><option value="soft">Frontal fill</option><option value="side">Right key</option></select></label>
+<label>Expression<select id="mood"><option value="neutral">Neutral</option><option value="smile">Smile</option><option value="blink">Blink</option><option value="speech">Speak</option></select></label>
+<label>Walk in development<select id="walk"><option value="capture">Motion capture</option><option value="classic">Procedural</option></select></label>
+<label>Playback<select id="pace"><option value="1">Normal</option><option value=".5">Half speed</option><option value=".25">Quarter speed</option></select></label>
+<label>Fabric<select id="material"><option value="linen">Linen</option><option value="silk">Silk</option><option value="knit">Knit</option></select></label>
+<label>Grain<select id="grain"><option>0</option><option>45</option><option>-45</option><option>90</option></select></label>
+<label>Ease<select id="ease"><option>4</option><option selected>8</option><option>14</option></select></label>
+</div>
+<div class="bar"><label style="display:flex;align-items:center"><input id="reference" type="checkbox" style="width:auto">Show original photo</label><span class="caption">The nearest available photo stays still while you rotate the models.</span></div>
+<div class="stage" id="stage">
+<figure id="original" hidden><figcaption>Reference</figcaption><canvas></canvas></figure>
+<figure><figcaption>01 &nbsp; Baseline · 9dc6682</figcaption></figure>
+<figure><figcaption>02 &nbsp; Development</figcaption></figure>
+</div>
+<div class="camera"><label><span>Orbit &nbsp;<output id="turn">0°</output></span><input type="range" min="-180" max="180" value="0" id="yaw"></label>
+<label><span>Elevation &nbsp;<output id="tilt">0°</output></span><input type="range" min="-55" max="55" value="0" id="pitch"></label>
+<button id="reset">Reset view</button></div>
+<div class="caption"><span id="status" role="status">Building both scenes locally…</span><span>Drag either view to rotate both. &nbsp; WebGL 2 · CPU cloth</span></div>
+<small>Walking tracks adapted from Bandai Namco Research Inc. © 2022 · CC BY-NC 4.0 · Noncommercial use. The baseline keeps its original walk.</small>
+</main>
+<script type="importmap">/*MAP*/</script>
+<script type="module">
+/*SCENE*/
+const $=id=>document.getElementById(id);
+const rows=/*ROWS*/;
+const {baseline,relaxed}=await import('after/bust.js');
+const {bodyEnvelope}=await import('after/envelope.js');
+const sheet=await (await fetch('data:image/png;base64,/*SHEET*/')).blob();
+const contexts=[],radians=Math.PI/180;
+let playing=false,phase=0,current,dirty=true,drag;
+const keyDirections={studio:null,soft:[0,.26,1],side:[1,.41,.08]};
+function illuminate(ctx,mode){
+ const key=keyDirections[mode],{live,T}=ctx;
+ live.scene.traverse(obj=>{
+  if(obj.isDirectionalLight){
+   if(key)obj.position.set(...key);else obj.position.set(-2,3,4)
+  }
+  if(!obj.material?.isShaderMaterial)return;
+  // Vary the fixed view-space key in both revisions for inspection.
+  const m=obj.material;
+  m.userData.fixtureSource??=m.fragmentShader;
+  const src=m.userData.fixtureSource;
+  const next=key?src.replace(/vec3\(-\.(?:50,\.67,\.88|52,\.71,\.84|5,\.8,\.84|39,\.75,\.49)\)/g,
+    'vec3('+key.map(v=>v.toFixed(3)).join(',')+')'):src;
+  if(m.fragmentShader!==next){m.fragmentShader=next;m.needsUpdate=true}
+ })
+}
+function dress(){
+ const style=$('outfit').value,photo=style==='photo',calibrate=style==='calibrated',custom=['woven','layers'].includes(style);
+ $('shape').disabled=photo||calibrate;
+ $('grain').disabled=$('ease').disabled=$('material').disabled=!custom;
+ for(const [i,ctx] of contexts.entries()){
+  ctx.studio??=ctx.live;
+  const alt=photo?'photo':calibrate&&i?'calibrated':'';
+  if(alt&&!ctx[alt]){
+   ctx[alt]=ctx.fromPhotos(i?{tailored:bodyEnvelope(ctx.scan),studio:calibrate}:{});
+   ctx[alt].physics?.enable(0)
+  }
+  ctx.live=ctx[alt||'studio'];
+  if(i)ctx.live.captured=$('walk').value==='capture';
+  const overlay=custom&&i?{material:$('material').value,grain:Number($('grain').value),ease:Number($('ease').value),layers:style==='layers'?2:1}:null;
+  if(!alt){
+   const key=calibrate?'baseline':$('shape').value;
+   if(key!==ctx.preset){
+    ctx.live.setStudioShape(key==='relaxed'?relaxed:baseline);
+    ctx.preset=key
+   }
+  }
+  if(!alt)ctx.live.wear(style==='sport'||custom||calibrate?null:ctx.teal,style==='drape',overlay);
+  illuminate(ctx,$('light').value)
+ }
+ $('status').textContent=photo?'Same five views and quick GNM fit. Original outfit on the left, fitted activewear on the right.':
+  calibrate?'Same full GNM fit. The right mesh uses the new clothing allowances.':custom?'New construction on the right over the same activewear.':'Same capture, pose clock, lens and light on both sides.';
+ current=style;restart()
+}
+function pose(held=false){
+ for(const {live,a} of contexts){
+  a.time=phase;
+  const mood=$('mood').value;
+  a.face={happy:mood==='smile'?1:0};
+  a.mouth=mood==='speech'?.56+.23*Math.cos(phase*12):0;
+  live.pose(a,{expression:'neutral'},$('stance').value,held,mood==='blink'?1:0,true)
+ }
+ dirty=false
+}
+function restart(){
+ phase=0;
+ pose(true);
+ pose()
+}
+function draw(ctx,w,h,replay=false){
+ const {live,T,renderer}=ctx,frame=$('frame').value,stance=$('stance').value;
+ const yaw=+$('yaw').value,pitch=+$('pitch').value;
+ $('turn').value=yaw+'°';$('tilt').value=pitch+'°';
+ const aspect=w/h,camera=live.frame(aspect,frame==='full',frame==='face'||frame==='eyes',yaw*radians,stance);
+ const target=camera.getWorldDirection(new T.Vector3()).multiplyScalar(4).add(camera.position);
+ if(replay){
+  target.set(0,.852,.01);camera.top=.956;camera.bottom=-camera.top;
+  camera.left=-.956*aspect;camera.right=-camera.left
+ }
+ if(frame!=='full'){
+  const crop={face:[.33,.235],eyes:[.124,.165],torso:[.67,.62],upper:[.595,.554],neck:[.30,.46],hand:[.31,.21],hip:[.46,.56],foot:[.38,.35]}[frame];
+  const size=Math.max(crop[0],crop[1]/aspect);
+  camera.left=-size*aspect/2;camera.right=-camera.left;camera.top=size/2;camera.bottom=-camera.top;
+  if(frame==='face')target.y+=.014;
+  if(frame==='upper')target.set(-.01,1.232,.041);
+  if(frame==='torso')target.copy(live.rig.bones.chest.getWorldPosition(new T.Vector3())).add(new T.Vector3(0,-.072,.03));
+  if(frame==='neck')target.copy(live.rig.bones.neck.getWorldPosition(new T.Vector3())).add(new T.Vector3(0,-.025,.025));
+  if(frame==='hand')target.copy(live.rig.bones.leftHand.getWorldPosition(new T.Vector3())).add(new T.Vector3(0,-.04,0));
+  if(frame==='hip')target.copy(live.rig.bones.hips.getWorldPosition(new T.Vector3())).add(new T.Vector3(0,-.026,0));
+  if(frame==='foot')target.copy(live.rig.bones.leftFoot.getWorldPosition(new T.Vector3())).add(new T.Vector3(0,.015,.056));
+  if(frame==='eyes'){
+   const eyes=[];
+   live.scene.traverse(obj=>{if(obj.name==='Cornea')eyes.push(obj.getWorldPosition(new T.Vector3()))});
+   target.copy(eyes[0]).lerp(eyes[1],.5)
+  }
+ }
+ camera.position.setFromSphericalCoords(4,(90-pitch)*radians,-yaw*radians).add(target);
+ camera.lookAt(target);camera.updateProjectionMatrix();
+ if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
+ renderer.render(live.scene,camera)
+}
+// Use the measured top and floor from each bundled silhouette to
+// display the source at the same nominal 1.72 m as the fitted meshes.
+function photoCrop(ctx,img,x,w,h,slot,upper,full){
+ const axis=contexts[0].scan[{front:'a',side:'b',back:'c'}[slot]];
+ if(upper){
+  const unit=(axis.end-axis.top)/1.72;
+  const cx=slot==='side'?axis.hip.x-.041*unit:axis.cx(axis.end-1.232*unit);
+  const cy=axis.end-1.232*unit;
+  const s=Math.min(h/.595,w/.554)/unit;
+  ctx.save();ctx.beginPath();ctx.rect(x,0,w,h);ctx.clip();
+  ctx.drawImage(img,x+w*.5-cx*s,h*.5-cy*s,img.width*s,img.height*s);ctx.restore();
+  return
+ }
+ const s=full?Math.min(h/1.91,w/.82)*1.72/(axis.end-axis.top):Math.min(w/img.width,h/img.height);
+ ctx.drawImage(img,x+(w-s*img.width)*.5,h*.5-s*(full?(axis.end+axis.top)*.5:img.height*.5),s*img.width,s*img.height)
+}
+function reference(){
+ const enabled=$('reference').checked;
+ const fig=$('original');
+ $('stage').classList.toggle('three',enabled);
+ fig.hidden=!enabled;
+ if(!enabled)return;
+ const yaw=+$('yaw').value,upper=$('frame').value==='upper',full=upper||$('frame').value==='full';
+ const slot=full?(Math.abs(yaw)<45?'front':Math.abs(yaw)>135?'back':'side'):Math.abs(yaw)<45?'portrait':'profile';
+ const canvas=fig.querySelector('canvas'),ctx=canvas.getContext('2d');
+ const img=contexts[0].images[slot];
+ fig.querySelector('figcaption').textContent='Reference   ·   '+slot;
+ const d=Math.min(1.6,window.devicePixelRatio);
+ const w=canvas.width=Math.round(canvas.clientWidth*d),h=canvas.height=Math.round(canvas.clientHeight*d);
+ ctx.fillStyle='#d8d6d6';ctx.fillRect(0,0,w,h);
+ photoCrop(ctx,img,0,w,h,slot,upper,full)
+}
+function refresh(){
+ if(!contexts.length)return;
+ reference();
+ if(dirty)pose();
+ for(const ctx of contexts){
+  const canvas=ctx.renderer.domElement,scale=Math.min(1.6,window.devicePixelRatio);
+  draw(ctx,Math.round(canvas.clientWidth*scale),Math.round(canvas.clientHeight*scale))
+ }
+}
+let prior,request;
+function update(now){
+ if(!playing)return;
+ const dt=prior===undefined?0:(now-prior)*.001;
+ prior=now;
+ if(dt>0){
+  phase+=Math.min(.125,dt)*Number($('pace').value);
+  dirty=true;refresh();window.played++
+ }
+ request=requestAnimationFrame(update)
+}
+function play(value){
+ playing=value;
+ $('play').textContent=playing?'Ⅱ   Pause':'▶   Play';
+ if(request!==undefined)cancelAnimationFrame(request);
+ prior=undefined;
+ if(playing)request=requestAnimationFrame(update)
+}
+function panel(w,h){
+ const c=document.createElement('canvas');
+ c.width=w;c.height=h;
+ return c.getContext('2d')
+}
+window.capture=(frame,yaw,light='studio',stance='stand',outfit='sport',mood='neutral',pitch=0)=>{
+ for(const [key,value] of Object.entries({frame,yaw,light,stance,outfit,mood,pitch}))$(key).value=value;
+ if(current!==outfit)dress();
+ for(const ctx of contexts)illuminate(ctx,light);
+ restart();
+ for(let i=1;i<=24;i++){phase=i/60;pose()}
+ const w=780,h=frame==='full'?1100:frame==='eyes'?470:810;
+ const g=panel(w*2+3,h+60);
+ g.fillStyle='#f5f4f0';g.fillRect(0,0,g.canvas.width,g.canvas.height);
+ for(const [i,ctx] of contexts.entries()){
+  const x=i*(w+3);
+  draw(ctx,w,h);g.drawImage(ctx.renderer.domElement,x,60);
+  g.fillStyle=i?'#11665a':'#213338';g.fillRect(x,0,w,60);
+  g.fillStyle='white';g.font='500 22px Segoe UI';g.textAlign='left';
+  g.fillText(i?'Development':'Baseline  ·  9dc6682',x+22,38);
+  g.textAlign='right';g.font='18px Segoe UI';
+  const label=outfit==='photo'?(i?'Fitted activewear':'Photo outfit'):!i&&['woven','layers','calibrated'].includes(outfit)?'Studio activewear':$('outfit').selectedOptions[0].text;
+  g.fillText(label+'   /   '+stance+'   /   '+yaw+'°   /   '+$('light').selectedOptions[0].text,x+w-22,37)
+ }
+ return g.canvas.toDataURL()
+};
+// Keep the crop from the source sheet separate from the two WebGL
+// frames. No generated image, recolouring or projection on the renders.
+window.triptych=(slot,style="sport",upper=false)=>{
+ const full=['front','side','back'].includes(slot),w=upper?640:full?460:620,h=upper?680:full?1100:744;
+ const yaw={profile:-90,side:-90,back:180}[slot]||0;
+ const img=contexts[0].images[slot];
+ const g=panel(3*w+6,h+60);
+ g.fillStyle='#f5f4f0';g.fillRect(0,0,g.canvas.width,g.canvas.height);
+ for(const [k,val] of Object.entries({frame:upper?'upper':full?'full':'face',outfit:style,light:'studio',
+   mood:'neutral',stance:'stand',yaw,pitch:0}))$(k).value=val;
+ if($('outfit').value!==style||upper&&$('frame').value!=='upper')throw Error('Unknown comparison setup');
+ dress();
+ for(let i=1;i<=24;i++){phase=i/60;pose()}
+ for(let i=0;i<3;i++){
+  const x=i*(w+3);
+  g.fillStyle=['#645144','#213338','#11665a'][i];g.fillRect(x,0,w,60);
+  g.fillStyle='white';g.font='500 21px Segoe UI';
+  g.fillText(['Reference crop','9dc6682   ·   WebGL 2',style==='calibrated'?'Refit   ·   WebGL 2':'Development   ·   WebGL 2'][i]+(i&&style==='sport'&&$('shape').value==='relaxed'?'  ·  128%':''),x+19,38);
+  if(!i){
+   g.fillStyle='#d8d6d6';g.fillRect(x,60,w,h);
+   g.save();g.translate(0,60);photoCrop(g,img,x,w,h,slot,upper,full);g.restore()
+  }else{
+   const ctx=contexts[i-1];
+   draw(ctx,w,h);g.drawImage(ctx.renderer.domElement,x,60)
+  }
+ }
+ return g.canvas.toDataURL()
+};
+// A lost WebGL context may still produce a perfectly valid, blank
+// video stream. Check the colour content of each view before encoding.
+const proof=panel(40,48);
+function verifyFrame(g,x,y,w,h){
+ proof.drawImage(g.canvas,x,y,w,h,0,0,40,48);
+ const pixels=proof.getImageData(0,0,40,48).data;
+ let count=0;
+ for(let i=0;i<pixels.length;i+=4)if(pixels[i]<156&&pixels[i+3]>240)count++;
+ if(count<32)throw Error('Empty movie view at '+phase.toFixed(3)+' s')
+}
+window.animateSample=(k,hz,garment)=>{
+ const t=k/hz,w=952,h=1008;
+ if(!k){
+  for(const [name,val] of Object.entries({frame:'full',outfit:garment,light:'studio',
+    mood:'neutral',stance:'stand',yaw:0,pitch:0}))$(name).value=val;
+  dress()
+ }
+ const stance=t<1?'stand':t<3.6?'walk':t<5.5?'reach':t<7.8?'sit':t<9.9?'stand':t<11.3?'lean':'stand';
+ $('stance').value=stance;
+ $('yaw').value=Math.round(41*Math.sin(Math.PI*t/6));
+ phase=t;pose();
+ const g=panel(w*2+4,h+72);
+ g.fillStyle='#f5f4f0';g.fillRect(0,0,g.canvas.width,g.canvas.height);
+ for(const [i,ctx] of contexts.entries()){
+  const x=i*(w+4);
+  draw(ctx,w,h,true);g.drawImage(ctx.renderer.domElement,x,72);verifyFrame(g,x,72,w,h);
+  g.fillStyle=i?'#11665a':'#213338';g.fillRect(x,0,w,72);
+  g.fillStyle='white';g.font='500 26px Segoe UI';g.textAlign='left';
+  g.fillText(i?'Development':'Baseline  ·  9dc6682',x+24,45);
+  g.textAlign='right';g.font='21px Segoe UI';
+  g.fillText(stance+'     /     '+t.toFixed(2)+' s     /     fixed '+hz+' Hz replay',x+w-24,44)
+ }
+ g.fillStyle='#42575a';g.textAlign='center';g.font='17px Segoe UI';
+ g.fillText('Adapted walk · © 2022 Bandai Namco Research Inc. · CC BY-NC 4.0',w*1.5,h+52);
+ return g.canvas.toDataURL('image/jpeg',.965)
+};
+// Draw the same pose three times. The side view makes heel roll,
+// swing and the transition to a stationary stance visible.
+window.walkStudy=(k,hz,garment)=>{
+ const w=636,h=972,head=66;
+ const t=k/hz;
+ if(!k){
+  for(const [key,value] of Object.entries({frame:'full',outfit:garment,light:'studio',mood:'neutral',
+    stance:'stand',walk:'capture',yaw:0,pitch:0}))$(key).value=value;
+  dress()
+ }
+ // Six seconds at normal speed, then the very same running clock
+ // sampled at half speed. Return to standing at normal speed.
+ const slow=t>=6&&t<10;
+ phase=t-Math.max(0,Math.min(4,t-6))*.5;
+ const stance=t<.65||t>=11.3?'stand':'walk';
+ $('stance').value=stance;
+ const ctx=contexts[1],{a,live}=ctx;
+ a.time=phase;
+ const blink=ctx.motion.attention(a);
+ live.pose(a,{expression:'neutral'},stance,false,blink,true);
+ const g=panel(1920,1080);
+ g.fillStyle='#f5f4f0';g.fillRect(0,0,1920,1080);
+ const angles=slow?[30,-90,-135]:[0,-90,180];
+ const labels=slow?['Three-quarter','Profile','Rear three-quarter']:['Front','Profile','Back'];
+ for(const [i,angle] of angles.entries()){
+  const x=i*(w+6);
+  $('yaw').value=angle;
+  draw(ctx,w,h,true);g.drawImage(ctx.renderer.domElement,x,head);verifyFrame(g,x,head,w,h);
+  g.fillStyle='#105f56';g.fillRect(x,0,w,head);
+  g.fillStyle='#fff';g.font='500 26px Segoe UI';g.textAlign='left';
+  g.fillText(labels[i],x+23,42);
+  g.textAlign='right';g.font='20px Segoe UI';
+  g.fillText((slow?'½×':'1×')+'     /     '+(stance==='stand'?'Stand':'Walk in place'),x+w-24,41)
+ }
+ g.fillStyle='#25474a';g.textAlign='left';g.font='19px Segoe UI';
+ g.fillText('Selene VIII     /     WebGL 2     /     '+hz+' Hz replay     /     '+phase.toFixed(2)+' s',24,1066);
+ g.textAlign='right';
+ g.fillText('Adapted from normal walks · © 2022 Bandai Namco Research Inc. · CC BY-NC 4.0',1896,1066);
+ return g.canvas.toDataURL('image/jpeg',.965)
+};
+window.orbitSheet=(light,full=false)=>{
+ $('outfit').value='sport';$('frame').value=full?'full':'face';$('stance').value='stand';$('light').value=light;
+ dress();
+ const w=full?212:256,h=full?400:278,g=panel(6*w,8*(h+28));
+ g.fillStyle='#16332f';g.fillRect(0,0,g.canvas.width,g.canvas.height);
+ for(let k=0;k<24;k++){
+  const yaw=k*15-180;
+  $('yaw').value=yaw;
+  $('pitch').value=0;
+  for(const [i,ctx] of contexts.entries()){
+   const x=(k%3*2+i)*w,y=Math.floor(k/3)*(h+28);
+   draw(ctx,w,h);g.drawImage(ctx.renderer.domElement,x,y+28);
+   g.font='15px Segoe UI';g.fillStyle='#ffffff';
+   g.fillText((i?'Development':'9dc6682')+'   /   '+yaw+'°   /   '+light,x+8,y+20)
+  }
+ }
+ refresh();return g.canvas.toDataURL('image/jpeg',.95)
+};
+try{
+ for(const [i,tag] of ['before','after'].entries()){
+  const ctx=await loadStudio(tag+'/',sheet,structuredClone(rows));
+  await ctx.live.physics.enable(0);
+  const renderer=ctx.renderer=new ctx.T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  renderer.domElement.addEventListener('webglcontextlost',()=>{document.body.dataset.failed='true';console.error('Lost rendering context')});
+  renderer.setClearColor(0xd8d6d6,1);
+  document.querySelectorAll('figure:not(#original)')[i].append(renderer.domElement);
+  ctx.a=ctx.view.presence(()=>.42,true);
+  contexts.push(ctx)
+ }
+ const gl=contexts[0].renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+ window.rendererInfo=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+ window.played=0;
+ $('play').disabled=false;
+ $('play').onclick=()=>play(!playing);
+ $('reference').onchange=refresh;
+ $('watch').disabled=false;
+ $('watch').onclick=()=>{
+  $('frame').value='full';$('walk').value='capture';
+  $('stance').value='walk';$('yaw').value=-28;$('pitch').value=0;
+  contexts[1].live.captured=true;restart();refresh();play(true)
+ };
+ for(const id of ['ease','material','outfit','grain','shape'])$(id).onchange=()=>{dress();refresh()};
+ $('walk').onchange=()=>{contexts[1].live.captured=$('walk').value==='capture';if(!playing)restart();refresh()};
+ $('light').onchange=()=>{for(const ctx of contexts)illuminate(ctx,$('light').value);refresh()};
+ $('stance').onchange=()=>{if(!playing)restart();refresh()};
+ $('mood').onchange=()=>{dirty=true;refresh()};
+ for(const id of ['frame','yaw','pitch'])$(id).oninput=refresh;
+ $('reset').onclick=()=>{$('yaw').value=$('pitch').value=0;refresh()};
+ $('stage').onpointerdown=e=>{
+  drag=[e.clientX,e.clientY,+$('yaw').value,+$('pitch').value];$('stage').setPointerCapture(e.pointerId)
+ };
+ $('stage').onpointermove=e=>{
+  if(!drag)return;
+  $('yaw').value=((drag[2]+(e.clientX-drag[0])*.5+900)%360)-180;
+  $('pitch').value=drag[3]+(e.clientY-drag[1])*.25;
+  refresh()
+ };
+ $('stage').onlostpointercapture=()=>{drag=null};
+ $('shape').value='/*FIT*/';dress();refresh();window.onresize=refresh;window.ready=true
+}catch(err){
+ $('status').textContent='Could not build the scenes. Open this file in a browser with WebGL 2 enabled.';
+ document.body.dataset.failed='true';console.error(err)
+}
+</script></html>

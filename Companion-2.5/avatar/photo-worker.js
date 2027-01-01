@@ -36,7 +36,10 @@ function detectBody(engine,image,segment){
     const mask=seg.confidenceMasks[0];
     const data=mask.getAsFloat32Array();
     const bits=Uint8Array.from(data,v=>v>=.53?1:0);
-    resolve({w,h,pose,mask:{w:mask.width,h:mask.height,bits}})
+    // Depth is a weak cue. The posed fitter uses the detector's
+    // hip-centred skeleton only for foreshortening and segment ratios.
+    const world=out.worldLandmarks?.[0]?.map(({x,y,z})=>({x,y,z}));
+    resolve({w,h,pose,world,mask:{w:mask.width,h:mask.height,bits}})
    })
   })
  })
@@ -72,10 +75,14 @@ self.onmessage=async({data:{pack,images}})=>{
   for(const {slot,image} of images){
    try{
     if(slot==='profile'){
+     let landmarks;
+     // A second three-quarter portrait can constrain another camera.
+     // Keep the silhouette usable when a true profile has only one eye.
+     if(face)try{landmarks=detectFace(face,image)}catch{}
      segment.segment(image,out=>{
       const mask=out.confidenceMasks[0];
       const bits=Uint8Array.from(mask.getAsFloat32Array(),v=>v>=.53?1:0);
-      self.postMessage({slot,profile:{bits,w:mask.width,h:mask.height}},[bits.buffer])
+      self.postMessage({slot,landmarks,profile:{bits,w:mask.width,h:mask.height}},[bits.buffer])
      });
      continue
     }

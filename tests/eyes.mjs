@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import launch from './browser/launch.cjs';
 
-const browser=await launch();
+const software=process.argv.includes('--software');
+const browser=await launch({software});
 try{
  const page=await browser.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +20,7 @@ try{
    contentType:url.pathname.endsWith('.js')?'text/javascript':'application/octet-stream'})
  });
  await page.goto(origin);
- const report=await page.evaluate(async()=>{
+ const report=await page.evaluate(async antialias=>{
   const T=await import('./three.js');
   const {parse,dispose}=await import('./view.js');
   const {fields,dress}=await import('./design.js');
@@ -37,7 +38,10 @@ try{
   prepareEyes(m);
   const choices=fields(m),defaults=Object.fromEntries(Object.entries(choices).map(([key,values])=>[key,values[0]]));
   const w=1120,h=480,height=.05;
-  const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene();
+  // With D3D11 MSAA, even two identical draws can resolve different
+  // subpixels along the eyelashes. Keep the exact RGBA checks on a
+  // single sample target on Windows. The app still uses MSAA.
+  const renderer=new T.WebGLRenderer({antialias}),scene=new T.Scene();
   renderer.setSize(w,h);
   const key=new T.DirectionalLight(0xffefda,2.26);
   key.position.set(2.35,1.9,3.6);
@@ -81,13 +85,15 @@ try{
    return {irises,sclera,total}
   }
   const original=draw('original');
+  const identical=difference(original,draw('original'));
   const colors=choices.eyes.filter(k=>k!=='original').map(k=>difference(original,draw(k)));
   const reset=difference(original,draw('original')),shift=difference(original,draw('original',0,.12));
   const closed=difference(draw('original',1),draw('ocean',1));
   dispose(m);renderer.dispose();
-  return {colors,reset,shift,closed}
- });
+  return {identical,colors,reset,shift,closed}
+ },software||process.platform!=='win32');
  assert.deepEqual(errors,[]);
+ assert.equal(report.identical.total,0,'unchanged eyes should render identical pixels');
  assert.equal(report.colors.length,5);
  for(const {irises,sclera} of report.colors){
   assert(irises.every(n=>n>500),'both iris colors should respond');

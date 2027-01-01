@@ -143,10 +143,33 @@ const assert=require('node:assert/strict');
   assert.match(await p.textContent('#fitStatus'),/GNM v4 head/);
   assert(await p.isHidden('#fitReplace'));
   assert.match(await p.textContent('#fitStatus'),/Quick GNM/);
+  // Both scene choices must use this newly detected portrait. Review
+  // estimates in memory. A pin and a manual override survive a refit.
+  assert(await p.isVisible('#fitTailored'),await p.textContent('#fitContours'));
+  const writesBefore=writes.length;
+  const change=async(k,v)=>p.$eval('#'+k,(el,n)=>{el.value=n;el.dispatchEvent(new Event('input'))},v);
+  const beforeFit=await p.inputValue('#fitValue-hips');
+  await change('fitStrength',61);await change('fitValue-arms',42);
+  await p.selectOption('#fitUpper','loose');
+  assert.notEqual(await p.inputValue('#fitValue-hips'),beforeFit);
+  assert.equal(await p.inputValue('#fitValue-arms'),'42');
+  assert.equal(await p.inputValue('#fitStrength'),'61');
+  assert(await p.isDisabled('#fitValue-waist'));
+  await p.selectOption('#fitLower','outline');
+  assert.match(await p.getAttribute('#fitContours canvas','aria-label'),/54 widths/);
+  await p.selectOption('#fitUpper','auto');await p.selectOption('#fitLower','auto');
+  await p.click('#fitTailored');
+  await p.waitForFunction(()=>/Activewear fitted|Could not animate/.test(document.querySelector('#fitStatus').textContent));
+  assert.match(await p.textContent('#fitStatus'),/Quick GNM.*Activewear fitted/);
+  assert(await p.isHidden('#laceFit'));assert(await p.isVisible('#vDisplay canvas[data-surface=reconstructed]'));
+  assert.equal(writes.length,writesBefore);
+  console.log('PASS clothing allowances, personal quick GNM, fitted cloth, privacy and manual override');
   await loadFull(data);
   await p.waitForFunction(()=>document.querySelector('#fitStatus').textContent.includes('Could not verify'));
   await p.click('#vPhoto [aria-label="Remove profile"]');
   assert(await p.isHidden('#fullGNM'));
+  assert(await p.isHidden('#fitContours'));
+  assert.equal(await p.getAttribute('#fitContours canvas','aria-label'),null);
   await p.waitForSelector('#vDisplay canvas[data-surface=wardrobe]');
   await p.click('#fitAnalyze');
   await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false',null,{timeout:90000});
@@ -232,6 +255,63 @@ const assert=require('node:assert/strict');
   assert(await p.isHidden('#laceFit'));
   assert.deepEqual(shaderErrors,[]);
   console.log('PASS studio example, walk, chat switch, release and return to wardrobe');
+  // Two independently posed cameras for a separate, clothed model.
+  // Rotate the portrait far enough to exercise the tilted-eye path.
+  const captures=await p.evaluate(async s=>{
+   const image=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/png'}));
+   function view(x,w,h,roll=0){
+    const c=document.createElement('canvas'),g=c.getContext('2d');
+    c.width=w;c.height=h;
+    g.fillStyle='#ddd';g.fillRect(0,0,w,h);
+    g.translate(w/2,h/2);g.rotate(roll);
+    g.drawImage(image,x,0,w,h,-w/2,-h/2,w,h);
+    return c.toDataURL('image/png').split(',')[1]
+   }
+   const clips={front:view(0,383,1024),side:view(384,335,1024),
+    portrait:view(1112,424,518,.31),profile:view(1112,424,518,-.16)};
+   image.close();return clips
+  },sheet);
+  const prior=await p.evaluate(()=>window.atelier.appearance()),postCount=writes.length;
+  await p.click('#fitResetPhotos');await p.check('#fitAngles');
+  for(const [k,v] of Object.entries(captures))await upload(k,Buffer.from(v,'base64'));
+  await p.waitForFunction(()=>document.querySelectorAll('.sfAdded').length===4);
+  await p.click('#fitAnalyze');
+  await p.waitForFunction(()=>document.querySelector('#vPhotoPanel').getAttribute('aria-busy')==='false');
+  assert(await p.isVisible('#fitPosed'),await p.textContent('#fitStatus'));
+  assert(await p.isHidden('#fitSurface')&&await p.isHidden('#fitPreview'));
+  await p.click('#fitLive');
+  assert.match(await p.textContent('#fitStatus'),/Separate avatar.*3 cameras/);
+  assert(await p.isVisible('#vDisplay canvas[data-surface=reconstructed]'));
+  const {phantom}=await import('../mesh-fixture.mjs');
+  const addStandingMesh=async buffer=>p.setInputFiles('#posed-mesh',{name:'test-private.glb',mimeType:'model/gltf-binary',buffer});
+  await addStandingMesh(Buffer.alloc(36));
+  await p.waitForFunction(()=>/GLB/.test(document.querySelector('#fitStatus').textContent));
+  assert(await p.isHidden('#posed-remove'));
+  await addStandingMesh(Buffer.from(phantom()));
+  await p.waitForSelector('#posed-remove');
+  const spanLabel=p.locator('#fitPosed .sfPrivacy').first();
+  assert.match(await spanLabel.innerText(),/GNM Body.*paired leg/);
+  const suggested=await spanLabel.innerText();
+  await p.uncheck('#posed-gnm');
+  assert.doesNotMatch(await spanLabel.innerText(),/GNM Body/);
+  await p.check('#posed-gnm');
+  assert.equal(await spanLabel.innerText(),suggested);
+  await p.click('#fitPosed summary');
+  const span=await spanLabel.innerText();
+  await p.locator('#posed-rise').press('End');
+  assert.notEqual(await spanLabel.innerText(),span);
+  await p.click('#posed-reset');
+  assert.equal(await spanLabel.innerText(),span);
+  await p.selectOption('#posed-bottom','loose');await p.click('#fitReplace');
+  assert.match(await p.textContent('#fitStatus'),/Separate avatar/);
+  await p.click('#posed-remove');
+  assert.match(await spanLabel.innerText(),/Photo fit/);
+  await p.click('#fitResetPhotos');
+  assert(await p.isHidden('#fitPosed')&&await p.isHidden('#fullGNM'));
+  assert.equal(await p.locator('.sfAdded').count(),0);
+  assert.deepEqual(await p.evaluate(()=>window.atelier.appearance()),prior);
+  assert.equal(writes.length,postCount);
+  console.log('PASS angled portraits, new body, allowances, isolated activewear and clearing');
   assert(writes.every(body=>!body.includes('test-private')&&!body.includes('data:image')&&!body.includes('landmarks')&&!body.includes('selene-gnm4')&&!body.includes('selene-source-1')));
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS local worker, full figure and face, pinned waist, clothing, save and reload, optional pack, isolation')

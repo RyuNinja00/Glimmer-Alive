@@ -1,3 +1,7 @@
+import {measureReference,refinePosed,maxReference} from './glb-fit.js';
+import {fitBody} from './body-fit.js';
+import {posedFit,portraitCrops} from './posed.js';
+import {bodyEnvelope,fittedValues,allowances} from './envelope.js';
 import {silhouette} from './bust.js';
 import {mountLace} from './lace-panel.js';
 import {importFull,sourceFile} from './full-fit.js';
@@ -37,8 +41,21 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  const inputs={},images={},notes={},titles={},touched={},toggles={};
  let payload=null,worker=null,timer=0,epoch=0,proposal=null,before=null,after=null;
  create(host,'p','Use photos of one adult with permission. Stand straight in fitted clothes, feet visible and arms slightly away from the waist. For a 3D surface, use front and side views. Add a close neutral portrait and a left-facing profile for the face. Choose Clear photos before switching people.','sfIntro');
- let scanData=null,closeScan,extra={};
+ let scanData=null,closeScan,extra={},envelope,sourceValues;
+ const controls=new Map();
  let animated=false,replacing=false,loadingSample=false,exampleActive=false;
+ const posedOptions=create(host,'label','','sfDense');
+ const poses=create(posedOptions,'input');
+ poses.type='checkbox';poses.id='fitAngles';posedOptions.hidden=!onLive;
+ create(posedOptions,'span','Fit a separate avatar from angled photos');
+ const poseHint=create(host,'small','Use two standing views showing the knees and ankles, one facing the camera and one turned to the side. Leaning and overlapping legs are allowed. Add a portrait with both eyes visible. Profile can hold a second portrait at another angle.','sfPrivacy');
+ poseHint.hidden=true;
+ let posePhotos=null,poseRows=null;
+ poses.onchange=()=>{
+  poseHint.hidden=!poses.checked;
+  forgetScan(animated);review.hidden=true;proposal=null;replacing=animated;
+  report('Choose Analyze photos to use the new fitting method.')
+ };
  const keepLabel=create(host,'label','','sfDense');
  const keepExample=create(keepLabel,'input');
  keepExample.type='checkbox';keepExample.id='fitKeepExample';
@@ -53,10 +70,11 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   report('Wardrobe restored. Your photo fit settings are unchanged.')
  }
  function liveLabel(){
-  const ready=!!(onLive&&scanData?.offsets.sections&&scanData?.offsets.relief&&scanData?.front?.[477]);
+  const ready=!!(onLive&&(posePhotos||scanData?.offsets.sections&&scanData?.offsets.relief&&scanData?.front?.[477]));
+  tailored.hidden=!(ready&&envelope?.eligible&&!envelopeBox.hidden);
   replace.hidden=!(animated&&replacing&&ready);
-  full.hidden=!(ready&&images.portrait&&images.profile&&scanData.profileReady);
-  animate.textContent=animated?'Return to wardrobe':'Animate reconstruction';
+  full.hidden=!(ready&&(posePhotos?posePhotos.profile:images.portrait&&images.profile&&scanData.profileReady));
+  animate.textContent=animated?'Return to wardrobe':posePhotos?'Animate separate avatar':'Animate reconstruction';
   animate.setAttribute('aria-pressed',String(animated));
   animate.hidden=!animated&&!ready
  }
@@ -64,17 +82,25 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   if(animated)return wardrobe();
   activate()
  }
- function activate(){
+ function activate(refit=false){
+  const activewear=refit===true;
+  if(activewear&&!envelope?.eligible)return;
   if(!scanData||worker)return;
   let next,committed=false;
   try{
-   next=living(scanData,images);
+   next=living(activewear?{...scanData,tailored:envelope}:scanData,posePhotos||images);
    if(onLive(next)===false){next.dispose();return report('Finish the current action before switching to the reconstruction.',true)}
-   committed=true;lace.attach(scanData.studio?next:null);animated=true;replacing=false;focus(true);
+   committed=true;lace.attach(scanData.studio&&!activewear?next:null);animated=true;replacing=false;focus(true);
+   if(posePhotos){
+    liveLabel();
+    const camera=next.fit.cameras[0];
+    report('Separate avatar in activewear · '+(scanData.angled.gnmBody?'GNM Body · ':'')+(next.fit.full?'Full GNM v4':'Quick GNM v4')+' · '+next.fit.cameras.length+' cameras · Portrait median error '+camera.medianPx.toFixed(1)+' px. Return to wardrobe to remove it.');
+    return true
+   }
    scanData.profileReady=next.fit.profileP90!=null;
    liveLabel();
    if(images.profile)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
-   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · '+(scanData.studio?'Open Selene Atelier to fit a new outfit.':'Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')+depthNote());
+   report('Animated reconstruction · '+(next.fit.full?'Full GNM v4 head · 729 landmarks':'Quick GNM v4 head')+' · Portrait median error '+next.fit.cameras[0].medianPx.toFixed(1)+' px · '+(activewear?'Activewear fitted for this session. Return to wardrobe to remove it.':scanData.studio?'Open Selene Atelier to fit a new outfit.':'Keeps the photographed outfit during this session, including Chat. Use Return to wardrobe to change clothing.')+depthNote());
    return true
   }catch(e){
    if(!committed)next?.dispose();
@@ -87,6 +113,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
    if(worker||loadingSample)return;
    tryIt.disabled=true;loadingSample=true;
    try{
+    poses.checked=false;poseHint.hidden=true;
     resetPhotos();
     const token=epoch;
     busy(true);
@@ -128,7 +155,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   tryIt.id='fitExample';
   fitFromPhotos=action(host,'',()=>{
    if(!exampleActive&&scanData?.a){
-    const settings=silhouette(scanData);
+    const settings=envelope?.profile||silhouette(scanData);
     if(settings)studio(settings)
    }
   });
@@ -146,7 +173,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  }
  function busy(active){
   for(const field of Object.values(inputs))field.disabled=active;
-  run.disabled=active;load.disabled=active;pack.disabled=active;
+  poses.disabled=active;run.disabled=active;load.disabled=active;pack.disabled=active;
   reset.textContent=active?'Cancel':'Clear photos';
   onAnalysis?.(active);
   host.setAttribute('aria-busy',String(active))
@@ -158,6 +185,12 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   if(fitFromPhotos)fitFromPhotos.hidden=true;
   if(!keepLive)wardrobe();
   closeScan?.();closeScan=null;scanData=null;extra={};
+  for(const canvas of Object.values(posePhotos||{}))canvas.width=canvas.height=1;
+  posePhotos=poseRows=null;posedBox.hidden=true;clearMesh();clearEdits();poseSummary.textContent='';
+  fitModes.top.value=fitModes.bottom.value='auto';
+  sourceValues=null;envelope=null;envelopeBox.hidden=true;controls.clear();
+  chart.getContext('2d').clearRect(0,0,chart.width,chart.height);quality.textContent='';
+  chart.removeAttribute('aria-label');modes.top.value=modes.bottom.value='auto';
   surface.hidden=true;liveLabel();portrait?.(null)
  }
  function resetPhotos(keepLive=false){
@@ -230,12 +263,180 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  animate.id='fitLive';animate.hidden=true;
  const replace=action(host,'Replace animation',activate,'sfPrimary sfMesh');
  replace.id='fitReplace';replace.hidden=true;
+ const posedBox=create(host,'section','','sfContour');posedBox.id='fitPosed';posedBox.hidden=true;
+ create(posedBox,'h3','Separate avatar');
+ const poseSummary=create(posedBox,'p','','sfPrivacy');
+ const bodyChoice=create(posedBox,'label','','sfDense'),bodyMode=create(bodyChoice,'input');
+ bodyMode.type='checkbox';bodyMode.id='posed-gnm';bodyMode.checked=true;
+ create(bodyChoice,'span','Use GNM Body v4 for proportions and contours');
+ bodyMode.onchange=()=>revise();
+ const options=create(posedBox,'div','','sfChoice'),fitModes={};
+ for(const [part,title] of [['top','Upper body'],['bottom','Hips and legs']]){
+  const label=create(options,'label',title),choice=fitModes[part]=create(label,'select');
+  choice.id='posed-'+part;
+  for(const [value,text] of Object.entries(allowances)){
+   if(value!=='outline')create(choice,'option',text).value=value
+  }
+  choice.onchange=revise
+ }
+ const evidence=create(posedBox,'div','','sfActions');
+ const choose=create(evidence,'label','Add GLB reference','sfImport');
+ const reference=create(choose,'input');
+ reference.type='file';reference.id='posed-mesh';reference.accept='.glb';
+ const remove=action(evidence,'Remove GLB',()=>{clearMesh();revise()});
+ remove.id='posed-remove';remove.hidden=true;
+ create(posedBox,'small','Optional · Use an upright, uncompressed GLB up to 96 MiB with both knees visible. Only its measurements are used here. It stays on this device.','sfPrivacy');
+ const tuningPanel=create(posedBox,'details','','sfTuning'),scales={};
+ create(tuningPanel,'summary','Adjust proportions');
+ for(const [key,label,max] of [['rise','Waist to hip',42],['leg','Leg length',42],['knee','Knee height',34],
+  ['pelvis','Hip width',14],['thigh','Thigh size',14],['calf','Calf size',14]]){
+  const row=create(tuningPanel,'label',label),unit=max===14?'%':' mm';
+  const number=create(row,'output','0'+unit);
+  const field=scales[key]=create(tuningPanel,'input');field.id='posed-'+key;
+  field.type='range';field.min=-max;field.max=max;field.value=0;
+  row.htmlFor=field.id;number.setAttribute('for',field.id);
+  field.oninput=()=>{number.textContent=(+field.value>0?'+':'')+field.value+unit};
+  field.onchange=revise
+ }
+ const adjustActions=create(tuningPanel,'div','','sfActions');
+ action(adjustActions,'Reset adjustments',()=>{clearEdits();revise()}).id='posed-reset';
+ function clearEdits(){for(const field of Object.values(scales)){field.value=0;field.oninput()}}
+ let mesh=null,request=0;
+ function clearMesh(){
+  ++request;mesh=null;reference.value='';reference.disabled=false;remove.hidden=true
+ }
+ reference.onchange=async()=>{
+  const file=reference.files?.[0],token=++request;
+  reference.value='';
+  if(!file||!poseRows||worker)return;
+  if(file.size>maxReference)return report('The GLB must be 96 MiB or smaller.',true);
+  reference.disabled=true;report('Measuring the standing GLB locally…');
+  try{
+   const buffer=await file.arrayBuffer();
+   if(token!==request||!poseRows||worker)return;
+   const candidate=measureReference(buffer);
+   if(revise(candidate)){
+    mesh=candidate;remove.hidden=false
+   }
+  }catch(error){
+   if(token===request)report(error.message.startsWith('Use ')||error.message.includes('GLB')?
+    error.message:'Could not measure this GLB. Keep the photo fit or try a different standing model.',true)
+  }finally{if(token===request)reference.disabled=false}
+ };
+ function describe(){
+  const {hip,knee,waist,measured,merged,referenceSections}=scanData.angled;
+  const percent=x=>(x/17.2).toFixed(1)+'%';
+  poseSummary.textContent=(scanData.angled.gnmBody?'GNM Body · ':'')+(referenceSections?'GLB · '+referenceSections+' paired leg sections. ':'Photo fit. ')+
+   'Waist to hip '+percent(waist-hip)+' · Hip level '+percent(hip)+' · Knee level '+percent(knee)+
+   ' of rig height. '+measured+' of 54 photo measurements supported. '+(merged?'The legs overlap in '+merged+' front sections.':'')
+ }
+ function revise(candidate){
+  if(!poseRows||worker)return;
+  const base=posedFit(poseRows,{top:fitModes.top.value,bottom:fitModes.bottom.value});
+  if(!base)return;
+  const offsets=Object.fromEntries(Object.entries(scales).map(([key,c])=>[key,+c.value]));
+  const model=(bodyMode.checked?fitBody:refinePosed)(base,candidate?.legs?candidate:mesh,offsets);
+  scanData={...model,points:scanData.points,alternate:scanData.alternate,fullHead:scanData.fullHead};
+  replacing=animated;liveLabel();describe();
+  report(animated?'Choose Replace animation to see the revised proportions.':'Ready to preview the revised proportions.');
+  return true
+ }
+ create(posedBox,'small','These ratios use a normalized rig. Hidden contours are estimates. Activewear uses the fitted shape for this session. The wardrobe and saved profiles stay unchanged.','sfPrivacy');
+ function poseReview(rows){
+  const result=posedFit(rows);
+  if(!result)return report('Use two standing views with knees and ankles visible, a clear face in Front and a close Portrait. Check the notes under each photo.',true);
+  let cropped;
+  try{cropped=portraitCrops(result,images)}
+  catch(e){return report(e.message,true)}
+  poseRows=rows;posePhotos=cropped.images;scanData=bodyMode.checked?fitBody(cropped.scan):cropped.scan;
+  describe();posedBox.hidden=false;
+  notes.front.textContent='Pose and face';notes.side.textContent='Pose and depth';notes.portrait.textContent='Face detail';
+  if(images.profile)notes.profile.textContent=posePhotos.profile?'Second angle':'Angle skipped';
+  liveLabel();report('Ready to animate in activewear. Check the clothing allowances below.')
+ }
+ const envelopeBox=create(host,'section','','sfContour');envelopeBox.id='fitContours';envelopeBox.hidden=true;
+ create(envelopeBox,'h3','Clothing fit');
+ create(envelopeBox,'small','Choose how the clothes fit in the source photos. The solid line estimates body proportions under the dashed clothing outline.','sfPrivacy');
+ const choices=create(envelopeBox,'div','','sfChoice');
+ const modes={};
+ for(const [key,title] of [['top','Upper body'],['bottom','Legs']]){
+  const label=create(choices,'label',title),sel=modes[key]=create(label,'select');
+  sel.id=key==='top'?'fitUpper':'fitLower';
+  for(const [value,text] of Object.entries(allowances))create(sel,'option',text).value=value;
+  sel.onchange=()=>refreshEstimate(true)
+ }
+ const chart=create(envelopeBox,'canvas');chart.width=640;chart.height=326;
+ chart.setAttribute('role','img');
+ const quality=create(envelopeBox,'small','','sfPrivacy');quality.setAttribute('role','status');
+ const tailored=action(envelopeBox,'Animate in activewear',()=>activate(true),'sfPrimary sfMesh');
+ tailored.id='fitTailored';tailored.hidden=true;
+ create(envelopeBox,'small','Estimates affect the reviewed fit and activewear. The original reconstruction and its GLB keep the clothing visible in the photos.','sfPrivacy');
+ function drawEstimate(e){
+  const g=chart.getContext('2d'),style=getComputedStyle(host);
+  g.clearRect(0,0,640,326);g.save();g.scale(2,2);
+  g.font='600 12px system-ui';g.fillStyle=style.getPropertyValue('--weak');
+  g.fillText('Width',10,16);g.fillText('Depth',168,16);
+  for(let axis=0;axis<2;axis++){
+   const x0=10+axis*158,y=i=>26+i*4.89;
+   g.strokeStyle=style.getPropertyValue('--line');
+   g.lineWidth=1;g.beginPath();
+   for(const i of [0,6,12,19,26]){g.moveTo(x0,y(i));g.lineTo(x0+136,y(i))}
+   g.stroke();
+   for(const [name,dash] of [['measured',[3,3]],['inner',[]]]){
+    g.setLineDash(dash);
+    g.lineWidth=dash.length?1.4:2.2;g.lineJoin='round';g.lineCap='round';
+    g.strokeStyle=style.getPropertyValue(dash.length?'--weak':'--brand');g.beginPath();
+    for(let i=0,join=false;i<27;i++){
+     const j=i*2+axis,v=e[name][j];
+     if(!v||!e.confidence[j]){join=false;continue}
+     const x=x0+Math.min(132,v*350);
+     if(join&&i!==13)g.lineTo(x,y(i));else g.moveTo(x,y(i));
+     join=true
+    }
+    g.stroke()
+   }
+  }
+  g.restore();
+  const count=e.confidence.filter(v=>v>.26).length;
+  const note=e.status+' · '+count+' of 54 widths and depths supported. '+
+   (e.eligible?'Check the estimate before applying it.':'For activewear, keep both legs separate and show the full outline.');
+  chart.setAttribute('aria-label','Width and depth from shoulders to hips, then thigh to ankle. '+note);
+  quality.textContent=note
+ }
+ function refreshEstimate(changed=false){
+  if(!scanData||!sourceValues)return;
+  const next=bodyEnvelope(scanData,{top:modes.top.value,bottom:modes.bottom.value});
+  envelope=next;envelopeBox.hidden=!next;
+  if(next)drawEstimate(next);
+  const proposed=fittedValues(sourceValues,next);
+  if(changed){
+   // Adjust only untouched controls. Keep the user's lock, strength,
+   // selected region, undo target and any manual edits intact.
+   if(proposed.sections)extra.sections=proposed.sections;else delete extra.sections;
+   for(const [key,control] of controls){
+    if(control.edited)continue;
+    const value=proposed[key],available=Number.isFinite(value);
+    control.slider.disabled=!available||locked(owner(key));
+    control.label.hidden=!available;
+    if(!available){delete proposal[key];continue}
+    proposal[key]=value;control.slider.value=value;
+    control.read.textContent=control.slider.disabled?'Fixed':String(value)
+   }
+   report('Estimate updated. Preview the revised fit or animate it in activewear.')
+  }else showProposal(proposed);
+  if(fitFromPhotos){
+   const settings=!exampleActive&&scanData.a&&(next?.profile||silhouette(scanData));
+   fitFromPhotos.hidden=!settings;
+   fitFromPhotos.textContent='Clear photos and preview '+(settings?.size?'estimated shape':'width only')+' on Selene'
+  }
+  liveLabel()
+ }
  const full=create(host,'details');full.id='fullGNM';full.hidden=true;
  create(full,'summary','Full GNM · local photo fitting');
  create(full,'p','The studio example already includes a full fit. For your photos, run Setup-GNM.cmd once from the extracted Windows package. Export the two close-ups here, drop the file on Full-GNM.cmd, then load the result below.','sfIntro');
  const pairAction=action(full,'Export private pair',()=>{
   if(worker||full.hidden)return;
-  const a=document.createElement('a'),url=URL.createObjectURL(sourceFile(images));
+  const a=document.createElement('a'),url=URL.createObjectURL(sourceFile(posePhotos||images));
   a.href=url;a.download='Selene.selene-source';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
  },'sfPrimary');
  pairAction.id='fitExportPair';
@@ -248,7 +449,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   if(!target||!file||worker||full.hidden)return;
   fileFull.disabled=true;
   try{
-   const model=await importFull(file,images);
+   const model=await importFull(file,posePhotos||images);
    if(epoch!==token||target!==scanData||worker)return;
    scanData={...target,studio:false,fullHead:model};
    if(!activate())scanData=target
@@ -318,6 +519,8 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  create(host,'small','A fit estimates proportions. Perspective, hair and loose clothes can change the result. Export fit saves shape settings. Portrait color is temporary.','sfPrivacy');
  function resetState(){before=after=null;revert.hidden=true;save.disabled=clear.disabled=!Object.keys(cleanFit(get()?.photoFit)).length}
  function showProposal(values,hand=false){
+  if(hand){envelopeBox.hidden=tailored.hidden=true}
+  controls.clear();
   before=after=null;revert.hidden=true;
   extra=Object.fromEntries(Object.entries(values).filter(([k])=>dense(k)));
   proposal=Object.fromEntries(Object.entries(values).filter(([k])=>!dense(k)));
@@ -328,17 +531,19 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   changes.replaceChildren();
   strength.value=100;strength.oninput();
   for(const [name,fields] of [['Body',bodyFields],['Face',faceFields]]){
-   const keys=Object.keys(fields).filter(k=>Object.hasOwn(values,k));
+   const keys=Object.keys(fields).filter(k=>Object.hasOwn(values,k)||(!hand&&sourceValues&&Object.hasOwn(sourceValues,k)));
    const toggle=toggles[name];toggle.checked=!!keys.length;toggle.disabled=!keys.length;
    if(!keys.length)continue;
    const group=create(changes,'details');group.open=hand;
    create(group,'summary',name+' adjustments · '+keys.length);
    for(const k of keys){
     const label=create(group,'label',fields[k],'sfRange');
-    const slider=create(label,'input');slider.type='range';slider.min=-100;slider.max=100;slider.value=values[k];
+    const slider=create(label,'input');slider.type='range';slider.min=-100;slider.max=100;slider.value=values[k]??0;
+    label.hidden=!Object.hasOwn(values,k);
     slider.disabled=locked(owner(k));slider.id='fitValue-'+k;
-    const read=create(label,'output',slider.disabled?'Fixed':values[k].toString());
-    slider.oninput=()=>{proposal[k]=Number(slider.value);read.textContent=slider.value}
+    const read=create(label,'output',slider.disabled?'Fixed':slider.value);
+    const control={label,read,slider};controls.set(k,control);
+    slider.oninput=()=>{control.edited=true;proposal[k]=Number(slider.value);read.textContent=slider.value}
    }
   }
   review.hidden=false
@@ -346,6 +551,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  function proposalFrom(rows){
   const {values,reports}=estimate(rows);
   for(const [k,v] of Object.entries(reports))notes[k].textContent=v;
+  if(poses.checked&&onLive&&!exampleActive)return poseReview(rows);
   const n=Object.keys(values).length;
   if(images.profile&&!images.portrait)notes.profile.textContent='Add portrait';
   if(!n)return report(images.profile&&!images.portrait?'Use the left profile with a straight-on portrait and full body views.':'No usable view. Check the notes above and retry.',true);
@@ -356,12 +562,9 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
    if(images.profile&&images.portrait)notes.profile.textContent=scanData.profileReady?'Profile fitted':'Profile skipped';
    surface.hidden=!(scanData.a&&scanData.b&&scanData.offsets.sections);
   }catch{scanData=null;surface.hidden=true}
-  if(fitFromPhotos){
-   const settings=!exampleActive&&scanData?.a&&silhouette(scanData);
-   fitFromPhotos.hidden=!settings;
-   fitFromPhotos.textContent='Clear photos and preview '+(settings?.size?'estimated shape':'width only')+' on Selene'
-  }
-  showProposal({...values,...scanData?.offsets});
+  sourceValues={...values,...scanData?.offsets};
+  if(scanData)refreshEstimate();
+  else showProposal(sourceValues);
   liveLabel();
   const pin=Object.keys(extra).some(k=>fixed(k,locked));
   const status=surface.hidden?'Use front and side views for a 3D body.':animate.hidden?'3D surface ready. For motion, include a clear face in the front view and a portrait.':'Animate with the photographed clothing for this session, or preview the fit on the wardrobe model.';

@@ -63,7 +63,7 @@ export function fullHead(scan){
  const data=scan.fullHead||(scan.studio?decode(studioHead):null);
  if(!data)return;
  const {views,delta,identity,detector}=data,side=sideData(scan.profile);
- if(!side)throw Error('Use a clear left-facing profile with a visible nose and chin.');
+ if(!side&&!scan.angled)throw Error('Use a clear left-facing profile with a visible nose and chin.');
  const {base,tris}=template(),rest=base.slice();
  for(let k=0;k<rest.length;k+=3){
   const w=smooth(-150,-96,base[k+1]);
@@ -80,6 +80,6 @@ export function fullHead(scan){
  const lookup=({width,height,uv})=>(pt,i)=>[(uv[i*2]/32768+.5)*width,(uv[i*2+1]/32768+.5)*height];
  return {full:true,rest,side,frame:{uv:lookup(views[0]),profile:lookup(views[1]),shift:0},report:{
   full:true,detector,vertices:count,identity,landmarks:729,expressionDim:383,steps:2000,
-  cameras:views.map(({uv,...v})=>v),profileP90:views[1].p90Px
+  cameras:views.map(({uv,...v})=>v),profileP90:side?views[1].p90Px:undefined
  }}
 }

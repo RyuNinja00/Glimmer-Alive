@@ -30,12 +30,29 @@ const mp=[234,93,132,58,172,136,149,148,152,377,378,365,397,288,361,323,454,
  33,160,158,133,153,144,362,385,387,263,373,380,61,40,37,0,267,270,291,321,314,17,84,91,
  78,81,13,311,308,402,14,178];
 const quantile=(v,q)=>v.slice().sort((a,b)=>a-b)[Math.floor((v.length-1)*q)];
-function observation(points){
+function observation(points,posed=false){
  if(!Array.isArray(points)||!points[477]||!points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))
   throw Error('Use a clear front portrait with both eyes visible.');
  const e=pair(points);
+ if(posed){
+  // Iris centres move with gaze. In an off-axis view initialize the
+  // camera from the stationary canthi, including approximate depth.
+  const eye=(l,r)=>['x','y','z'].map(k=>(points[l][k]+points[r][k])/2);
+  const a=eye(33,133),b=eye(362,263);
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+  e.d=Math.hypot(dx,dy,dz);e.angle=Math.atan2(dy,dx);
+  e.yaw=Math.atan2(dz,Math.hypot(dx,dy));
+  e.x=(a[0]+b[0])/2;e.y=(a[1]+b[1])/2;
+  if(!(e.d>=29&&Math.abs(e.angle)<.63&&Math.abs(e.yaw)<.8))
+   throw Error('Use a closer portrait with both eyes visible.')
+ }
  const q=mp.map(n=>[(points[n].x-e.x)*62/e.d,(points[n].y-e.y)*62/e.d]);
- if(!(e.d>=24&&Math.abs(e.angle)<.24&&q[8][1]>76&&q[8][1]<158&&
+ if(posed){
+  const u=Math.cos(e.angle),v=Math.sin(e.angle);
+  const [x,y]=q[8],[a,b]=q[30],chin=-v*x+u*y,nose=-v*a+u*b;
+  if(!(chin>64&&chin<164&&nose>0&&nose<chin-25&&Math.abs(u*a+v*b)<38))
+   throw Error('Use a portrait with nose and chin visible.')
+ }else if(!(e.d>=24&&Math.abs(e.angle)<.24&&q[8][1]>76&&q[8][1]<158&&
    Math.abs(q[30][0])<16&&q[30][1]>12&&q[30][1]<q[8][1]-35))
   throw Error('Use a level front portrait with both eyes and chin visible.');
  return {q,e}
@@ -129,19 +146,26 @@ function step(r,J){
 
 export function fitHead(scan){
  const {base,shapes}=template(),n=shapes.length;
- const views=[observation(scan.points),observation(scan.front)],side=sideData(scan.profile);
- const K=n+4,sideK=K+14,x=new Float64Array(sideK+(side?7:0));
+ const angled=!!scan.angled;
+ const views=[scan.points,scan.front,...(angled&&scan.alternate?[scan.alternate]:[])].map(p=>observation(p,angled));
+ const side=sideData(scan.profile);
+ const K=n+2*views.length,sideK=K+7*views.length,x=new Float64Array(sideK+(side?7:0));
  const weight=i=>i<8||i>8&&i<17?.35:i<17?1:i<27?.26:i===29?.25:i<48?1:i<60?.76:.32;
  const robust=v=>v/Math.sqrt(1+Math.abs(v)*.18);
  const prior=new Float64Array(x.length);
  // Only the bundled studio example has an authored shape prior.
  if(scan.studio)prior[0]=-.6;
+ if(angled)for(const [j,{e}] of views.entries()){
+  const k=K+j*7;
+  x[k]=prior[k]=e.yaw/.065;x[k+2]=prior[k+2]=e.angle/.065;
+  x[k+6]=prior[k+6]=-1.66
+ }
  function residuals(x,points){
-  const r=Array.from(x,(v,j)=>(v-prior[j])*(j<n?1.55:j<K?.87:1));
+  const r=Array.from(x,(v,j)=>(v-prior[j])*(j<n?1.55:j<K?.87:angled?[.38,.6,.52,.9,.86,.62,.60][(j-K)%7]:1));
   for(const [j,{q}] of views.entries()){
    const project=lens(x,K+j*7);
    for(let i=0;i<68;i++){
-    const [u,v]=project(mark(i,x,j)),w=weight(i)*(j?.39:1);
+    const [u,v]=project(mark(i,x,j)),w=weight(i)*(angled?[1,.52,.78][j]:j?.39:1);
     r.push(w*robust(u-q[i][0]),w*robust(v-q[i][1]))
    }
   }
@@ -165,8 +189,8 @@ export function fitHead(scan){
   });
   const dx=step(r,J);
   for(let j=0;j<x.length;j++){
-   const max=j<n?(j===13?.67:1.05):j<K?1.65:2.5;
-   x[j]=clamp(x[j]+.84*dx[j],j===n+1||j===n+3?0:-max,max)
+   const max=j<n?(j===13?.67:1.05):j<K?1.65:angled?[13,6,11,4.2,2.5,5,7][(j-K)%7]:2.5;
+   x[j]=clamp(x[j]+.84*dx[j],j>=n&&j<K&&(j-n)%2?0:-max,max)
   }
  }
  const posed=views.map(({q,e},j)=>{

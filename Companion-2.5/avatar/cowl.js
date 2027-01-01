@@ -1,7 +1,7 @@
 // Optional bias-cut overlay. Only the two side seams are constrained
 // to the upper chest. The centre has its own rest metric and inertia.
 import * as T from './three.js';
-import {sheet} from './cloth.js';
+import {sheet,panelNormals} from './cloth.js';
 const {min,max,floor,abs,sin,PI}=Math;
 const W=37,H=13,step=.004,n=84,ox=-.178,oy=1.087;
 // The moving obstacle is the skinned, displaced *outer garment* in
@@ -28,14 +28,21 @@ function envelope(body,outer,map,trim){
     abs(skinPoint.getX(a)+.01)>.16)continue;
   faces.push(sample(a),sample(b),sample(c))
  }
+ // Precompose each bone into the collar frame once. Three's generic
+ // vertex method multiplies the same matrices at every sample.
+ const {bones,boneInverses}=body.skeleton,{skinIndex:idx,skinWeight:wt}=body.geometry.attributes;
+ const frames=bones.map(()=>new T.Matrix4());
  function build(transform,reset){
   previous.set(depth);before.copy(after);
   after.copy(transform).invert();depth.fill(.018);
+  for(let j=0;j<bones.length;j++)
+   frames[j].multiplyMatrices(after,bones[j].matrixWorld).multiply(boneInverses[j]);
   for(const {p,i,k,f,h} of points){
    const j=k+4*width;
    const lift=.00085+.000025*((data[k]*(1-f)+data[k+4]*f)*(1-h)+(data[j]*(1-f)+data[j+4]*f)*h);
    p.fromBufferAttribute(position,i).addScaledVector(v.fromBufferAttribute(normal,i),lift*ease.getX(i));
-   body.applyBoneTransform(i,p).applyMatrix4(after);
+   v.copy(p).applyMatrix4(frames[idx.getY(i)]);
+   p.applyMatrix4(frames[idx.getX(i)]).multiplyScalar(wt.getX(i)).addScaledVector(v,wt.getY(i));
    p.x=(p.x-ox)/step;p.y=(p.y-oy)/step
   }
   for(let k=0;k<faces.length;k+=3){
@@ -101,14 +108,41 @@ function envelope(body,outer,map,trim){
   for(let i=0;i<16;i++)moving.elements[i]=before.elements[i]*(1-t)+after.elements[i]*t
  }
  const start=new Float64Array(W*H*3);
+ const local=new Float64Array(W*H*3);
+ // The obstacle is a graph over collar XY. Keep its detached cover
+ // locally oriented in that chart. Otherwise a reach can turn over
+ // adjacent triangles that share a vertex and bypass self-contact.
+ function orient(a,b,c,mass){
+  const x=local,i=a*3,j=b*3,k=c*3;
+  const ab=x[j]-x[i],ac=x[k]-x[i],ub=x[j+1]-x[i+1],uc=x[k+1]-x[i+1];
+  const deficit=.000003-(ab*uc-ac*ub);
+  if(deficit<=0)return 0;
+  const s=ub-uc,t=ac-ab;
+  const lambda=deficit/Math.max(1e-12,mass[a]*(s*s+t*t)+mass[b]*(ac*ac+uc*uc)+mass[c]*(ab*ab+ub*ub));
+  x[i]+=lambda*mass[a]*s;x[i+1]+=lambda*mass[a]*t;
+  x[j]+=lambda*mass[b]*uc;x[j+1]-=lambda*mass[b]*ac;
+  x[k]-=lambda*mass[c]*ub;x[k+1]+=lambda*mass[c]*ab;
+  return deficit
+ }
+ function upright(x,mass){
+  for(let i=0;i<x.length;i+=3)v.fromArray(x,i).applyMatrix4(moving).toArray(local,i);
+  for(let pass=0;pass<10;pass++){
+   let worst=0;
+   for(let j=1;j<H;j++)for(let i=1;i<W;i++){
+    const k=j*W+i,a=k-W-1;
+    worst=max(worst,orient(a,k-1,k,mass),orient(k,k-W,a,mass))
+   }
+   if(worst<1e-7)break
+  }
+ }
  function collide(old,x,mass,t0,t1){
   pose(t0);
   for(let i=0;i<old.length;i+=3)v.fromArray(old,i).applyMatrix4(moving).toArray(start,i);
-  pose(t1);inverse.copy(moving).invert();
+  pose(t1);inverse.copy(moving).invert();upright(x,mass);
   let hits=0;
   for(let i=0;i<x.length;i+=3){
    if(!mass[i/3])continue;
-   v.fromArray(x,i).applyMatrix4(moving);
+   v.fromArray(local,i);
    const a=start[i],b=start[i+1],z=start[i+2],dx=v.x-a,dy=v.y-b,dz=v.z-z;
    // Split at cell boundaries. Inside each interval the bilinear depth
    // varying linearly in time is cubic. Bernstein coefficients bound it
@@ -132,8 +166,9 @@ function envelope(body,outer,map,trim){
    if(shift>0){
     v.z+=min(shift,.035);
     v.z=max(v.z,at(v.x,v.y,t1));
-    v.applyMatrix4(inverse).toArray(x,i);hits++
+    hits++
    }
+   v.applyMatrix4(inverse).toArray(x,i)
   }
   return hits
  }
@@ -152,7 +187,7 @@ function satin(color){
  };
  return m
 }
-export function cowl(body,joint,grid,bind,design,physics,outer,map,trim){
+export function cowl(body,joint,grid,bind,design,physics,outer,map,trim,contacts){
  const m=new T.Matrix4(),inv=m.clone(),v=new T.Vector3(),wall=envelope(body,outer,map,trim);
  const cloth=sheet(W,H,{stretch:.000003,bend:.00016,damping:14,free:true,physics,detached:true,
   thickness:.0008,obstacle:wall});
@@ -188,12 +223,15 @@ export function cowl(body,joint,grid,bind,design,physics,outer,map,trim){
    v.applyMatrix4(m).toArray(goal,a);
    v.set(0,0,1).transformDirection(m).toArray(cloth.normal,a)
   }
-  cloth.step(time,stance,held);
+  cloth.step(time,stance,held);paint()
+ }
+ function paint(){
   for(let i=0;i<pos.count;i++){
    v.fromArray(x,3*i).applyMatrix4(inv);pos.setXYZ(i,v.x,v.y,v.z)
   }
-  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
+  pos.needsUpdate=true;panelNormals(mesh.geometry);
   mesh.userData.cloth=cloth.stats
  }
+ contacts?.attach(cloth,W,H,mesh.name,paint,'neck');
  return solve
 }

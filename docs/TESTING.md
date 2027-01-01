@@ -1,5 +1,43 @@
 # Testing and release guide
 
+## Body, motion and contact checks
+
+Use Node 22.15+ with Playwright and Chromium. The browser harness uses a generated profile. Do not use personal photos or a running account. Run from the development root. The original tests below still apply.
+
+```sh
+node tests/gnm-body.mjs
+node tests/posed.mjs
+node tests/mesh-fit.mjs
+node tests/personal.mjs
+node tests/envelope.mjs
+node tests/gait.mjs
+node tests/transition.mjs
+node tests/ground.mjs
+node tests/walk-contact.mjs
+node tests/shadow.mjs
+node tests/junction.mjs
+node tests/forearm.mjs
+node tests/hands.mjs
+node tests/activewear.mjs
+node tests/knit.mjs
+node tests/normals.mjs
+node tests/contact.mjs
+node tests/dense.mjs
+node tests/contact-zones.mjs
+node tests/lap.mjs
+node tests/sewn.mjs
+node tests/sewn-motion.mjs
+node tests/solid-rich.mjs
+node tests/packets.mjs
+node tools/compare.mjs ../Review --capture --relaxed
+```
+
+The last command uses the exact Git objects at 9dc6682. Remove `--relaxed` to hold the shape controls at their defaults. The standalone comparison uses CPU cloth. Inspect the adapter before attributing performance to hardware. The exact eye readback regression uses single-sample WebGL on Windows because repeated identical D3D11 multisampled draws varied at the eyelash edges on both revisions. The installed renderer keeps antialiasing. The profile pixel fixture accepts ImageMagick or a Pillow interpreter selected via PYTHON.
+
+For the optional full GNM Body check, first prepare the isolated [full head environment](FULL-GNM.md). Use that Python 3.12 interpreter for `python -I -B tools/gnm_body.py --download`. It verifies the downloaded weight hash and checks three synthetic identities against the full model. Subsequent runs omit `--download`. Only maintainers regenerating the statistics should add `--bake`. Keep the weight cache and any private audit arrays outside the checkout.
+
+Run the Windows fixture browser suite with `python -I -B tests/browser/run.py all` in the Companion Python environment. For live GPU measurements use `python -I -B tests/qualify.py ../reference . --states unloaded loaded generating --modes 4,10,30 --seconds 8 --runs 3` on a machine with a separate 9dc6682 reference checkout, NVIDIA tools and the configured local Studio weights. This creates a temporary private Studio session and generates synthetic text. Do not run competing captures, bypass the VRAM check or terminate other applications. Review the revision, adapter, fallback flag, sampled memory and stream counts in the JSON lines. Use [the hardware table](SELENE-RENDERING.md) for interpretation.
+
 ## Neural cloth and volumetric tissue
 
 Use a clean development checkout with Node 22.15 or newer, Playwright, Chromium and a Python environment containing NumPy and SciPy. Use the browser harness's GLIMMER_TEST_CHROMIUM variable to select an installed Chromium if needed. PYTHON can select a particular Python executable. The application and the tests use different environments.

@@ -336,7 +336,7 @@ export function viewer(host,fail){
   const blink=advancePresence(a,dt,target,gaze+orbit,vertical,mouth,held);
   const value={...m.extra,...a.face,blink,blinkLeft:exp.blink?0:blink,blinkRight:exp.blink?0:blink};
   if(live){
-   live.pose(a,look,check,held,blink);
+   live.pose(a,look,check,held,blink,true);
    renderer.render(live.scene,live.frame(camera.aspect,full,detail,yaw,check));
    return
   }

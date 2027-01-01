@@ -1,4 +1,4 @@
-import {sizeRange,shape,baseline} from './bust.js';
+import {sizeRange,shape,baseline,relaxed} from './bust.js';
 import {techniques,choices,original,describe,draft,recall} from './seam.js';
 import {teal,complete,interpret,trace,recipe,limits} from './couture.js';
 
@@ -44,12 +44,21 @@ export function mountLace(host,focus,bridge){
  const effect=add(options,'label'),motion=add(effect,'input');
  motion.type='checkbox';motion.id='studioMotion';
  effect.append(' Natural movement');
+ const style=add(body,'label'),walk=add(style,'input');
+ walk.type='checkbox';walk.id='studioWalk';
+ style.append(' Use motion capture for Walk');
+ walk.onchange=()=>{if(active)active.captured=walk.checked};
+ add(body,'small','Adapted from Bandai Namco Research Inc. · CC BY-NC 4.0 · Noncommercial use');
  const bodyNote=add(body,'small');
  const quality=add(body,'select');
  quality.id='studioSolver';quality.setAttribute('aria-label','Cloth solver');
  for(const [value,label] of [[4,'NeDO · real time (4)'],[10,'NeDO · detail (10)'],[30,'NeDO · research (30)'],[0,'XPBD · CPU']]){
   const option=add(quality,'option',label);option.value=value
  }
+ const collision=add(body,'label'),dense=add(collision,'input');
+ dense.type='checkbox';dense.id='studioDense';
+ collision.append(' Measure swept clearances · slower');
+ dense.onchange=()=>{if(active)active.physics.dense=dense.checked};
  const feedback=add(body,'small');feedback.id='solverStatus';
  const benchmark=button(body,'Measure 10 seconds','solverMeasure',measureSolver);
  let sampleTimer,reportTimer;
@@ -66,17 +75,55 @@ export function mountLace(host,focus,bridge){
  };
  function measureSolver(){
   const scene=active,s=scene.physics.stats;
+  const expired=s.expired,skipped=s.skipped;
+  const frames=[],batches=[];
+  let last,closest=Infinity,depth=0,residual=0,contact=0,uncertain=false;
+  const swept=!!scene.physics.dense;
+  let arm=0,inter=0,layerTime=0,layerResidual=0;
+  scene.physics.observe=(now,rows)=>{
+   if(last)frames.push(now-last);
+   last=now;
+   let longest=0;
+   for(const r of rows||[]){
+    if(swept){
+     if(!r.sweptBounded&&r.sweptLowMM!=null)closest=Math.min(closest,r.sweptLowMM);
+     if(r.uncertain)uncertain=true
+    }else if(!r.bounded)closest=Math.min(closest,r.minMM);
+    depth=Math.max(depth,r.penetrationMM);
+    residual=Math.max(residual,r.residualMM);
+    longest=Math.max(longest,r.durationMS)
+   }
+   contact+=rows?.durationMS??longest;
+   const cloth=scene.scene.getObjectByName('Sewn top')?.userData.cloth;
+   if(cloth){
+    arm=Math.max(arm,cloth.armDepthMM);inter=Math.max(inter,cloth.layerDepthMM);
+    layerResidual=Math.max(layerResidual,cloth.layerResidualMM);layerTime+=cloth.layerMS
+   }
+  };
+  scene.physics.onBatch=ms=>batches.push(ms);
+  function pct(a){
+   if(!a.length)return '—';
+   a.sort((a,b)=>a-b);
+   return [.5,.95].map(q=>a[Math.ceil(a.length*q)-1].toFixed(1)).join(' / ')+' ms'
+  }
   const start=performance.now(),base=s.steps,hits=s.applied,poses=s.poses,stale=s.stale;
-  benchmark.disabled=quality.disabled=true;
+  dense.disabled=benchmark.disabled=quality.disabled=true;
   clearInterval(reportTimer);
   feedback.textContent='Measuring. Keep the animation playing and this window visible.';
   sampleTimer=setTimeout(()=>{
+   scene.physics.observe=scene.physics.onBatch=null;
    if(scene!==active)return;
    const duration=(performance.now()-start)/1000;
    feedback.textContent=s.status+' · '+((s.poses-poses)/duration).toFixed(1)+' posed frames/s · '+
     (s.steps-base)+' completed batches · '+(s.applied-hits)+' panel updates · '+
-    (s.stale-stale)+' stale batches · '+(s.bytes/1048576).toFixed(1)+' MiB buffers';
-   benchmark.disabled=quality.disabled=false
+    (s.stale-stale)+' stale batches · '+(s.expired-expired)+' expired panels · '+(s.skipped-skipped)+' busy frames · '+
+    'p50 / p95 frame '+pct(frames)+' · solver '+pct(batches)+' · '+(s.bytes/1048576).toFixed(1)+' MiB buffers'+
+    (worn||top?(swept?' · swept margin lower bound ':' · nearest endpoint margin ')+
+     (Number.isFinite(closest)?closest.toFixed(3)+' mm':'outside probe range')+(uncertain?' (uncertain)':'')+
+    ' · peak deficit '+depth.toFixed(2)+' mm · residual '+residual.toFixed(2)+' mm · contact span '+contact.toFixed(1)+' ms':'')+
+    (top?' · substep arm correction '+arm.toFixed(2)+' mm · layer deficit '+inter.toFixed(2)+
+     ' mm · layer residual '+layerResidual.toFixed(2)+' mm · layer contact span '+layerTime.toFixed(1)+' ms':'');
+   dense.disabled=benchmark.disabled=quality.disabled=false
   },10000)
  }
  const saveEstimate=button(body,'Save estimated shape','studioSaveEstimate',storeShape);
@@ -119,6 +166,9 @@ export function mountLace(host,focus,bridge){
    bodyNote.textContent=saved?shapeHint:'Preview only. Could not save the body settings.'
  }
  size.oninput=resize;size.onchange=motion.onchange=storeShape;
+ button(options,'Fuller, relaxed fit','studioRelaxed',()=>{
+  displayShape({...relaxed,motion:motion.checked});return storeShape()
+ });
  button(options,'Reset body','studioReset',()=>{
   displayShape(baseline);return storeShape()
  });
@@ -127,13 +177,41 @@ export function mountLace(host,focus,bridge){
  drape.onchange=()=>{if(active&&worn)show(pattern,'Neckline updated.',false,false)};
  const inputs={},selectors={},files=[];
  let worn=false,history=[],records=[],enabled=false;
+ const atelier=add(body,'details');
+ add(atelier,'summary','Sewn top · session only');
+ add(atelier,'small','Cut two panels over the studio shirt. Ease adds width to the pattern. Grain rotates the warp relative to the vertical.');
+ const weave={};
+ for(const [key,label,values] of [
+  ['material','Fabric',[['linen','Linen'],['silk','Silk'],['knit','Knit']]],
+  ['layers','Layers',[[1,'Single'],[2,'Add cropped overlay']]],
+  ['grain','Grain',[0,-45,45,90].map(v=>[v,v+'°'])]
+ ]){
+  const title=add(atelier,'label',label),select=add(atelier,'select');
+  title.htmlFor=select.id='top-'+key;
+  for(const [v,text] of values)add(select,'option',text).value=v;
+  weave[key]=select
+ }
+ const easeLabel=add(atelier,'label','Ease'),amount=add(easeLabel,'output');
+ const ease=weave.ease=add(atelier,'input');
+ easeLabel.htmlFor=ease.id='top-ease';ease.type='range';ease.min=4;ease.max=14;ease.step=1;
+ ease.oninput=()=>{amount.value=ease.value+'%';ease.setAttribute('aria-valuetext',amount.value)};
+ function populate(cut={material:'linen',ease:8,grain:0,layers:1}){
+  for(const key of Object.keys(weave))weave[key].value=cut[key];
+  ease.oninput()
+ }
+ let top=null;
+ button(atelier,'Cut and wear top','topWear',()=>{
+  const spec={material:weave.material.value,layers:Number(weave.layers.value),grain:Number(weave.grain.value),ease:Number(ease.value)};
+  show(null,'Sewn top fitted for this preview.',false,true,spec)
+ });
  const status=add(pane,'p');status.id='sewFit';
- function show(next,label,auto=false,remember=true){
-  const clean=active.wear(next&&recipe(next),drape.checked);
-  if(remember)history=[worn?pattern:null,...history].slice(0,8);
+ function show(next,label,auto=false,remember=true,cut=null){
+  const clean=active.wear(next&&recipe(next),drape.checked,cut);
+  if(remember)history=[{look:worn?pattern:null,top},...history].slice(0,8);
+  top=cut;if(top)populate(top);
   worn=!!clean;
   const fit=active.foundation.userData.fit;
-  status.textContent=clean?[fit.parts+' attached pieces',fit.corrected+' hip points adjusted',...fit.notes].join(' · '):'Studio base layer';
+  status.textContent=clean?[fit.parts+' attached pieces',fit.corrected+' hip points adjusted',...fit.notes].join(' · '):top?fit.parts+' sewn panels · '+top.material+' · '+top.ease+'% ease · '+top.grain+'° grain':'Studio base layer';
   if(clean){
    pattern=clean;
    for(const [k,el] of Object.entries(selectors))el.value=(clean.construction??original)[k];
@@ -149,7 +227,7 @@ export function mountLace(host,focus,bridge){
  button(row,'Restore studio outfit','laceOff',()=>show(null,'Original studio outfit restored.'));
  button(row,'Undo fitting','sewUndo',()=>{
   if(!history.length)throw Error('No earlier fitting.');
-  show(history[0],'Previous fitting restored.',false,false);history.shift()
+  show(history[0].look,'Previous fitting restored.',false,false,history[0].top);history.shift()
  });
  add(pane,'p','For a similar cut, choose a clear front crop from shoulders through stocking tops. Use a plain background and saturated fabric. Rear and second front views are optional. Photos stay in this tab.');
  const picks=add(pane,'div');picks.className='laceFiles';
@@ -290,12 +368,15 @@ export function mountLace(host,focus,bridge){
   },
   attach(scene,initial=false){
    clearInterval(reportTimer);clearTimeout(sampleTimer);
-   benchmark.disabled=quality.disabled=false;
+   dense.disabled=benchmark.disabled=quality.disabled=false;
    saveEstimate.hidden=true;
+   if(active?.physics)active.physics.observe=active.physics.onBatch=null;
+   dense.checked=false;
    forget();active=scene;pane.hidden=!scene;pane.dataset.worn='false';
-   drape.checked=false;worn=false;pattern=teal;history=[];records=[];enabled=false;
+   top=null;populate();drape.checked=false;worn=false;pattern=teal;history=[];records=[];enabled=false;
    if(brief)brief.value='';
    if(!scene)return;
+   walk.checked=scene.captured;
    quality.value=String(scene.physics.stats.mode);
    report();reportTimer=setInterval(report,1000);
    let settings=baseline;

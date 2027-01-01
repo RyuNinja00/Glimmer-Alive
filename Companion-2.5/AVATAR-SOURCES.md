@@ -1,12 +1,33 @@
 # Selene • asset and build notes
 
+## GNM Body measurements
+
+[Google GNM Body v4](https://github.com/google/GNM/blob/aa3c1150a8b0ab75304cd8784a840accb5a47f0c/gnm/shape/README_BODY.md) and [model v4_0](https://huggingface.co/google/gnm-v4/tree/8d61589a34a9d2edbaf29a36bf280421f3aab632/v4_0) are licensed under Apache 2.0. The license is in [Head-NOTICE.txt](Head-NOTICE.txt). The development tool `tools/gnm_body.py` samples fixed material sections of the template, propagates 100 surface and 61 correlated skeletal components, and exports their rounded means and cross-covariances to `avatar/body-data.js`. These modified statistics contain no user measurements or original weight file. The browser uses its own fitting and retargeting code. The preview model has no trained pose correctives.
+
 ## Photo reconstruction head
 
 Selene VII uses the Google GNM v4 head as distributed in [PhotoHuman ad94dd9](https://github.com/super3/photohuman/tree/ad94dd9fba9c344b8b0df7b1be42ddc963a459fc). The reduced shape basis, expression deltas and eyelid loops are bundled in avatar/head-data.js. See [Head-NOTICE.txt](Head-NOTICE.txt) for license texts and changes. The source repository provides tools/bake_head.py to reproduce this file. The starter wardrobe model below is a separate asset.
 
 ## Animated studio example
 
-The separate studio reference, `avatar/selene-studio.png`, is an AI-generated sheet of a fictional adult. Its SHA-256 is `c53780881c0cab2adb1bab916b02b5537006a642f504d766ba01b1337dcaa5f1`. The corresponding `selene-studio.json` contains local vision output for the five crops in fitting.js. The masks use alternating zero and one run lengths, starting with zero. These two assets are a matched pair. Regenerate the measurements when changing the sheet. No participant photographs, source camera metadata from a participant, or personal fit exports are included. The following notes describe the separate editable wardrobe rig.
+The separate studio reference, `avatar/selene-studio.png`, is an AI-generated sheet of a fictional adult. Its SHA-256 is `c53780881c0cab2adb1bab916b02b5537006a642f504d766ba01b1337dcaa5f1`. The corresponding `selene-studio.json` contains local vision output for the five crops in fitting.js. The masks use alternating zero and one run lengths, starting with zero. These two assets are a matched pair. Regenerate the measurements when changing the sheet. No participant photographs, source camera metadata from a participant, or personal fit exports are included.
+
+## Studio surface and captured walk
+
+- The arm, torso and leg cross sections in `avatar/sections.js` and the hand model in `avatar/hand-data.js` use [CC0 MakeHuman / MPFB2 data](https://github.com/naver/anny/blob/8f35dc2df1c4062fd2fae86734f9705de50c0c2b/src/anny/data/mpfb2/LICENSE.md) from [Anny 0.6.2](https://pypi.org/project/anny/0.6.2/). [Anny distinguishes these assets from its code and other topologies](https://github.com/naver/anny#license). Only files under `anny/data/mpfb2/` were read. The offline converter blends the three adult reference targets equally, samples section residuals against fitted ellipses and subdivides, poses and quantizes the hand and its weights. The same template serves every fit. No personal characteristics are inferred to select a target.
+- The **captured walk** in `avatar/walk-data.js` is adapted from the [Bandai Namco Research Motiondataset](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset), © 2022 Bandai Namco Research Inc. [Walk 1](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset/blob/74ead3ba1ae4696404e6086233779f60de8bf9ef/dataset/Bandai-Namco-Research-Motiondataset-1/data/dataset-1_walk_normal_001.bvh) and [Walk 2](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset/blob/74ead3ba1ae4696404e6086233779f60de8bf9ef/dataset/Bandai-Namco-Research-Motiondataset-2/data/dataset-2_walk_normal_001.bvh) each provide one source clip. The conversion extracts joint measurements, aligns 11 complete strides by phase, averages, filters and samples the result in 48 bins. The player retargets these tracks to the current rig, blends them with gestures and adjusts for foot support and garment clearance. See [Kobayashi et al., 2023](https://arxiv.org/abs/2306.08861).
+- **Noncommercial use only for the captured motion.** The [first](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset/blob/74ead3ba1ae4696404e6086233779f60de8bf9ef/dataset/Bandai-Namco-Research-Motiondataset-1/LICENSE) and [second](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset/blob/74ead3ba1ae4696404e6086233779f60de8bf9ef/dataset/Bandai-Namco-Research-Motiondataset-2/LICENSE) dataset licenses and these adapted tracks use [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Keep the credit, original links, change notice and license with copies or further adaptations. Sharing source leaves the noncommercial condition in place. The original procedural walk remains selectable. Switching the control does not remove the data from a distributed package.
+- The velocity transition in `avatar/motion.js` adapts Daniel Holden’s [MIT spring code](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/spring.h). No Motion-Matching animation database was copied. The four-vertex bending stencil in `avatar/garment.js` adapts the [PositionBasedDynamics isometric bending implementation](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics/blob/f8bf0670f95d94cd3231fedc3777c193dc369e02/PositionBasedDynamics/XPBD.cpp). The MIT notices and motion credit ship in [Motion-LICENSES.txt](Motion-LICENSES.txt).
+
+### Reproduce the generated data
+
+From the repository root, point the following commands at the original files linked above. Both converters verify SHA-256 before reading their inputs. Use the original binary wheel and the original BVHs without changing their line endings. The Python converter requires NumPy and SciPy. Glimmer runs from the generated modules with no conversion environment, raw captures, wheels or network.
+
+```text
+python tools/sections.py anny-0.6.2-py3-none-any.whl
+node tools/gait.mjs dataset-1_walk_normal_001.bvh dataset-2_walk_normal_001.bvh
+git diff --exit-code -- Companion-2.5/avatar/sections.js Companion-2.5/avatar/hand-data.js Companion-2.5/avatar/walk-data.js
+```
 
 ## Wardrobe model
 

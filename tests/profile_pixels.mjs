@@ -16,7 +16,14 @@ for(const r of rows){
 const images={};
 for(const [i,k] of ['front','side','back','portrait','profile'].entries()){
  const [x,y,width,height]=[[0,0,383,1024],[384,0,335,1024],[720,0,392,1024],[1112,0,424,518],[1112,519,424,505]][i];
- const data=execFileSync(process.platform==='win32'?'magick':'convert',[d+'selene-studio.png','-crop',width+'x'+height+'+'+x+'+'+y,'+repage','-depth','8','rgba:-'],{maxBuffer:4000000});
+ let data;
+ try{data=execFileSync(process.platform==='win32'?'magick':'convert',[d+'selene-studio.png','-crop',width+'x'+height+'+'+x+'+'+y,'+repage','-depth','8','rgba:-'],{maxBuffer:4000000})}
+ catch(error){
+  if(error.code!=='ENOENT'||!process.env.PYTHON)throw error;
+  const read='from PIL import Image; import sys; im=Image.open(sys.argv[1]); sys.stdout.buffer.write(im.crop(tuple(map(int,sys.argv[2:]))).convert("RGBA").tobytes())';
+  data=execFileSync(process.env.PYTHON,['-I','-B','-c',read,d+'selene-studio.png',x,y,x+width,y+height].map(String),{maxBuffer:4000000})
+ }
+ assert.equal(data.length,width*height*4);
  images[k]={width,height,data}
 }
 globalThis.document={createElement(){return {getContext(){let item;return {drawImage(x){item=x},getImageData(){return item}}}}}};

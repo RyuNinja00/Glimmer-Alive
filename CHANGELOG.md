@@ -1,5 +1,11 @@
 # Release history
 
+## Selene VIII • body fitting and captured motion
+
+- Added a separate activewear avatar from standing photos, optional static GLB measurements, GNM Body v4 shape estimation, clothing allowances and reversible proportion adjustments. Existing full head files remain usable with their matching crops.
+- Revised the connected studio mesh, hands, hair, skin, eyes, tissue and knit surface. Added an optional fuller shape, smooth pose changes and a captured walk with foot contact. See [asset terms](Companion-2.5/AVATAR-SOURCES.md).
+- Added a sewn top and optional overlay, swept contact measurements, WebGPU cloth worker and a matched comparison tool. The Windows download keeps the existing app folder, launcher, Chat dependency boundary and profile format.
+
 ## Selene VIII • continuous contact and independent drape
 
 The studio now checks for collisions during cloth substeps, including folds in the pleats and contact with moving fingers. An optional neckline drapes over the fitted layer and chest bow. The neckline is session-only. Existing patterns and user profiles keep their format. The local tissue solver now recomputes nonlinear stress on every iteration. The [rendering guide](docs/SELENE-RENDERING.md) explains the geometry covered, test results and remaining limitations.

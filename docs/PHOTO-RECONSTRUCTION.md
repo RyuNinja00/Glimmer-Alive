@@ -1,5 +1,15 @@
 # Photo reconstruction in Glimmer Alive
 
+## Angled photos and a separate body
+
+Choose **Fit a separate avatar from angled photos**. Use one front and one side standing shot with visible shoulders, knees and ankles. Separate the hands from the waist if possible. Add a face close-up and optionally another angle in Profile. A long skirt, heels, rotated hips or hidden knees reduce confidence. The estimator normalizes height to the 1.72 m animation rig. It cannot infer real-world dimensions or recover hidden anatomy from a silhouette.
+
+The browser corrects pose and estimates sections of the body inside the clothing. Set upper and lower allowances separately. **Add GLB reference** accepts an upright static triangle mesh, up to 96 MiB, with visible legs. Mesh measurements are optional. There is no GLB texture or animation import on this path. The code rejects external resources and compressed or unsupported geometry. Use Remove GLB to return to the photo evidence.
+
+**GNM Body v4** is on by default for this path. Uncheck to compare the direct fit. The GNM prior estimates missing depth and correlated changes in shape, especially where the legs overlap. The existing avatar mesh receives the estimated proportions and cross sections. Strong observations keep more influence and manual adjustments are applied last. Select **Replace animation** to update the preview. The separate figure wears activewear. Its measurements, face images, reference mesh and adjustments stay out of saved profiles. Keep any exported head source and fit files private. A matching full head can be re-used across body adjustments without a second head solve.
+
+The original level-photo, studio, saved wardrobe and imported VRM paths remain available. Full GNM Head still uses its own optional installation. GNM Body conditional fitting runs locally without a second install or an inference server.
+
 Selene VIII development branch • [Full GNM fitting](FULL-GNM.md) • [Anatomical head implementation and source review](ANATOMY.md)
 
 ## What to expect

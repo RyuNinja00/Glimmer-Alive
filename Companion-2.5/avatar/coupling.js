@@ -3,21 +3,76 @@
 // One outstanding batch, no waiting on WebGPU in the render loop.
 import {engine} from './nedo.js';
 
-function layout(parts){
- const edges=[],ranges=[];
- let count=0;
- for(const s of parts){
-  const lists=Array.from(s.mass,()=>[]);
-  for(let j=0;j<s.rest.length;j++){
-   const a=s.pairs[2*j],b=s.pairs[2*j+1],length=s.rest[j];
-   if(length<1e-6)continue;
-   const k=1/s.compliance[j],msg=s.graph[j];
-   lists[a].push(b+count,length,k,msg);lists[b].push(a+count,length,k,msg)
-  }
-  for(const list of lists){ranges.push(edges.length/4,list.length/4);edges.push(...list)}
-  count+=lists.length
+// WebGPU map callbacks on a saturated render thread can run several
+// frames late. Dispatch and map in a local module worker where possible.
+async function backendForScene(allowSoftware){
+ if(allowSoftware||!globalThis.Worker||!import.meta.url.startsWith('http'))return engine(allowSoftware);
+ let worker,request,graph,failed=false;
+ function stop(reason){
+  failed=true;worker?.terminate();request?.reject(Error(reason));request=null
  }
- return {parts:parts.slice(),edges:new Float32Array(edges),nodes:new Float32Array(count*20),ranges}
+ function send(data,transfer=[]){
+  if(failed||request)return Promise.reject(Error('Cloth worker unavailable'));
+  return new Promise((resolve,reject)=>{
+   request={resolve,reject};
+   worker.postMessage(data,transfer)
+  })
+ }
+ try{
+  worker=new Worker(new URL('./neural-worker.js',import.meta.url),{type:'module',name:'Selene cloth'});
+  worker.onerror=()=>stop('Cloth worker failed');
+  worker.onmessageerror=()=>stop('Invalid worker response');
+  worker.onmessage=({data})=>{
+   if(data.error)return stop(data.error);
+   request?.resolve(data);request=null
+  };
+  const {name}=await send({init:true});
+  const gpu={name,memory:0,async solve(nodes,edges,mode){
+   const data=await send({nodes,edges:graph===edges?null:edges,mode},[nodes.buffer]);
+   graph=edges;
+   gpu.memory=data.memory;gpu.kernelMS=data.kernelMS;gpu.workerMS=data.workerMS;
+   return data
+  },destroy(){stop('Closed')}};
+  return gpu
+ }catch{
+  stop('Worker unavailable');
+  return engine(false)
+ }
+}
+
+// CSR adjacency in material-link order. A newly cut or relaxing panel
+// can change the number and lengths of links without changing topology.
+function layout(parts){
+ const count=parts.reduce((n,s)=>n+s.mass.length,0);
+ const ranges=new Uint32Array(2*count),at=new Uint32Array(count);
+ let offset=0,size=0;
+ for(const s of parts){
+  for(let j=0;j<s.rest.length;j++)if(s.rest[j]>=1e-6){
+   ranges[2*(s.pairs[2*j]+offset)+1]++;
+   ranges[2*(s.pairs[2*j+1]+offset)+1]++
+  }
+  offset+=s.mass.length
+ }
+ for(let i=0;i<count;i++){
+  at[i]=ranges[2*i]=size;size+=ranges[2*i+1]
+ }
+ const edges=new Float32Array(size*4);
+ offset=0;
+ for(const s of parts){
+  for(let j=0;j<s.rest.length;j++)if(s.rest[j]>=1e-6){
+   const a=offset+s.pairs[2*j],b=offset+s.pairs[2*j+1];
+   const i=4*at[a]++,k=4*at[b]++;
+   edges[i]=b;edges[k]=a;
+   edges[i+1]=edges[k+1]=s.rest[j];
+   edges[i+2]=edges[k+2]=1/s.compliance[j];
+   edges[i+3]=edges[k+3]=s.graph[j]
+  }
+  offset+=s.mass.length
+ }
+ return {parts:parts.slice(),versions:parts.map(s=>s.version),edges,nodes:new Float32Array(count*20),ranges}
+}
+function changed(batch){
+ return batch.parts.some((s,i)=>s.version!==batch.versions[i])
 }
 function encode({parts,nodes,ranges}){
  let j=0;
@@ -76,7 +131,7 @@ function accept(batch,delta,time){
 }
 
 export function coupling(){
- const stats={status:'Physics fallback',steps:0,applied:0,ms:0,particles:0,mode:4,poses:0,bytes:0,stale:0};
+ const stats={status:'Physics fallback',steps:0,applied:0,ms:0,particles:0,mode:4,poses:0,bytes:0,cancelled:0,stale:0,expired:0,skipped:0,kernelMS:null,workerMS:null,acceptedTotal:0};
  let gpu,batch,pending,initializing,epoch=0,disposed=false,key,last,parts=[],record=false;
  function reset(){
   epoch++;
@@ -96,7 +151,7 @@ export function coupling(){
   if(!gpu){
    stats.status='Loading NeDO';
    try{
-    initializing??=backend??engine(allowSoftware);
+    initializing??=backend??backendForScene(allowSoftware);
     const ready=await initializing;initializing=null;
     if(disposed){ready.destroy();return}
     gpu=ready
@@ -108,6 +163,7 @@ export function coupling(){
   if(!held)stats.poses++;
   if(held||pose!==key||!(time>=last&&time-last<=.14))reset();
   record=!!gpu&&!!stats.mode&&!held&&!pending&&time>last;
+  if(pending&&!held&&time>last)stats.skipped++;
   parts=[];key=pose;last=held?undefined:time
  }
  function collect(s){
@@ -116,17 +172,23 @@ export function coupling(){
  function submit(){
   if(!record||!parts.length)return;
   const token=epoch,time=last,start=performance.now();
-  if(!batch||parts.length!==batch.parts.length||parts.some((v,i)=>v!==batch.parts[i]))batch=layout(parts);
+  if(!batch||changed(batch)||parts.length!==batch.parts.length||parts.some((v,i)=>v!==batch.parts[i]))batch=layout(parts);
   const job=batch;
   encode(job);
   stats.particles=job.nodes.length/20;
-  pending=gpu.solve(job.nodes,job.edges,stats.mode).then(delta=>{
-   if(token!==epoch||disposed)return;
-   stats.ms=performance.now()-start;stats.bytes=gpu.memory;stats.steps++;
-   if(last-time>.09){stats.stale++;return}
-   Object.assign(stats,accept(job,delta,time))
-  }).catch(e=>{if(!disposed)failed(e)}).finally(()=>{pending=null})
+  pending=gpu.solve(job.nodes,job.edges,stats.mode).then(packet=>{
+   if(token!==epoch||disposed){stats.cancelled++;return}
+   // The worker returns ownership of the exact inputs for the energy
+   // check. The direct engine already has them on this thread.
+   if(packet.nodes)job.nodes=packet.nodes;
+   const delta=packet.result??packet;
+   stats.kernelMS=gpu.kernelMS??null;stats.workerMS=gpu.workerMS??null;
+   stats.ms=performance.now()-start;stats.bytes=gpu.memory;stats.steps++;api.onBatch?.(stats.ms);
+   if(last-time>.09||changed(job)){stats.stale++;return}
+   Object.assign(stats,accept(job,delta,time));stats.acceptedTotal+=stats.accepted
+  }).catch(e=>{if(!disposed&&epoch===token)failed(e);else stats.cancelled++}).finally(()=>{pending=null})
  }
- return {enable,reset,stats,collect,begin,submit,get pending(){return pending},
-  dispose(){disposed=true;reset();gpu?.destroy();gpu=null}}
+ const api={enable,reset,stats,collect,begin,submit,get pending(){return pending},
+  dispose(){disposed=true;reset();gpu?.destroy();gpu=null}};
+ return api
 }

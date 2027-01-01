@@ -1,5 +1,11 @@
 # Selene • development build
 
+## A separate photo avatar
+
+Choose **Fit a separate avatar from angled photos** in Fit from photos. Supply standing front and side views that include knees and ankles, a clear portrait and optionally another portrait. The local vision pack is required for new photos. Review clothing fit and toggle **Use GNM Body v4 for proportions and contours** to compare against the direct estimate. **Add GLB reference** accepts a static, uncompressed standing mesh. Use **Adjust proportions** for the waist, hip level, knee, thigh and calf. **Replace animation** applies changes to the preview. **Return to wardrobe** leaves all saved characters intact. Treat the fit as a private, session-only approximation.
+
+In the bundled example, try **Use motion capture for Walk**, **Fuller, relaxed fit** or **Cut and wear top**. Shape controls can be saved with Selene. The cut and optional second layer are temporary. **Measure swept clearances** enables extra work and reports distances and durations. Turn it off for normal playback. Motion data is for noncommercial use under CC BY-NC 4.0.
+
 ## Selene Atelier on the studio example
 
 Open **Fit from photos** on the bundled Selene model. Select **Try the studio example**, then expand **Selene Atelier**. Try **Wear Obsession teal**, switch to **Reach**, and drag to inspect the wrists, shoulders and back. **Restore studio outfit** switches to sportswear on the same underlying figure. **Return to wardrobe** releases the reconstruction.

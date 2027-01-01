@@ -1,5 +1,13 @@
 # Proposed development after 2.5
 
+## Next checks after the GNM Body pass
+
+1. Validate predictions against held-out calibrated front, side and oblique views and known dimensions. Track uncertainty in hip height and thigh depth under loose clothing. Compare a native GNM surface against the connected wardrobe mesh with identical motion and clothing. Retain the latter while native neckline, wrist, seated and wardrobe bindings need work.
+2. Repeat the loaded Windows GPU matrix after freeing enough VRAM. Track late panel corrections separately from stale batches and repeat with concurrent speech. Measure high-speed hands and seated contact with the optional dense checks enabled.
+3. Validate material parameters with measured fabric and soft-tissue traces. Extend independent construction beyond the sewn torso and overlay. Map imported rigs only after verifying their units, topology and joint frames.
+
+The earlier planning notes below record the original development sequence.
+
 ## Selene VIII follow-up
 
 Prioritize the [motion and contact handoff](HANDOFF.md) for the next simulation pass. Measure the Windows GPU budget, test smoothly blended poses and dense inter-panel clearance, then validate material parameters before expanding the free-panel system to new garments.

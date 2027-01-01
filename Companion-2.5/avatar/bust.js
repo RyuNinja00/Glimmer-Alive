@@ -1,4 +1,4 @@
-import {solid} from './tissue.js';
+import {solid,surfaceModes,projectLoad} from './tissue.js';
 // Secondary motion in the local frame of the upper chest. Lengths are
 // metres, time is seconds and size is relative to the authored projection.
 import {Vector3,Quaternion} from './three.js';
@@ -6,6 +6,9 @@ import {clamp} from './rebuild.js';
 
 export const sizeRange=[50,145];
 export const baseline={size:100,motion:true,width:0,drop:0,fullness:0,spacing:0};
+// Relative studio fit. Keep the five saved integer controls and the
+// user's motion preference independent of the pattern and personal fit.
+export const relaxed={...baseline,size:128,width:35,drop:48,fullness:26,spacing:6};
 export function shape(input){
  if(!Number.isInteger(input?.size)||input.size<sizeRange[0]||input.size>sizeRange[1]||typeof input.motion!=='boolean')
   throw Error('Choose a bust size within the studio range.');
@@ -22,19 +25,24 @@ function particle(sign){
  return {sign,previous:new Vector3(),anchor:new Vector3(),speed:new Vector3(),offset:new Vector3(),velocity:new Vector3(),delta:new Vector3()}
 }
 
-export function dynamics(bone){
+export function dynamics(bone,field){
  const sides=[particle(-1),particle(1)],inverse=new Quaternion();
  const point=new Vector3(),sample=new Vector3(),velocity=new Vector3(),force=new Vector3(),gravity=new Vector3();
- let model=solid(baseline);
- for(const b of sides)b.tissue=model.state();
+ function build(settings){
+  for(const b of sides){
+   const model=solid(settings,{side:b.sign});
+   b.tissue=model.state();b.rx=model.rx;b.ry=model.ry
+  }
+ }
+ build(baseline);
  let current=baseline,last,interval=0,priorInterval=0,pose,support=1.18,tension=0;
  function sync(){
   const amount=current.size/100-1;
   for(const b of sides){
    // Values are controls for a continuous rest field in metres, not cup sizes.
-   b.rx=model.rx;b.ry=model.ry;
    b.girth=.105*amount+.00034*current.width;
-   b.height=.174*amount;
+   // Larger sizes add length through the lower arc as well as depth.
+   b.height=(amount>0?.35:.174)*amount;
    b.full=.015*amount+.00014*current.fullness;
    b.delta.set(b.sign*(.009*amount+.000047*current.spacing),
     -.027*amount-.000088*current.drop,.059*amount).add(b.offset)
@@ -75,7 +83,8 @@ export function dynamics(bone){
      force.applyQuaternion(inverse);
     }
     b.speed.copy(velocity);
-    force.add(gravity).clampLength(0,4);
+    // A sharp pose change should not suppress gravitational settling.
+    force.clampLength(0,4).add(gravity).clampLength(0,9.81);
     b.tissue.integrate(dt,force,support+tension);
     b.offset.fromArray(b.tissue.q)
    }
@@ -87,8 +96,7 @@ export function dynamics(bone){
  return {step,sides,get settings(){return {...current}},
   set(settings){
    const value=shape(settings);
-   model=solid(value);current=value;
-   for(const b of sides)b.tissue=model.state();
+   build(value);current=value;
    reset()
   },
   load(strain){tension=.10*clamp(strain*9)},
@@ -96,17 +104,19 @@ export function dynamics(bone){
   // Galerkin basis. Lump 0.2 kg/m² over a 20 x 17 mm pattern cell.
   contact(x,y,z,fx,fy,fz){
    if(!current.motion||last===undefined||y<1.15||y>1.355||z<.07||Math.abs(x+.01)>.136)return;
-   const side=sides[+(x>-.01)],u=(x+.01-.070*side.sign)/model.rx,w=(y-1.237)/model.ry;
-   const weight=clamp(1.22-.62*(u*u+w*w));
-   if(weight===0)return;
-   sample.set(fx,fy,fz).applyQuaternion(inverse).clampLength(0,85).multiplyScalar(-.000068*weight);
-   const a=side.tissue.external;
-   for(let k=0;k<3;k++){
-    const f=sample.getComponent(k);
-    a[k]+=f;a[k+3]+=f*u;a[k+6]+=f*w
+   const t=clamp((x+.055)/.09),s=t*t*(3-2*t);
+   const w=field?field.spread(x,y,z):1,q=field?field.bustWeight(x,y,z):1;
+   if(!w&&!q)return;
+   sample.set(fx,fy,fz).applyQuaternion(inverse).clampLength(0,85).multiplyScalar(-.000068);
+   for(const b of sides){
+    const a=b.sign<0?1-s:s;
+    if(!a)continue;
+    const u=(x+.01-.070*b.sign)/b.rx,v=(y-1.237)/b.ry;
+    projectLoad(b.tissue.external,u,v,sample.x*w*a,sample.y*w*a,sample.z*q*a)
    }
   },
   garment(plan){
+   for(const b of sides)b.tissue.external.fill(0);
    tension=0;
    support=!plan?1.18:plan.bodice==='corset'?1.43:
     ['straps','one_shoulder'].includes(plan.neckline)?1:plan.textile==='rib'?1.24:1.1
@@ -118,10 +128,11 @@ export function dynamics(bone){
 // A shared material chart means lace, lining and activewear advect with skin.
 export function bindBust(g,depth,weight){
  const {position:p,normal:n}=g.attributes;
+ const source=g.attributes.skinPoint||p;
  const indices=[],coeff=[];
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-  if(y<=1.14||y>=1.39||Math.abs(x+.010)>.145||z<-.035)continue;
+  const x=source.getX(i),y=source.getY(i),z=source.getZ(i);
+  if(y<=1.073||y>=1.431||Math.abs(x+.010)>.145||z<-.035)continue;
   const h=.0005,w=weight(x,y,z),q=depth(x,y,z);
   if(w<=0&&q<=0)continue;
   const qx=(depth(x+h,y,z)-depth(x-h,y,z))/(2*h);
@@ -135,7 +146,8 @@ export function bindBust(g,depth,weight){
  }
  const ids=new Uint32Array(indices),map=new Float32Array(coeff);
  const positions=new Float32Array(ids.length*3),normals=positions.slice();
- const previous=new Float64Array(21),tilt=new Float64Array(12);
+ const previous=new Float64Array(39),tilt=new Float64Array(30);
+ const left=new Float64Array(9),right=left.slice();
  function capture(){
   const v=p.array,m=n.array;
   for(let i=0;i<ids.length;i++)for(let j=0;j<3;j++){
@@ -148,8 +160,8 @@ export function bindBust(g,depth,weight){
   const {girth,height,full}=sides[0];
   const a=sides[0].delta,b=sides[1].delta;
   let changed=false;
-  for(let j=0;j<12;j++){
-   tilt[j]=sides[j<6?0:1].tissue.q[3+j%6];
+  for(let j=0;j<30;j++){
+   tilt[j]=sides[j<15?0:1].tissue.q[3+j%15];
    if(tilt[j]!==previous[j+9])changed=true
   }
   if(!changed&&previous[0]===a.x&&previous[1]===a.y&&previous[2]===a.z&&
@@ -162,13 +174,18 @@ export function bindBust(g,depth,weight){
   const flat=!tilt.some(Boolean)&&a.lengthSq()+b.lengthSq()===0&&!girth&&!height&&!full;
   for(let i=0;i<ids.length;i++){
    const k=ids[i],r=3*i,c=12*i,A=map[c],B=map[c+1],C=map[c+6],D=map[c+7];
-   const w=A+B,dy=positions[r+1]-1.237,t=Math.tanh(-dy/.054);
-   const dx=(positions[r]+.010)*girth,h=dy*height,f=t*full;
+   const ref=source===p?positions:source.array,index=source===p?r:k;
+   const w=A+B,dy=ref[index+1]-1.237,t=Math.tanh(-dy/.054);
+   const dx=(ref[index]+.010)*girth,h=dy*height,f=t*full;
    const rx=sides[0].rx,ry=sides[0].ry;
-   const u=(positions[r]+.080)/rx,vv=dy/ry,l=(positions[r]-.060)/rx;
-   const lx=a.x+dx+tilt[0]*u+tilt[3]*vv,rx1=b.x+dx+tilt[6]*l+tilt[9]*vv;
-   const ly=a.y+h+tilt[1]*u+tilt[4]*vv,ry1=b.y+h+tilt[7]*l+tilt[10]*vv;
-   const lz=a.z+f+tilt[2]*u+tilt[5]*vv,rz1=b.z+f+tilt[8]*l+tilt[11]*vv;
+   const u=(ref[index]+.080)/rx,vv=dy/ry,l=(ref[index]-.060)/rx;
+   if(A||C)surfaceModes(sides[0].tissue.q,u,vv,left,false);
+   else left.fill(0);
+   if(B||D)surfaceModes(sides[1].tissue.q,l,vv,right,false);
+   else right.fill(0);
+   const lx=a.x+dx+left[0],rx1=b.x+dx+right[0];
+   const ly=a.y+h+left[1],ry1=b.y+h+right[1];
+   const lz=a.z+f+left[2],rz1=b.z+f+right[2];
    v[k]=positions[r]+lx*A+rx1*B;
    v[k+1]=positions[r+1]+ly*A+ry1*B;
    v[k+2]=positions[r+2]+lz*C+rz1*D;
@@ -177,12 +194,12 @@ export function bindBust(g,depth,weight){
    // Cofactor of the local deformation gradient. Preserve the separate
    // reach corrective and avoid recalculating the entire body's normals.
    const ax=map[c+2],bx=map[c+3],ay=map[c+4],by=map[c+5];
-   const xx=1+lx*ax+rx1*bx+w*girth+(tilt[0]*A+tilt[6]*B)/rx;
-   const xy=lx*ay+rx1*by+(tilt[3]*A+tilt[9]*B)/ry;
-   const yx=ly*ax+ry1*bx+(tilt[1]*A+tilt[7]*B)/rx;
-   const yy=1+ly*ay+ry1*by+w*height+(tilt[4]*A+tilt[10]*B)/ry;
-   const zx=lz*map[c+8]+rz1*map[c+9]+(tilt[2]*C+tilt[8]*D)/rx;
-   const zy=lz*map[c+10]+rz1*map[c+11]+(tilt[5]*C+tilt[11]*D)/ry-(C+D)*full*(1-t*t)/.054;
+   const xx=1+lx*ax+rx1*bx+w*girth+(left[3]*A+right[3]*B)/rx;
+   const xy=lx*ay+rx1*by+(left[6]*A+right[6]*B)/ry;
+   const yx=ly*ax+ry1*bx+(left[4]*A+right[4]*B)/rx;
+   const yy=1+ly*ay+ry1*by+w*height+(left[7]*A+right[7]*B)/ry;
+   const zx=lz*map[c+8]+rz1*map[c+9]+(left[5]*C+right[5]*D)/rx;
+   const zy=lz*map[c+10]+rz1*map[c+11]+(left[8]*C+right[8]*D)/ry-(C+D)*full*(1-t*t)/.054;
    const X=yy*x-yx*y+(yx*zy-zx*yy)*z,Y=xx*y-xy*x+(xy*zx-xx*zy)*z,Z=(xx*yy-xy*yx)*z;
    const inv=1/Math.sqrt(X*X+Y*Y+Z*Z);
    m[k]=X*inv;m[k+1]=Y*inv;m[k+2]=Z*inv

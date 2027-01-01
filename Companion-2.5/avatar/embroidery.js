@@ -64,29 +64,33 @@ function embroidery(){
 const vert=`
  #include <common>
  #include <skinning_pars_vertex>
- attribute vec4 cut;
+ attribute vec4 cut,digit;
+ varying vec4 nail;
  attribute vec2 weave;
- attribute float ease;
+ attribute float ease,bridge;
  attribute vec3 skinPoint,joinTint;
  varying vec3 tissue,collar;
  varying vec2 folds;
  uniform bool outer;
  uniform sampler2D foldMap;
  varying vec4 pattern;
- varying vec3 norm;
+ varying vec3 norm,viewMM;
  void main(){
-  pattern=cut;tissue=skinPoint*1000.;collar=joinTint;
+  nail=digit;pattern=cut;tissue=skinPoint*1000.;collar=joinTint;
   vec4 cloth=texture2D(foldMap,weave);
   folds=vec2(cloth.r*6.375,cloth.a-.502);
   if(outer)pattern.xy+=(cloth.gb-.502)*17.*ease;
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
+  boneMatY+=(boneMatZ-boneMatY)*bridge;
   #include <skinnormal_vertex>
   #include <begin_vertex>
   if(outer)transformed+=normal*(.00085+folds.x*.001)*ease;
   #include <skinning_vertex>
   norm=normalMatrix*objectNormal;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+  vec4 eyePosition=modelViewMatrix*vec4(transformed,1.);
+  viewMM=1000.*eyePosition.xyz;
+  gl_Position=projectionMatrix*eyePosition;
  }`;
 
 const frag=`
@@ -98,7 +102,7 @@ const frag=`
  ${dermis}
  uniform float strap,opening,plunge,waist,band,back,flower;
  varying vec4 pattern;
- varying vec3 norm;
+ varying vec3 norm,viewMM;
  float aa;
  float inside(float d){return 1.-smoothstep(-aa,aa,d);}
  float stroke(float d,float w){return inside(abs(d)-w);}
@@ -234,7 +238,7 @@ const frag=`
    float attachment=-86.+30.*smoothstep(0.,78.,abs(x));
    c=mix(c,ribbon(x-91.,6.),inside(d)*inside(y-attachment));
   }
-  bool arm=zone>.5&&zone<1.5&&(y> -76.||x>198.);
+  bool arm=zone>.5&&zone<1.5&&(y> -60.||x>211.);
   bool thigh=zone>=1.5;
   if(thigh&&y< -99.&&stockings!=0){
    c=skin;cover=stockings==1?inside(y+band):0.;
@@ -320,24 +324,109 @@ export function textile(p,tone,plan){
 export function activewear(tone){
  return new T.ShaderMaterial({uniforms:{tone:{value:tone.tone},grain:{value:tone.grain},density:{value:tone.density}},side:T.DoubleSide,vertexShader:vert,fragmentShader:`
  varying vec4 pattern;
- varying vec3 norm;
+ varying vec3 norm,viewMM;
  uniform bool outer;
  varying vec2 folds;
  ${dermis}
  void main(){
-  float h=pattern.y;
-  bool arm=pattern.w>.5&&pattern.w<1.5&&(h> -76.||abs(pattern.z)>198.);
+  // Both layers share the same sleeve and neck cut. Pattern slip can
+  // move the knit grain, but must never expose a strip at the shoulder.
+  float h=tissue.y-894.,x=abs(tissue.x+10.),a=pattern.x;
+  bool arm=pattern.w>.5&&pattern.w<1.5&&(h> -60.||x>211.);
   vec3 skin=pigment(),c=skin;
-  float cover=0.;
-  cover=arm?step(342.,h):step(h,524.);
-  if(arm?h>342.:h>45.&&h<524.)c=vec3(.018,.064,.078);
-  if(!arm&&h<=45.)c=vec3(.025,.029,.063);
   vec3 n=normalize(norm);
-  c*=.73+.41*dot(n,normalize(vec3(-.5,.8,.84)))+.12*n.z;
+  if(!gl_FrontFacing)n=-n;
+  vec3 light=normalize(vec3(-.5,.8,.84));
+  float aa=clamp(.58*fwidth(h),.48,3.);
+  float collar=546.-6.*smoothstep(2.,32.,tissue.z)+.0018*x*x;
+  float sleeve=346.+.052*(x-185.)+1.3*sin(.042*a);
+  float neckEdge=max(collar-h,x-61.);
+  float armEdge=arm?h-sleeve:255.;
+  float edge=min(armEdge,neckEdge);
+  float hem=h-28.-3.*sin(a*.032)-2.*sin(.045*pattern.z);
+  float cover=smoothstep(-aa,aa,edge);
+  float pants=arm?0.:1.-smoothstep(-aa,aa,hem);
+  float cuff=tissue.y-146.+1.6*sin(.083*tissue.x+.031*tissue.z);
+  float welt=tissue.y-113.+.086*(tissue.z+32.)-2.1*cos(.081*tissue.x);
+  float sock=1.-smoothstep(-aa,aa,welt);
+  cover*=max(sock,smoothstep(-aa,aa,cuff));
+  vec3 base=mix(vec3(.0135,.047,.059),vec3(.020,.0225,.048),pants);
+  base=mix(base,vec3(.021,.019,.022),sock);
+  // Raglan, turned edges and two rows of topstitching move with the yarn.
+  float raglan=abs(x-44.-.94*(523.-h)+.0021*pow(abs(523.-h),2.));
+  float shoulder=smoothstep(360.,407.,h)*(1.-smoothstep(496.,524.,h));
+  float binding=h>480.?20.:11.;
+  float dist=min(abs(edge-binding),min(abs(hem-8.),abs(cuff-12.)));
+  dist=min(dist,abs(dist-3.4));
+  float stitches=(.63+.37*cos(a*2.61))*(1.-smoothstep(.3,1.2+aa,dist));
+  base*=1.-.29*(1.-smoothstep(0.,2.+aa,dist))+.15*stitches;
+  base*=1.-.19*(1.-smoothstep(0.,binding,edge));
+  base*=1.+shoulder*(.12*exp(-.23*pow(abs(raglan-3.),2.))-.33*exp(-.51*raglan*raglan));
+  float turn=sin(pattern.z*.023+h*.011);
+  float back=smoothstep(0.,70.,-tissue.z);
+  float side=smoothstep(40.,138.,x);
+  float bias=sin(.036*pattern.z+.01*h);
+  float waist=smoothstep(24.,72.,h)*(1.-smoothstep(214.,282.,h));
+  float knee=exp(-pow(abs((h+399.)/55.),2.));
+  float ankle=exp(-pow(abs((cuff-31.)/26.),2.));
+  // Fine folds ride on the displacement and slip of the fitted sheet.
+  // Break up the lines at changes of bias. Use a continuous physical
+  // length over both sides of the back seam.
+  float q=pattern.z+.21*tissue.z;
+  float foldH=h+7.*sin(q*.019+.01*h)+6.*cos(.025*h-.012*q)+turn*4.;
+  float tension=clamp(1.-3.*folds.y+.14*folds.x,.68,1.44);
+  float amplitude=arm?.18*exp(-pow(abs((h-360.)/22.),2.)):
+   waist*(.28+.8*side+1.17*back)+.51*knee*(.39+.72*back)+.34*ankle;
+  amplitude*=tension*(.85+.21*bias+.12*cos(q*.063));
+  float phase=.236*foldH+.87*sin(.047*h+.013*q)+.006*q;
+  float swell=sin(phase)+.36*sin(phase*2.-.87)+.15*sin(phase*3.-1.);
+  float ridge=amplitude*(swell+.41*sin(foldH*.357-.069*tissue.z));
+  float toe=tissue.z-111.-.034*pow(abs(x-125.),2.)*.19;
+  float seam=abs(x-1.2);
+  float hemRoll=exp(-pow(abs((hem-6.)/4.),2.));
+  float soleLine=abs(welt+12.);
+  float piping=min(soleLine,abs(toe));
+  float relief=.82*ridge+.6*hemRoll-.34*exp(-.45*dist*dist)
+    +.36*shoulder*exp(-.22*raglan*raglan)+sock*.32*exp(-.14*piping*piping)
+    -.41*pants*exp(-.14*seam*seam);
+  float weave=mottling(tissue*1.13)*.19+mottling(tissue*.164)*.086;
+  vec2 yarn=vec2(a+8.*turn,pattern.y+2.*bias)*8.4;
+  float wale=sin(yarn.x)*(.3+.7*cos(yarn.y));
+  weave+=.16*wale*(1.-smoothstep(1.,4.,length(fwidth(yarn))));
+  // Surface gradient of a height field (Mikkelsen 2020). Differentiate
+  // before any cutout. Clamp a near-silhouette shading normal, without
+  // adding fictitious volume to the contact surface.
+  vec3 dx=dFdx(viewMM),dy=dFdy(viewMM);
+  vec3 a0=cross(dy,n),a1=cross(n,dx);
+  float det=dot(dx,a0);
+  vec3 grad=(a0*dFdx(relief)+a1*dFdy(relief))*sign(det)/max(.0001,abs(det));
+  vec3 clothNormal=normalize(n-grad*min(1.,.64/max(.0001,length(grad))));
+  float rim=pow(1.-clamp(clothNormal.z,0.,1.),3.);
+  float diffuse=dot(light,clothNormal);
+  float sheen=pow(max(0.,dot(clothNormal,normalize(light+vec3(0.,0.,1.)))),18.);
+  float foldShade=clamp(.13*ridge,-.24,.08);
+  base*=max(.31,.50+.54*diffuse+.14*n.z+weave+foldShade);
+  base+=vec3(.005,.008,.011)*(sheen+.68*rim);
+  if(!arm){
+   float tuck=exp(-pow(abs((h-277.)/33.),2.))*smoothstep(32.,102.,tissue.z);
+   base*=1.-.22*tuck;
+   base*=1.-pants*(.24*exp(-.30*seam*seam)+.13*exp(-.18*abs(cuff-1.)));
+   base*=1.-.24*exp(-abs(hem+2.)*.28);
+   base*=1.-sock*(.24*exp(-soleLine*.32)+.58*exp(-tissue.y*.087)
+       +.18*exp(-abs(toe)*.38)+.12*exp(-abs(welt)*.25));
+  }
+  float pit=exp(-pow(abs((x-136.)/26.),2.)-pow(abs((h-330.)/68.),2.));
+  float occlusion=(1.-.41*pit)*(1.-.20*exp(-abs(h-526.)*.03)*(1.-smoothstep(38.,62.,x)));
+  float skinDiffuse=.56+.42*dot(n,light)+.12*n.z;
+  vec3 scatter=vec3(.064,.021,.014)*max(0.,.22-dot(n,light));
+  float under=max(exp(-abs(cuff)*.18),exp(-abs(welt)*.21));
+  skin*=vec3(.97,.945,.90)*(1.-.27*under);
+  c=mix(skin*skinDiffuse+scatter,base,cover)*occlusion;
+  c*=1.-.24*exp(-abs(edge+1.)*.22);
   if(outer){
    if(cover<.52)discard;
    vec2 slope=vec2(dFdx(folds.x),dFdy(folds.x))/max(.6,length(fwidth(tissue))*.55);
-   c*=clamp(1.+dot(slope,vec2(.47,-.65))+.12*folds.y,.73,1.24);
+   c*=clamp(1.+dot(slope,vec2(.47,-.65))+.11*folds.y,.73,1.24);
   }
   gl_FragColor=vec4(max(mix(joinLight(c,n),c,cover),vec3(.001)),1.);
   #include <colorspace_fragment>

@@ -1,5 +1,13 @@
 # Start here in a new development chat
 
+## Current work on dev/realistic-human
+
+Compare with `9dc6682`. Use [angled photo fitting](PHOTO-RECONSTRUCTION.md) to create a separate avatar. Compare GNM Body on and off with the same full head. Use only generated inputs for repository tests and preserve the saved studio and wardrobe. The local comparison utility embeds its assets, so keep all generated viewers and captures outside the checkout.
+
+Read [the new rendering results](SELENE-RENDERING.md) and [test matrix](TESTING.md). Re-run the loaded measurement with the normal PrivateStudio headroom check. The latest unloaded pass used a physical RTX 4070 Ti. Loaded and generating figures are from earlier builds. The next accuracy test needs calibrated held-out measurements. The current browser path transfers GNM Body statistics onto the compatible rig. Native surface experiments and personal assets are excluded from the download. No profile migration is required.
+
+## Historical handoff at 9dc6682
+
 ## Selene VIII on main • motion and contact
 
 Start with [the rendering guide](SELENE-RENDERING.md) and [test commands](TESTING.md#neural-cloth-and-volumetric-tissue). Compare against fbcf94e for the last linear-tissue build. Use the teal studio outfit with **Draped neckline** off first, then turn it on to exercise the free panel. The option resets with a new studio session. No profile migration is needed. Keep a separate evaluation install for rollback. Older branch instructions below are historical.

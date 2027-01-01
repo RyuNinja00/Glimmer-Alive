@@ -1,5 +1,12 @@
 # Architecture and maintenance map
 
+## Separate avatars and motion
+
+- `photo-worker.js` supplies pose landmarks, masks and faces locally. `posed.js` creates a neutral joint frame and portrait crops. `envelope.js` handles garment allowances. `glb-fit.js` samples paired leg sections and robust waist and shoulder measurements. The original images and the standing mesh never enter a model prompt or profile.
+- `body-fit.js` conditions Google GNM Body population statistics on this frame. `proportions.js` maps the connected surface, section diagonals and joint rest positions together before skinning. `binding.js`, `foundation.js` and `hand.js` retain one indexed surface up to the fitted head boundary. The default body choice affects only angled fits. The full head import still validates the matching crop hashes.
+- `motion.js` interpolates the captured gait and controls foot placement. The viewer explicitly requests pose blending. A seek, discontinuity or held frame can reset solver history. `contact.js` handles swept triangles and diagnostics. `garment.js` creates separately cut layers. `knit.js` bridges short concavities in activewear.
+- `coupling.js` submits one shared neural batch at a time. `neural-worker.js` isolates GPU completion from the render loop on supported local HTTP pages. XPBD continues across unavailable or delayed GPU results. No changes to profile readers, saved appearance ownership, Workshop or device controls.
+
 ## Studio cloth
 
 After posing, avatar/dress.js applies the rest shape and a reduced finite-strain tetrahedral solve, updates the body and trims, then samples the posed surface. The fitted layer returns torso strain and opposing contact forces for the next step. WebGPU can run NeDO on the active garment panels asynchronously. See [the model, source map and tests](SELENE-RENDERING.md).

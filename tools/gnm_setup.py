@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import os
 import shutil
+import ssl
+import urllib.error
 import subprocess
 import sys
 import tempfile
@@ -47,6 +49,13 @@ def verify_assets(home, detector):
             raise ValueError('Missing or damaged '+name+'. Run Full GNM setup again.')
 
 
+def windows_curl():
+    if os.name == 'nt' and 'SystemRoot' in os.environ:
+        path = Path(os.environ['SystemRoot'])/'System32'/'curl.exe'
+        if path.is_file():
+            return path
+
+
 def obtain(path, url, expected):
     if path.is_file() and digest(path) == expected:
         return
@@ -54,8 +63,19 @@ def obtain(path, url, expected):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
         part = Path(tmp)/'download'
-        with urllib.request.urlopen(url, timeout=300) as response, part.open('wb') as out:
-            shutil.copyfileobj(response, out, length=1 << 20)
+        try:
+            with urllib.request.urlopen(url, timeout=300) as response, part.open('wb') as out:
+                shutil.copyfileobj(response, out, length=1 << 20)
+        except urllib.error.URLError as exc:
+            # The Windows trust store can build a valid alternate chain
+            # when the bundled Python TLS backend selects an expired one.
+            client = windows_curl()
+            if not client or not isinstance(exc.reason, ssl.SSLCertVerificationError):
+                raise
+            print('Trying Windows HTTPS for', path.name, flush=True)
+            subprocess.run([str(client), '--disable', '--fail', '--silent', '--show-error',
+                            '--location', '--proto', '=https', '--proto-redir', '=https',
+                            '--max-time', '300', '--output', str(part), url], check=True)
         if digest(part) != expected:
             raise ValueError('Download verification failed for '+path.name)
         os.replace(part, path)

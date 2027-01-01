@@ -43,12 +43,14 @@ export function complexionChart(g,base,first){
   const c=base.attributes.color,k=first+i;
   colors.setXYZ(p.count-320+i,c.getX(k),c.getY(k),c.getZ(k))
  }
- g.setAttribute('skinPoint',p.clone());g.setAttribute('joinTint',colors)
+ if(!g.attributes.skinPoint)g.setAttribute('skinPoint',p.clone());
+ g.setAttribute('joinTint',colors)
 }
 export const dermis=`
  uniform vec3 tone;
  uniform float density,grain;
  varying vec3 tissue,collar;
+ varying vec4 nail;
  float seed(vec3 p){
   p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
  }
@@ -61,20 +63,36 @@ export const dermis=`
  vec3 pigment(){
   vec3 p=tissue;
   float px=clamp(length(fwidth(p))*.45,.18,3.);
-  float variation=.102*mottling(p*.033)+.072*mottling(p*.146);
+  float variation=.13*mottling(p*.033)+.085*mottling(p*.146);
   float pores=grain*mottling(p*1.78)*(1.-smoothstep(.34,1.35,px));
   vec3 q=p/6.3,id=floor(q);
   vec3 center=.23+.54*vec3(seed(id+12.),seed(id+45.),seed(id+79.));
   float exposure=.26+.74*smoothstep(815.,1320.,p.y);
-  float radius=.56+seed(id+21.)*.99;
+  float radius=.32+seed(id+21.)*.93;
   float spot=(1.-smoothstep(radius-.36-px,radius+.36+px,6.3*length(fract(q)-center)))*
-    step(seed(id+6.),density*exposure)*(1.-smoothstep(.8,2.4,px));
+    step(seed(id+6.),density*exposure*1.23)*(1.-smoothstep(.8,2.4,px));
   vec3 c=tone*(1.+variation*vec3(.69,1.,1.08)+pores-spot*vec3(.22,.35,.39));
-  return mix(c,collar,smoothstep(1400.,1448.,p.y));
+  // Finger coordinates are transported by the same joints as the skin.
+  // Tint the distal nail bed, free edge and folds, fading out at distance.
+  if(nail.x>.5){
+   float s=nail.w*100.,u=nail.y;
+   float dorsal=smoothstep(.27,.72,nail.z),palm=1.-smoothstep(-.81,-.13,nail.z);
+   float pad=pow(abs(u*1.42),3.)+pow(abs((s-8.2)*.145),2.6);
+   float soft=max(.22,px*.30);
+   float mask=dorsal*(1.-smoothstep(1.-soft,1.+soft,pad));
+   float crescent=smoothstep(11.8,15.,s+.9*u*u),edge=1.-smoothstep(2.6,4.5,s-u*u);
+   vec3 bed=mix(c*vec3(1.09,.94,.97),vec3(1.,.81,.77),.088+.19*crescent+.41*edge);
+   bed+=vec3(.036,.025,.024)*exp(-7.*pow(abs(u-.19),2.));
+   c=mix(c,bed,mask);
+   c*=1.-.115*dorsal*exp(-7.*abs(pad-1.2));
+   float crease=min(abs(s-20.+u*u),min(abs(s-42.+1.4*u),abs(s-45.-u*u)));
+   c*=1.-(.058+.13*palm)*exp(-crease/(.52+.46*px))*(1.-smoothstep(.8,2.3,px));
+  }
+  return mix(c,collar,smoothstep(1400.,1446.,p.y));
  }
  vec3 joinLight(vec3 c,vec3 n){
   float d=dot(n,normalize(vec3(-.50,.67,.88)));
   vec3 top=collar*(.875+.166*d)+vec3(.025,.006,.004)*max(0.,.36-d);
-  return mix(c,top,smoothstep(1400.,1448.,tissue.y));
+  return mix(c,top,smoothstep(1400.,1446.,tissue.y));
  }
 `;
