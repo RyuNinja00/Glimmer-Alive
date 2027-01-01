@@ -1,3 +1,4 @@
+import {nativeSurface} from './native-body.js';
 import {knitBridge} from './knit.js';
 import {sewnTop} from './garment.js';
 import {contacts} from './contact.js';
@@ -45,7 +46,7 @@ function flounce(color){
  return m
 }
 
-export function tailor(rig,body,groups,photo,points){
+export function tailor(rig,body,groups,photo,points,scan){
  const base=body.geometry,first=groups[0].first;
  const {hips,upperChest}=rig.positions,sy=(upperChest.y-hips.y)/.406;
  const head=[];
@@ -58,7 +59,8 @@ export function tailor(rig,body,groups,photo,points){
  collar.multiplyScalar(1/320);
  body.material.uniforms.collarLevel.value=base.attributes.position.getY(first);
  const tone=pigment(photo,points,collar);
- const g=foundation(rig,base,first),sports=activewear(tone);
+ const g=scan?.nativeBody?nativeSurface(rig,base,first,scan):foundation(rig,base,first);
+ const sports=activewear(tone,!!rig.native);
  complexionChart(g,base,first);
  const joins=g.attributes.joinTint;
  for(let i=0;i<joins.count-320;i++)if(g.attributes.skinPoint.getY(i)>1.38)joins.setXYZ(i,collar.r,collar.g,collar.b);

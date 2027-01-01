@@ -1,6 +1,6 @@
 // Rebuild the bundled sample from the same pixels and masks as fitting.js.
 // This runs inside a browser. There is no Companion server or profile.
-export async function loadStudio(base, sheet, rows, draped=false, garment, sport=false){
+export async function loadStudio(base, sheet, rows, draped=false, garment, sport=false, nativeBody=null){
  const [{living},{reconstruct},{estimate},{teal},T,view,motion]=await Promise.all(
   ['living','rebuild','fit','couture','three','view','motion'].map(key=>import(base+key+'.js')));
  const image=await createImageBitmap(sheet),images={};
@@ -20,9 +20,13 @@ export async function loadStudio(base, sheet, rows, draped=false, garment, sport
   if(i!==w*h)throw Error('Invalid sample mask')
  }
  image.close();
- const scan=reconstruct(rows,estimate(rows).reports);
+ let scan;
+ if(nativeBody){
+  const [{posedFit},{fitBody}]=await Promise.all(['posed','body-fit'].map(key=>import(base+key+'.js')));
+  scan={...fitBody(posedFit(rows)),nativeBody}
+ }else scan=reconstruct(rows,estimate(rows).reports);
  const live=living({...scan,studio:true},images);
- live.wear(garment||sport?null:teal,draped,garment);
+ if(!nativeBody)live.wear(garment||sport?null:teal,draped,garment);
  return {images,live,teal,T,view,motion,fromPhotos:(overrides={})=>living({...scan,...overrides},images),scan,dispose(){
   live.dispose();
   for(const img of Object.values(images))img.close()

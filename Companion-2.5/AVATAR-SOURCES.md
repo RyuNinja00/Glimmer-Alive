@@ -1,8 +1,8 @@
 # Selene • asset and build notes
 
-## GNM Body measurements
+## GNM Body measurements and native mesh
 
-[Google GNM Body v4](https://github.com/google/GNM/blob/aa3c1150a8b0ab75304cd8784a840accb5a47f0c/gnm/shape/README_BODY.md) and [model v4_0](https://huggingface.co/google/gnm-v4/tree/8d61589a34a9d2edbaf29a36bf280421f3aab632/v4_0) are licensed under Apache 2.0. The license is in [Head-NOTICE.txt](Head-NOTICE.txt). The development tool `tools/gnm_body.py` samples fixed material sections of the template, propagates 100 surface and 61 correlated skeletal components, and exports their rounded means and cross-covariances to `avatar/body-data.js`. These modified statistics contain no user measurements or original weight file. The browser uses its own fitting and retargeting code. The preview model has no trained pose correctives.
+[Google GNM Body v4](https://github.com/google/GNM/blob/aa3c1150a8b0ab75304cd8784a840accb5a47f0c/gnm/shape/README_BODY.md) and [model v4_0](https://huggingface.co/google/gnm-v4/tree/8d61589a34a9d2edbaf29a36bf280421f3aab632/v4_0) are licensed under Apache 2.0. The license is in [Head-NOTICE.txt](Head-NOTICE.txt). The development tool `tools/gnm_body.py` samples fixed material sections of the template, propagates 100 surface and 61 correlated skeletal components, and exports their rounded means and cross-covariances to `avatar/body-data.js`. These modified statistics contain no user measurements or original weight file. Optional local setup also derives a relaxed-pose surface, triangles, four-way skinning and joint responses from these same Google weights. This population pack stays in the local cache. The browser uses its own fitting and retargeting code. The preview model has no trained pose correctives.
 
 ## Photo reconstruction head
 

@@ -304,6 +304,28 @@ const assert=require('node:assert/strict');
   assert.equal(await spanLabel.innerText(),span);
   await p.selectOption('#posed-bottom','loose');await p.click('#fitReplace');
   assert.match(await p.textContent('#fitStatus'),/Separate avatar/);
+  // Both missing and corrupt optional responses must leave the current
+  // avatar intact. A real optional pack also exercises the rig swap.
+  const packURL='**/avatar/GNM-Body.pack';
+  for(const status of [204,200]){
+   await p.route(packURL,r=>r.fulfill({status,body:status===204?'':'invalid'}));
+   await p.click('#posed-native');
+   await p.waitForFunction(()=>!document.querySelector('#posed-native').disabled);
+   assert(!await p.isChecked('#posed-native'));
+   assert.match(await p.innerText('#fitPosed'),/Native mesh unavailable/);
+   await p.unroute(packURL)
+  }
+  if(process.env.SELENE_TEST_NATIVE==='1'){
+   await p.check('#posed-native');
+   await p.waitForFunction(()=>document.querySelector('#fitPosed').innerText.includes('Native mesh ready'));
+   await p.click('#fitReplace');
+   assert.match(await p.textContent('#fitStatus'),/Native GNM Body/);
+   await p.click('#posed-reset');
+   assert.match(await spanLabel.innerText(),/Native GNM Body/);
+   await p.uncheck('#posed-native');await p.click('#fitReplace');
+   assert.doesNotMatch(await p.textContent('#fitStatus'),/Native GNM Body/);
+   console.log('PASS native GNM swap and return to transfer')
+  }
   await p.click('#posed-remove');
   assert.match(await spanLabel.innerText(),/Photo fit/);
   await p.click('#fitResetPhotos');

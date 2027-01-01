@@ -42,7 +42,7 @@ export function living(scan,images){
   body.name='Reconstructed Selene';
   const lamp=new T.DirectionalLight(0xfffaf4,1.24);lamp.position.set(-2,3,4);
   scene.add(lamp,new T.HemisphereLight(0xfffaf5,0xc39587,2.36));
-  if(rig.studio)outfit=tailor(rig,body,result.groups,skin.uniforms.source.value.image,scan.points);
+  if(rig.studio)outfit=tailor(rig,body,result.groups,skin.uniforms.source.value.image,scan.points,scan);
   else bind(hands,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78})).name='Articulated hands';
   if(outfit){supportFoot(rig,outfit.mesh.geometry.attributes.position);rig.captured=true}
   const shadows=outfit?contactShadows(rig,outfit.mesh.geometry.attributes.position):null;
@@ -70,7 +70,11 @@ export function living(scan,images){
    if(stance==='sit'||stance==='reach'){
     for(const side of ['left','right']){
      const dir=side==='left'?1:-1;
-     if(stance==='reach')bones[side+'UpperArm'].rotateZ(dir*1.46);
+     if(stance==='reach'){
+      const lift=rig.native?.20:0;
+      bones[side+'Shoulder'].rotateZ(dir*lift);
+      bones[side+'UpperArm'].rotateZ(dir*(1.46-lift))
+     }
      else if(!rig.studio){
       bones[side+'UpperLeg'].rotateX(-1.43);
       bones[side+'LowerLeg'].rotateX(1.49);

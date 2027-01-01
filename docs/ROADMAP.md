@@ -2,7 +2,7 @@
 
 ## Next checks after the GNM Body pass
 
-1. Validate predictions against held-out calibrated front, side and oblique views and known dimensions. Track uncertainty in hip height and thigh depth under loose clothing. Compare a native GNM surface against the connected wardrobe mesh with identical motion and clothing. Retain the latter while native neckline, wrist, seated and wardrobe bindings need work.
+1. Validate predictions against held-out calibrated front, side and oblique views and known dimensions. Track uncertainty in hip height and thigh depth under loose clothing. Use the native activewear option and the transfer with matching full heads. Measure hand and sleeve clearance through interrupted transitions. Retain the current wardrobe until additional patterns have native bindings.
 2. Repeat the loaded Windows GPU matrix after freeing enough VRAM. Track late panel corrections separately from stale batches and repeat with concurrent speech. Measure high-speed hands and seated contact with the optional dense checks enabled.
 3. Validate material parameters with measured fabric and soft-tissue traces. Extend independent construction beyond the sewn torso and overlay. Map imported rigs only after verifying their units, topology and joint frames.
 

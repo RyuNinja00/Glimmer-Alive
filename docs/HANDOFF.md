@@ -4,7 +4,7 @@
 
 Compare with `9dc6682`. Use [angled photo fitting](PHOTO-RECONSTRUCTION.md) to create a separate avatar. Compare GNM Body on and off with the same full head. Use only generated inputs for repository tests and preserve the saved studio and wardrobe. The local comparison utility embeds its assets, so keep all generated viewers and captures outside the checkout.
 
-Read [the new rendering results](SELENE-RENDERING.md) and [test matrix](TESTING.md). Re-run the loaded measurement with the normal PrivateStudio headroom check. The latest unloaded pass used a physical RTX 4070 Ti. Loaded and generating figures are from earlier builds. The next accuracy test needs calibrated held-out measurements. The current browser path transfers GNM Body statistics onto the compatible rig. Native surface experiments and personal assets are excluded from the download. No profile migration is required.
+Read [the new rendering results](SELENE-RENDERING.md) and [test matrix](TESTING.md). The native full-head activewear path was measured with Glimmer unloaded and loaded on a physical RTX 4070 Ti. Generating figures and pleated results belong to earlier runs. Use the normal PrivateStudio headroom check for any repeat. The next accuracy test needs calibrated held-out measurements. The separate angled avatar can use a full head and a native GNM body. Run [Setup-GNM.cmd](FULL-GNM.md) from the extracted ZIP to generate the optional population pack. Loading a matching full fit selects the native body when available. Keep the transfer path for comparison and for installations without the pack. The body cache, original weights and personal assets stay outside the download. No profile migration is required.
 
 ## Historical handoff at 9dc6682
 

@@ -1,6 +1,6 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-import threading, sys, webbrowser, json, secrets, re
+import os, threading, sys, webbrowser, json, secrets, re
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from model import Local,Problem
 import session,pilot,handy_bridge,atelier,chat_tools
@@ -27,7 +27,23 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         if self.headers.get('Host')!=self.server.addr:return self.send(403)
-        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','envelope.js','posed.js','glb-fit.js','body-fit.js','body-data.js','facemap.js','scan.js','inspector.js','living.js','dress.js','seam.js','foundation.js','sections.js','bust.js','tissue.js','sweep.js','contact.js','knit.js','garment.js','cowl.js','coupling.js','nedo.js','neural-worker.js','nedo-weights.js','cloth.js','dermis.js','embroidery.js','couture.js','lace-panel.js','complexion.js','fibers.js','tresses.js','head-data.js','head-fit.js','full-fit.js','studio-head.js','anatomy.js','binding.js','proportions.js','hand.js','hand-data.js','selene-studio.png','selene-studio.json','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','walk-data.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        avatar={'/avatar/'+x for x in ('studio.js','studio.css','fit.js','rebuild.js','envelope.js','posed.js','glb-fit.js','body-fit.js','body-data.js','native-body.js','facemap.js','scan.js','inspector.js','living.js','dress.js','seam.js','foundation.js','sections.js','bust.js','tissue.js','sweep.js','contact.js','knit.js','garment.js','cowl.js','coupling.js','nedo.js','neural-worker.js','nedo-weights.js','cloth.js','dermis.js','embroidery.js','couture.js','lace-panel.js','complexion.js','fibers.js','tresses.js','head-data.js','head-fit.js','full-fit.js','studio-head.js','anatomy.js','binding.js','proportions.js','hand.js','hand-data.js','selene-studio.png','selene-studio.json','fit.css','fitting.js','photo-worker.js','view.js','skin.js','eyes.js','hair.js','motion.js','walk-data.js','three.js','loader.js','geometry.js','selene.vrm','design.js','tailor.js','portrait.js','inspiration.js','form.js','panels.js','workbench.js')}
+        if self.path=='/avatar/GNM-Body.pack':
+            # Generated population response only. Never serve a fitting
+            # directory, model weights, identity, scan or arbitrary path.
+            path=Path(os.environ.get('SELENE_GNM_HOME',Path.home()/'.selene-gnm-v4'))/'GNM-Body.pack'
+            try:
+                if path.is_symlink() or not path.is_file() or path.stat().st_size!=15988570:
+                    return self.send(204)
+                with path.open('rb') as f:
+                    data=f.read(15988571)
+            except OSError:
+                return self.send(204)
+            if len(data)!=15988570 or not data.startswith(b'GNMBODY1'):
+                return self.send(204)
+            self.send(200,'application/octet-stream')
+            self.wfile.write(data)
+            return
         if self.path=='/avatar/Selene-Vision.pack':
             name='Selene-Vision.pack'
             for path in (ROOT/'avatar'/name,ROOT.parent/name):

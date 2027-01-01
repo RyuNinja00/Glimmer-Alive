@@ -8,6 +8,8 @@ The browser corrects pose and estimates sections of the body inside the clothing
 
 **GNM Body v4** is on by default for this path. Uncheck to compare the direct fit. The GNM prior estimates missing depth and correlated changes in shape, especially where the legs overlap. The existing avatar mesh receives the estimated proportions and cross sections. Strong observations keep more influence and manual adjustments are applied last. Select **Replace animation** to update the preview. The separate figure wears activewear. Its measurements, face images, reference mesh and adjustments stay out of saved profiles. Keep any exported head source and fit files private. A matching full head can be re-used across body adjustments without a second head solve.
 
+**Native mesh** is available after [full GNM setup](FULL-GNM.md). With GNM Body enabled, loading the matching full head selects the native surface if available. Confirm **Native GNM Body** and **Full GNM v4** in the status. Compare using **Use the native GNM mesh and articulated hands** and **Replace animation**. Switching off the native option keeps the same estimated proportions on the compatible mesh. A missing or damaged pack leaves the regular fit available. The optional mesh supports fitted activewear. Return to wardrobe for other garments.
+
 The original level-photo, studio, saved wardrobe and imported VRM paths remain available. Full GNM Head still uses its own optional installation. GNM Body conditional fitting runs locally without a second install or an inference server.
 
 Selene VIII development branch • [Full GNM fitting](FULL-GNM.md) • [Anatomical head implementation and source review](ANATOMY.md)

@@ -322,6 +322,9 @@ export function fitted(mesh,bodyContact,physics){
  delete g.userData.chart;
  const charts=[[48,33,806,1350],[16,24,883,1355],[16,24,883,1355],
   [18,35,118,794],[18,35,118,794]];
+ // Native activewear ends at the upper arm. Anchor the sleeve hem
+ // there and let the yarn above it move independently of the wrist.
+ if(g.userData.native)for(const i of [1,2])charts[i]=[20,12,1236,1364];
  const width=50,height=charts.reduce((r,c)=>r+c[1],1),data=new Uint8Array(width*height*4);
  const uv=new Float32Array(position.count*2);
  const map=new T.DataTexture(data,width,height);
@@ -348,7 +351,9 @@ export function fitted(mesh,bodyContact,physics){
   // empty. Pin it to the closest valid ring instead of sampling the head.
   for(let a=0;a<indices.length;a++)if(indices[a]<0){
    for(let j=0;j<indices.length;j++)if(best[j]<Infinity){
-    const d=(a%w-j%w)**2+((a/w|0)-(j/w|0))**2;
+    const du=Math.abs(a%w-j%w);
+    if(g.userData.native&&best[j]>.5)continue;
+    const d=(g.userData.native?min(du,w-du):du)**2+((a/w|0)-(j/w|0))**2;
     if(d<best[a]){best[a]=d;indices[a]=indices[j]}
    }
   }
@@ -370,7 +375,11 @@ export function fitted(mesh,bodyContact,physics){
      // edge over four rows so a free ring cannot form a hard shelf.
      const ring=Math.floor(a/w),t=min(1,min(ring,h-1-ring)*.25);
      const ease=zone>=3?.0013:zone?.0018:.001+.0022*min(1,max(0,(y-10)/80));
-     lift[a]=ease*t*t*(3-2*t)
+     lift[a]=ease*t*t*(3-2*t);
+     if(g.userData.native&&(zone===1||zone===2)){
+      slide[a]=.0032;
+      lift[a]*=1.65
+     }
     }
    }
    function refit(){
@@ -401,6 +410,14 @@ export function fitted(mesh,bodyContact,physics){
     for(let a=0;a<indices.length;a++){
      const j=indices[a],p=frames[skinIndex.getX(j)].elements,q=frames[skinIndex.getY(j)].elements,t=skinWeight.getY(j);
      for(let k=0;k<16;k++)mat.elements[k]=p[k]+(q[k]-p[k])*t;
+     // The native GNM mesh carries four independent weights. The first
+     // pass assigns the remaining mass to X. Redistribute Z and W exactly.
+     if(g.userData.native)for(let l=2;l<4;l++){
+      const w=skinWeight.array[4*j+l];
+      if(!w)continue;
+      const other=frames[skinIndex.array[4*j+l]].elements;
+      for(let k=0;k<16;k++)mat.elements[k]+=(other[k]-p[k])*w
+     }
      const shared=g.attributes.bridge?.getX(j);
      if(shared){
       const other=frames[skinIndex.getZ(j)].elements;

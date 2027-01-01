@@ -1,6 +1,7 @@
 // Standalone real-time walk on one unmodified renderer. Local Playwright
 // interception serves only the sample, the viewer modules and this fixture.
 import {createRequire} from 'node:module';
+import {homedir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {parseArgs} from 'node:util';
@@ -9,9 +10,9 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const {values:o}=parseArgs({options:{
  root:{type:'string',default:'.'},dur:{type:'string',default:'10'},runs:{type:'string',default:'3'},
  modes:{type:'string',default:'0,4,10,30'},drape:{type:'boolean'},software:{type:'boolean'},
- profile:{type:'string'},garment:{type:'boolean'},sport:{type:'boolean'},layers:{type:'boolean'}
+ native:{type:'boolean'},profile:{type:'string'},garment:{type:'boolean'},sport:{type:'boolean'},layers:{type:'boolean'}
 }});
-assert([o.garment,o.sport,o.drape,o.layers].filter(Boolean).length<=1,'Choose one outfit');
+assert([o.garment,o.sport,o.drape,o.layers,o.native].filter(Boolean).length<=1,'Choose one outfit');
 const base=resolve(o.root,'Companion-2.5/avatar');
 const browser=await chromium.launch({channel:process.env.GLIMMER_TEST_CHROMIUM?undefined:'chromium',
  executablePath:process.env.GLIMMER_TEST_CHROMIUM,
@@ -24,6 +25,10 @@ try{
   const url=new URL(r.request().url()),key=url.pathname.slice(1);
   if(url.origin!=='http://127.0.0.1')return r.abort();
   if(key==='')return r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0"></body>'});
+  if(o.native&&key==='GNM-Body.pack'){
+   const home=process.env.SELENE_GNM_HOME||join(homedir(),'.selene-gnm-v4');
+   return r.fulfill({path:join(home,key),contentType:'application/octet-stream'})
+  }
   if(key==='scene.js')return r.fulfill({contentType:'text/javascript',body:readFileSync(new URL('studio-scene.mjs',import.meta.url))});
   if(!/^(?:[a-z0-9-]+\.js|selene-studio\.(?:json|png))$/.test(key))return r.abort();
   return r.fulfill({path:join(base,key)})
@@ -32,8 +37,9 @@ try{
  const info=await p.evaluate(async o=>{
   const {loadStudio}=await import('/scene.js');
   const get=async type=>await (await fetch('/selene-studio.'+type)).blob();
+  const pack=o.native?await (await import('/native-body.js')).decodeBody(await (await fetch('/GNM-Body.pack')).arrayBuffer()):null;
   const ctx=await loadStudio('/',await get('png'),JSON.parse(await (await get('json')).text()),o.drape,
-   o.garment||o.layers?{material:'linen',ease:8,grain:0,layers:o.layers?2:1}:undefined,o.sport);
+   o.garment||o.layers?{material:'linen',ease:8,grain:0,layers:o.layers?2:1}:undefined,o.sport,pack);
   const {live,T,view,motion}=ctx;
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setSize(720,900);document.body.append(renderer.domElement);
@@ -95,9 +101,10 @@ try{
     cancelled:stats.cancelled==null?null:stats.cancelled-start.cancelled,interruptions,
     contactEvents,peakMM,residualMM,bytes:stats.bytes,particles:stats.particles,triangles:renderer.info.render.triangles}
   };
-  return {webgl,webgpu:a&&[a.vendor,a.architecture,a.description].join(' '),fallback:a?.isFallbackAdapter,full:live.fit.full===true}
+  return {webgl,native:!!live.rig?.native,vertices:live.foundation.geometry.attributes.position.count,webgpu:a&&[a.vendor,a.architecture,a.description].join(' '),fallback:a?.isFallbackAdapter,full:live.fit.full===true}
  },o);
  console.log(JSON.stringify({...info,browser:browser.version(),drape:!!o.drape,garment:!!o.garment,sport:!!o.sport,layers:!!o.layers}));
+ if(o.native)assert(info.native&&info.vertices===21187&&info.full);
  if(!o.software){
   assert.match(info.webgl,/NVIDIA.*4070 Ti/i);assert.match(info.webgpu,/nvidia/i);assert(!info.fallback)
  }
@@ -110,7 +117,7 @@ try{
    const start=Date.now();
    const row=await p.evaluate(([mode,seconds])=>window.testWalk(mode,seconds,false),[mode,Number(o.dur)]);
    console.log(JSON.stringify({start,end:Date.now(),run,...row}));
-   assert(row.triangles>300000&&(!mode||row.path.startsWith('NeDO')&&row.batches>0))
+   assert(row.triangles>(o.native?80000:300000)&&(!mode||row.path.startsWith('NeDO')&&row.batches>0))
   }
   if(cdp){
    const {profile}=await cdp.send('Profiler.stop');

@@ -1,5 +1,6 @@
 import {measureReference,refinePosed,maxReference} from './glb-fit.js';
 import {fitBody} from './body-fit.js';
+import {decodeBody} from './native-body.js';
 import {posedFit,portraitCrops} from './posed.js';
 import {bodyEnvelope,fittedValues,allowances} from './envelope.js';
 import {silhouette} from './bust.js';
@@ -50,7 +51,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  create(posedOptions,'span','Fit a separate avatar from angled photos');
  const poseHint=create(host,'small','Use two standing views showing the knees and ankles, one facing the camera and one turned to the side. Leaning and overlapping legs are allowed. Add a portrait with both eyes visible. Profile can hold a second portrait at another angle.','sfPrivacy');
  poseHint.hidden=true;
- let posePhotos=null,poseRows=null;
+ let posePhotos=null,poseRows=null,bodyPack=null;
  poses.onchange=()=>{
   poseHint.hidden=!poses.checked;
   forgetScan(animated);review.hidden=true;proposal=null;replacing=animated;
@@ -94,7 +95,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
    if(posePhotos){
     liveLabel();
     const camera=next.fit.cameras[0];
-    report('Separate avatar in activewear · '+(scanData.angled.gnmBody?'GNM Body · ':'')+(next.fit.full?'Full GNM v4':'Quick GNM v4')+' · '+next.fit.cameras.length+' cameras · Portrait median error '+camera.medianPx.toFixed(1)+' px. Return to wardrobe to remove it.');
+    report('Separate avatar in activewear · '+(scanData.nativeBody?'Native GNM Body · ':scanData.angled.gnmBody?'GNM Body · ':'')+(next.fit.full?'Full GNM v4':'Quick GNM v4')+' · '+next.fit.cameras.length+' cameras · Portrait median error '+camera.medianPx.toFixed(1)+' px. Return to wardrobe to remove it.');
     return true
    }
    scanData.profileReady=next.fit.profileP90!=null;
@@ -186,7 +187,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   if(!keepLive)wardrobe();
   closeScan?.();closeScan=null;scanData=null;extra={};
   for(const canvas of Object.values(posePhotos||{}))canvas.width=canvas.height=1;
-  posePhotos=poseRows=null;posedBox.hidden=true;clearMesh();clearEdits();poseSummary.textContent='';
+  posePhotos=poseRows=bodyPack=null;nativeMode.checked=false;nativeMode.disabled=false;nativeNote.textContent='';posedBox.hidden=true;clearMesh();clearEdits();poseSummary.textContent='';
   fitModes.top.value=fitModes.bottom.value='auto';
   sourceValues=null;envelope=null;envelopeBox.hidden=true;controls.clear();
   chart.getContext('2d').clearRect(0,0,chart.width,chart.height);quality.textContent='';
@@ -269,7 +270,37 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  const bodyChoice=create(posedBox,'label','','sfDense'),bodyMode=create(bodyChoice,'input');
  bodyMode.type='checkbox';bodyMode.id='posed-gnm';bodyMode.checked=true;
  create(bodyChoice,'span','Use GNM Body v4 for proportions and contours');
- bodyMode.onchange=()=>revise();
+ bodyMode.onchange=()=>{nativeMode.disabled=!bodyMode.checked;revise()};
+ const nativeChoice=create(posedBox,'label','','sfDense'),nativeMode=create(nativeChoice,'input');
+ nativeMode.type='checkbox';nativeMode.id='posed-native';
+ create(nativeChoice,'span','Use the native GNM mesh and articulated hands');
+ const nativeNote=create(posedBox,'small','','sfPrivacy');
+ async function readBody(){
+  if(bodyPack)return bodyPack;
+  try{
+   const response=await fetch('/avatar/GNM-Body.pack',{credentials:'same-origin',redirect:'error'});
+   if(response.status===200)return await decodeBody(await response.arrayBuffer())
+  }catch{}
+  return null
+ }
+ function selectBody(value){
+  bodyPack=value;nativeMode.checked=!!value;
+  nativeNote.textContent=value?'Native mesh ready. Import a matching full head for the full GNM fit.':
+   'Native mesh unavailable. Run Setup-GNM.cmd to install it. The fitted activewear mesh remains available.'
+ }
+ nativeMode.onchange=async()=>{
+  if(nativeMode.checked&&!bodyPack){
+   const token=epoch,target=scanData;
+   nativeMode.disabled=true;
+   const value=await readBody();
+   if(token!==epoch)return;
+   nativeMode.disabled=!bodyMode.checked;
+   if(target!==scanData||worker){nativeMode.checked=!!bodyPack;return}
+   selectBody(value);
+   if(!bodyPack)return
+  }
+  revise()
+ };
  const options=create(posedBox,'div','','sfChoice'),fitModes={};
  for(const [part,title] of [['top','Upper body'],['bottom','Hips and legs']]){
   const label=create(options,'label',title),choice=fitModes[part]=create(label,'select');
@@ -326,7 +357,7 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
  function describe(){
   const {hip,knee,waist,measured,merged,referenceSections}=scanData.angled;
   const percent=x=>(x/17.2).toFixed(1)+'%';
-  poseSummary.textContent=(scanData.angled.gnmBody?'GNM Body · ':'')+(referenceSections?'GLB · '+referenceSections+' paired leg sections. ':'Photo fit. ')+
+  poseSummary.textContent=(scanData.nativeBody?'Native GNM Body · ':scanData.angled.gnmBody?'GNM Body · ':'')+(referenceSections?'GLB · '+referenceSections+' paired leg sections. ':'Photo fit. ')+
    'Waist to hip '+percent(waist-hip)+' · Hip level '+percent(hip)+' · Knee level '+percent(knee)+
    ' of rig height. '+measured+' of 54 photo measurements supported. '+(merged?'The legs overlap in '+merged+' front sections.':'')
  }
@@ -336,7 +367,8 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   if(!base)return;
   const offsets=Object.fromEntries(Object.entries(scales).map(([key,c])=>[key,+c.value]));
   const model=(bodyMode.checked?fitBody:refinePosed)(base,candidate?.legs?candidate:mesh,offsets);
-  scanData={...model,points:scanData.points,alternate:scanData.alternate,fullHead:scanData.fullHead};
+  scanData={...model,points:scanData.points,alternate:scanData.alternate,fullHead:scanData.fullHead,
+   nativeBody:bodyMode.checked&&nativeMode.checked?bodyPack:null};
   replacing=animated;liveLabel();describe();
   report(animated?'Choose Replace animation to see the revised proportions.':'Ready to preview the revised proportions.');
   return true
@@ -451,8 +483,16 @@ export function mountFit(host,{sewing,get,put,locked=()=>false,focus,packData,wo
   try{
    const model=await importFull(file,posePhotos||images);
    if(epoch!==token||target!==scanData||worker)return;
-   scanData={...target,studio:false,fullHead:model};
-   if(!activate())scanData=target
+   const useNative=posePhotos&&target.gnm&&(!bodyPack||nativeMode.checked);
+   const value=useNative?await readBody():null;
+   if(epoch!==token||target!==scanData||worker)return;
+   scanData={...target,studio:false,fullHead:model,nativeBody:value};
+   if(!activate()){scanData=target;return}
+   if(useNative){
+    selectBody(value);
+    if(value)nativeNote.textContent='Full GNM head and native body active for this session.';
+    describe()
+   }
   }catch{
    if(epoch===token&&target===scanData)report('Could not verify this full fit. Choose the .gnmfit made from the same two close-ups.',true)
   }finally{fileFull.disabled=false}

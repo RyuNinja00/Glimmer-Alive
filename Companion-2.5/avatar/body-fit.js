@@ -72,7 +72,7 @@ export function bodySolution(scan){
 // Reuse the exact connected mesh, wrist/neck boundaries, expression rig,
 // UVs and garment binding. This is a shape transfer, not a topology swap.
 export function fitBody(scan,source=null,adjust={}){
- const measured=refinePosed(scan,source),{shape}=bodySolution(measured);
+ const measured=refinePosed(scan,source),{shape,dual}=bodySolution(measured);
  const m=measured.angled,e=measured.tailored,L=m.shoulder-m.ankle;
  const inner=e.inner.map((v,k)=>{
   const i=k>>1,paired=m.paired?.[i-13],c=clamp(e.confidence[k]);
@@ -99,5 +99,7 @@ export function fitBody(scan,source=null,adjust={}){
  const shoulders=mix(m.shoulders,300*shape[58]/mean[58],.34);
  const angled={...m,hip,knee,pelvis,shoulders,contour,gnmBody:true};
  // Manual edits have the last word, including at the limits of a slider.
- return refinePosed({...measured,angled,tailored:{...e,inner}},null,adjust)
+ const proposal={...measured,angled,tailored:{...e,inner}};
+ const fit=refinePosed(proposal,null,adjust);
+ return {...fit,gnm:{dual,reference:source,proposal:refinePosed(proposal).angled}}
 }

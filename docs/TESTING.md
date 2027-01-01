@@ -6,6 +6,7 @@ Use Node 22.15+ with Playwright and Chromium. The browser harness uses a generat
 
 ```sh
 node tests/gnm-body.mjs
+node tests/native-body.mjs
 node tests/posed.mjs
 node tests/mesh-fit.mjs
 node tests/personal.mjs
@@ -34,7 +35,13 @@ node tools/compare.mjs ../Review --capture --relaxed
 
 The last command uses the exact Git objects at 9dc6682. Remove `--relaxed` to hold the shape controls at their defaults. The standalone comparison uses CPU cloth. Inspect the adapter before attributing performance to hardware. The exact eye readback regression uses single-sample WebGL on Windows because repeated identical D3D11 multisampled draws varied at the eyelash edges on both revisions. The installed renderer keeps antialiasing. The profile pixel fixture accepts ImageMagick or a Pillow interpreter selected via PYTHON.
 
-For the optional full GNM Body check, first prepare the isolated [full head environment](FULL-GNM.md). Use that Python 3.12 interpreter for `python -I -B tools/gnm_body.py --download`. It verifies the downloaded weight hash and checks three synthetic identities against the full model. Subsequent runs omit `--download`. Only maintainers regenerating the statistics should add `--bake`. Keep the weight cache and any private audit arrays outside the checkout.
+For the optional full GNM Body check, first prepare the isolated [full head environment](FULL-GNM.md). Use that Python 3.12 interpreter for `python -I -B tools/gnm_body.py --download --pack`. It verifies the downloaded weight hash and checks three synthetic identities against the full model. Subsequent runs omit `--download`. Only maintainers regenerating the statistics should add `--bake`. Keep the weight cache and any private audit arrays outside the checkout.
+
+The native test uses the cached pack, or takes its path as the first argument. Without a pack it reports a skip after the format check. Use an explicit path in qualification runs to require the geometry checks. It verifies checksum rejection, full-head seam topology, every finger joint, shoulder stretch and upper-arm width, repeatable poses, seated gaps by ray intersection, all five activewear sheets and saved-figure isolation. Three generated fits on Windows measured 2.20–3.29 mm nearest vertical hand clearance on the seated thigh samples. These gaps do not bound collision during an entire transition.
+
+Set `SELENE_TEST_NATIVE=1` with a prepared GNM cache to exercise the optional mesh switch and return to the transfer in Chromium. The photo test always simulates absent and corrupt packs. Inspect the seated fingers, oblique walking hip seam, raised shoulders and sleeve binding from both sides.
+
+To reproduce the native activewear matrix, run `python -I -B tests/qualify.py . --native --states unloaded loaded --modes 4,10,30 --seconds 6 --runs 3` with the optional pack and the configured Windows Studio environment. The harness checks the adapter, fitted vertex count, full head and nonzero neural work. Only the current tree supports this option. The original benchmark below keeps the pleated outfit for comparisons with 9dc6682.
 
 Run the Windows fixture browser suite with `python -I -B tests/browser/run.py all` in the Companion Python environment. For live GPU measurements use `python -I -B tests/qualify.py ../reference . --states unloaded loaded generating --modes 4,10,30 --seconds 8 --runs 3` on a machine with a separate 9dc6682 reference checkout, NVIDIA tools and the configured local Studio weights. This creates a temporary private Studio session and generates synthetic text. Do not run competing captures, bypass the VRAM check or terminate other applications. Review the revision, adapter, fallback flag, sampled memory and stream counts in the JSON lines. Use [the hardware table](SELENE-RENDERING.md) for interpretation.
 

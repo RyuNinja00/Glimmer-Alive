@@ -129,6 +129,10 @@ def main():
     verify_assets(HOME, detector)
     subprocess.run([str(python), '-I', str(HERE/'gnm_fit.py'), '--check'], check=True)
     print('Full GNM is ready for local fitting.')
+    result = subprocess.run([str(python), '-I', str(HERE/'gnm_body.py'), '--download', '--pack'])
+    if result.returncode:
+        print('Native body unavailable. The full head and fitted proportions are still usable.'
+              ' Retry Setup-GNM.cmd to add the native body.')
 
 
 if __name__ == '__main__':

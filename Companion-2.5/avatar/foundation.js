@@ -255,7 +255,7 @@ function polish(pos,tri){
 // neighbours several mm apart with sub-mm neighbours at the crease.
 // Distance weighting keeps the fold rounded while the arm opens.
 // Build the compressed adjacency once, outside the live pose loop.
-function unfold(world,rest,tri,mask,indices){
+export function unfold(world,rest,tri,mask,indices,passes=174){
  const count=indices.length,slot=new Int32Array(world.length/3).fill(-1);
  const offsets=new Uint32Array(count+1);
  for(let k=0;k<count;k++)slot[indices[k]/3]=k;
@@ -299,7 +299,7 @@ function unfold(world,rest,tri,mask,indices){
   }
   if(a!==world)world.set(a);
  }
- relax(174);
+ relax(passes);
  // Alternating Gauss-Seidel passes limit extension without privileging
  // either side. At the boundary the point outside the mask stays put.
  for(let n=0;n<96;n++){

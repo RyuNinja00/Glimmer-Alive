@@ -165,8 +165,16 @@ function reachLap(rig,side,goal,aim){
  const swing=(from,to)=>new Quaternion().setFromUnitVectors(from.clone().normalize(),to.normalize());
  const upperQ=swing(elbow.position,bend.clone());
  const lowerQ=swing(hand.position,axis.multiplyScalar(span).sub(bend));
- const palm=swing(new Vector3(0,-1,0),aim);
- const dorsal=new Vector3(sgn*Math.sqrt(1-.31*.31),0,-.31).applyQuaternion(palm);
+ // The native hand has its own pitch and thumb opposition at rest.
+ // Infer its palm frame from the actual knuckles before aiming at the lap.
+ let long=new Vector3(0,-1,0),dorsal=new Vector3(sgn*Math.sqrt(1-.31*.31),0,-.31);
+ if(rig.native){
+  long=b[side+'MiddleProximal'].position.clone().normalize();
+  const across=b[side+'IndexProximal'].position.clone().sub(b[side+'LittleProximal'].position);
+  dorsal.crossVectors(across,long).normalize().multiplyScalar(sgn)
+ }
+ const palm=swing(long,aim);
+ dorsal.applyQuaternion(palm);
  const back=new Vector3(sgn*.32,1,0).projectOnPlane(aim);
  palm.premultiply(swing(dorsal,back));
  function twist(q,link,fraction){
@@ -231,7 +239,7 @@ export function seated(rig,mesh,flounce){
   for(const [i,side] of sides.entries()){
    const sign=i?-1:1;
    const knee=rig.bones[side+'LowerLeg'].getWorldPosition(new Vector3());
-   const aim=new Vector3(-.33*sign,flounce?-.225:-.186,1).normalize();
+   const aim=new Vector3(-.33*sign,flounce?-.225:rig.native?-.093:-.186,1).normalize();
    const goal=knee.add(new Vector3(.031*sign,flounce?.146:.131+(correction?.[i]||0),-.134));
    reachLap(rig,side,goal,aim)
   }
@@ -520,6 +528,26 @@ export function moveBody(m,a,stance,held,flounce=false){
    wrist.rotateX(.62)
   }
   const curl=(stance==='sit'&&m.studio?.09:1)*(.036*Math.sin(.92*t+dir*1.8)+.018*Math.sin(1.87*t));
+  if(m.native){
+   // The native rest pose already includes a gentle curl. Flex around
+   // a palmar axis with a short lag from index to little finger.
+   const sit=stance==='sit',reach=stance==='reach';
+   const swing=walking?dir*Math.sin(stride-.45):0;
+   b[side+'Hand'].rotateX(.041*swing).rotateZ(-dir*(.021*breath+.023*swing));
+   digits.forEach((digit,i)=>{
+    const name=side+digit;
+    const phase=walking?dir*.045*Math.sin(stride-.13*i):.016*Math.sin(1.62*t-.23*i);
+    const flex=(sit?-.10:reach?-.081:walking?.060:.032)+phase+curl*.66;
+    const axis=new Vector3(0,dir*.26,-dir*.966);
+    b[name+'Proximal'].rotateX((i-1.5)*(reach?.038:.013)).rotateOnAxis(axis,flex);
+    b[name+'Intermediate'].rotateOnAxis(axis,1.12*flex+.009*i);
+    b[name+'Distal'].rotateOnAxis(axis,.58*flex)
+   });
+   b[side+'ThumbProximal'].rotateX(.026*swing+(reach?-.09:.019)).rotateY(-dir*curl);
+   b[side+'ThumbIntermediate'].rotateX(curl+.016*swing);
+   b[side+'ThumbDistal'].rotateX(.55*curl);
+   continue
+  }
   digits.forEach((digit,i)=>{
    const finger=side+digit;
    const root=b[finger+'Proximal'];

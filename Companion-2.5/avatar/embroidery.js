@@ -65,6 +65,7 @@ const vert=`
  #include <common>
  #include <skinning_pars_vertex>
  attribute vec4 cut,digit;
+ varying float onArm;
  varying vec4 nail;
  attribute vec2 weave;
  attribute float ease,bridge;
@@ -76,6 +77,7 @@ const vert=`
  varying vec4 pattern;
  varying vec3 norm,viewMM;
  void main(){
+  onArm=cut.w==1.?1.:0.;
   nail=digit;pattern=cut;tissue=skinPoint*1000.;collar=joinTint;
   vec4 cloth=texture2D(foldMap,weave);
   folds=vec2(cloth.r*6.375,cloth.a-.502);
@@ -321,18 +323,21 @@ export function textile(p,tone,plan){
  return m
 }
 
-export function activewear(tone){
- return new T.ShaderMaterial({uniforms:{tone:{value:tone.tone},grain:{value:tone.grain},density:{value:tone.density}},side:T.DoubleSide,vertexShader:vert,fragmentShader:`
+export function activewear(tone,native=false){
+ return new T.ShaderMaterial({uniforms:{nativeFit:{value:native},tone:{value:tone.tone},grain:{value:tone.grain},density:{value:tone.density}},side:T.DoubleSide,vertexShader:vert,fragmentShader:`
  varying vec4 pattern;
  varying vec3 norm,viewMM;
  uniform bool outer;
  varying vec2 folds;
+ uniform bool nativeFit;
+ varying float onArm;
  ${dermis}
  void main(){
   // Both layers share the same sleeve and neck cut. Pattern slip can
   // move the knit grain, but must never expose a strip at the shoulder.
   float h=tissue.y-894.,x=abs(tissue.x+10.),a=pattern.x;
-  bool arm=pattern.w>.5&&pattern.w<1.5&&(h> -60.||x>211.);
+  // Articulated fingertips can cross the hip silhouette in bind space.
+  bool arm=nativeFit?onArm>.5:pattern.w>.5&&pattern.w<1.5&&(h> -60.||x>211.);
   vec3 skin=pigment(),c=skin;
   vec3 n=normalize(norm);
   if(!gl_FrontFacing)n=-n;
@@ -377,6 +382,11 @@ export function activewear(tone){
   float tension=clamp(1.-3.*folds.y+.14*folds.x,.68,1.44);
   float amplitude=arm?.18*exp(-pow(abs((h-360.)/22.),2.)):
    waist*(.28+.8*side+1.17*back)+.51*knee*(.39+.72*back)+.34*ankle;
+  if(nativeFit&&arm){
+   float compression=clamp(-folds.y*3.8+folds.x*.21,0.,1.);
+   amplitude+=smoothstep(346.,371.,h)*(1.-smoothstep(405.,461.,h))*(.21+.80*compression);
+   foldH+=.23*(x-182.)+3.1*folds.x;
+  }
   amplitude*=tension*(.85+.21*bias+.12*cos(q*.063));
   float phase=.236*foldH+.87*sin(.047*h+.013*q)+.006*q;
   float swell=sin(phase)+.36*sin(phase*2.-.87)+.15*sin(phase*3.-1.);

@@ -131,9 +131,80 @@ def audit(g, mapping, mean, basis, cov, measure, dual):
     return identity
 
 
+def native_pack(g, mapping, basis):
+    """Bake the affine response of vertices and pivots in a relaxed bind pose.
+
+    Each of the 60 columns is the change per unit observation coefficient.
+    No reference, photo, fitted identity or Python runtime is shipped to JS.
+    """
+    import hashlib
+    import struct
+    import tempfile
+    r = np.zeros((64, 3), dtype=np.float32)
+    idx = g.joint_names.index
+    for side, d in [('left', 1), ('right', -1)]:
+        for bone, angle in [('shoulder', -11), ('arm', -21), ('elbow', -4),
+                            ('leg', -3.85), ('foot', 3.85)]:
+            r[idx(side+'_'+bone), 2] = d*np.radians(angle)
+        r[idx(side+'_arm'), 0] = -.15
+        r[idx(side+'_elbow'), 0] = -.07
+        r[idx(side+'_hand')] = [.27, .06*d, -.087*d]
+        r[idx(side+'_foot'), 1] = -.090*d
+        hand = side+'_hand_'
+        r[idx(hand+'thumb_1'), 0] = .23
+        r[idx(hand+'thumb_2')] = [.19, -.11*d, 0]
+        r[idx(hand+'thumb_3'), 0] = .11
+        for name, curl in [('index', .13), ('middle', .19), ('ring', .25), ('pinky', .33)]:
+            for digit, scale in enumerate([.86, 1.14, .63], 1):
+                r[idx(hand+name+'_'+str(digit))] = [0, d*.24*curl*scale, -d*.89*curl*scale]
+    r = g.world_aligned_to_bone_aligned_rotations(r)
+
+    def sample(identity):
+        v = g(identity=identity, rotations=r)
+        j = g.get_posed_joint_transforms(identity, r, np.zeros(3, dtype='f'))[:, :3, 3]
+        return np.vstack([v[keep], j]).astype(float)
+
+    zero = np.zeros(g.identity_dim, np.float32)
+    v = g(identity=zero, rotations=r)
+    tri = g.triangles[v[g.triangles, 1].max(1) < 1.47]
+    keep, faces = np.unique(tri.ravel(), return_inverse=True)
+    weights = g.skinning_weights.T[keep]
+    ids = np.argsort(-weights, axis=1)[:, :4]
+    w = np.take_along_axis(weights, ids, axis=1)
+    w /= w.sum(1, keepdims=True)
+    base = sample(zero)
+    # Differentiate symmetrically, at four standard deviations to keep
+    # cancellation in float32 below a micron on typical fitted identities.
+    modes = []
+    for row in basis[:N]:
+        scale = np.linalg.norm(row)/4
+        x = (row @ mapping / scale).astype(np.float32)
+        modes.append((sample(x)-sample(-x))*(scale/2))
+    blocks = np.asarray([base, *modes], dtype='<f4')
+    if not np.isfinite(blocks).all() or not np.isfinite(w).all():
+        raise ValueError('Invalid body response')
+    for dual in np.random.default_rng(34).normal(size=(3, N)):
+        dual *= 7/np.linalg.norm(dual @ basis[:N])
+        actual = sample((dual @ basis[:N] @ mapping).astype(np.float32))
+        predicted = np.einsum('i,ijk->jk', np.r_[1., dual], blocks)
+        error = np.abs(predicted-actual).max()*1000
+        if not error < .02:
+            raise ValueError(f'Native response error {error:.6f} mm')
+        print(f'Native bind check {error:.6f} mm')
+    data = (struct.pack('<8sII', b'GNMBODY1', len(keep), faces.size) + blocks.tobytes()
+            + w.astype('<f4').tobytes() + ids.astype('u1').tobytes() + faces.astype('<u2').tobytes())
+    target = setup.HOME/'GNM-Body.pack'
+    with tempfile.NamedTemporaryFile(dir=setup.HOME, delete=False) as f:
+        f.write(data)
+        f.write(hashlib.sha256(data).digest())
+    Path(f.name).replace(target)
+    print(target, len(keep), faces.size, target.stat().st_size)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--download', action='store_true')
+    parser.add_argument('--pack', action='store_true', help='Build local native body for the full head')
     parser.add_argument('--bake', action='store_true')
     parser.add_argument('--audit', type=Path, help='Local JSON array of solver coefficients')
     args = parser.parse_args()
@@ -147,6 +218,8 @@ def main():
     rng = np.random.default_rng(12)
     for scale in [0, .0006, .002]:
         audit(g, mapping, *stats, rng.normal(size=N)*scale)
+    if args.pack:
+        native_pack(g, mapping, stats[1])
     if args.audit:
         audit(g, mapping, *stats, np.asarray(json.loads(args.audit.read_text()), dtype=float))
 

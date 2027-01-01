@@ -16,7 +16,7 @@ import install
 APP = install.APP
 MANIFEST = ROOT / 'SHA256.json'
 EXTRA = ('Setup-GNM.cmd','Full-GNM.cmd','docs/FULL-GNM.md','tools/gnm_setup.py',
-         'tools/gnm_fit.py','tools/gnm.order','tools/gnm_requirements.txt',
+         'tools/gnm_fit.py','tools/gnm_body.py','tools/gnm.order','tools/gnm_requirements.txt',
          'SHA256.json','Install.cmd','Verify.cmd','install.py','Doctor.cmd','Configure model.cmd',
          'Check this PC.cmd','tools/check_pc.py','tools/check_pc.js','tests/rig.mjs',
          'setup_check.py','README.md','docs/INSTALL.md','docs/OPERATIONS.md','docs/FEATURES.md',

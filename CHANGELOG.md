@@ -1,5 +1,11 @@
 # Release history
 
+## Selene VIII • native GNM activewear
+
+- Added optional native GNM Body geometry to angled photo fits with the existing matching full head. Setup builds a local population pack. A missing pack retains the compatible proportion transfer.
+- Added independent finger motion, forearm twist, shoulder elevation, seated palm alignment and four-weight cloth tracking. Short sleeves now have their own fitted simulation from hem to shoulder.
+- Saved Selene, existing profiles, wardrobe patterns and ordinary Chat keep their prior paths.
+
 ## Selene VIII • body fitting and captured motion
 
 - Added a separate activewear avatar from standing photos, optional static GLB measurements, GNM Body v4 shape estimation, clothing allowances and reversible proportion adjustments. Existing full head files remain usable with their matching crops.

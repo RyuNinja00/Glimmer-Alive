@@ -142,6 +142,6 @@ if __name__ == '__main__':
     parser.add_argument('--seconds', type=int, default=10)
     parser.add_argument('--runs', type=int, default=3)
     garment = parser.add_mutually_exclusive_group()
-    for name in ['sport', 'drape', 'garment', 'layers']:
+    for name in ['sport', 'drape', 'garment', 'layers', 'native']:
         garment.add_argument('--' + name, action='store_const', const=name, dest='outfit')
     qualify(parser.parse_args())

@@ -1,6 +1,6 @@
 # Selene VIII rendering and simulation
 
-**Glimmer Alive · Companion 3.1 evaluation build · 31 December 2026**
+**Glimmer Alive · Companion 3.1 evaluation build · 1 January 2027**
 
 [Home](../README.md) · [Use the studio](../Companion-2.5/AVATAR.md) · [Install](INSTALL.md) · [Test commands](TESTING.md) · [Project goals](GOALS.md)
 
@@ -14,7 +14,17 @@ Google's [GNM Body](https://google.github.io/GNM/body/) supplies the shape distr
 
 The offline converter selects fixed edge samples on 27 material rings. In mm, let A map standardized identity changes to 54 widths and depths plus six height and span observations. Let B also include the centre depth and four diagonal supports per ring. Store the template mean and B Aᵀ. The first 60 rows give A Aᵀ. The browser solves (A Aᵀ + R) u = measured − mean by Cholesky factorization and evaluates mean + B Aᵀ u. Three reweighted passes downweight mask outliers. R includes extra variance for occluded sections and the shoulder cut. A cap on the standard-normal vector length limits extrapolation. The solution transfers a bounded fraction of the estimated change using the measured confidence, manual edits last.
 
-The matching full-model forward test checks 195 linear observables at the same material points. In three generated cases the maximum discrepancy was below 0.0002 mm. This checks the algebra. It cannot establish real human dimensions, solve hidden depth or certify that rendered maxima stay at those points. The surface transfer keeps Selene's connected topology, collar, skinning, garment coordinates and animation. A native body would also require adapting the cut, skin weights, hand motion and collision geometry. The upstream preview lacks learned pose correctives.
+The matching full-model forward test checks 195 linear observables at the same material points. In three generated cases the maximum discrepancy was below 0.0002 mm. This checks the algebra. It cannot establish real human dimensions, solve hidden depth or certify that rendered maxima stay at those points. The surface transfer keeps Selene's connected topology, collar, skinning, garment coordinates and animation. The upstream preview lacks learned pose correctives.
+
+### Full head with native body
+
+The optional local pack evaluates the native geometry directly from u. In the fixed relaxed pose, the converter stores a zero-identity block and 60 symmetric response columns for the body surface and all 64 joint centres. Each column follows the corresponding observation through the body and skeletal bases. Three generated identities at radius seven differed from full NumPy evaluation by less than 0.002 mm per coordinate in this build. This is a conversion check before landmark registration, garment fitting or motion. It does not measure the accuracy of inferred proportions.
+
+The native branch keeps 20,867 vertices below the neck and connects the 117-edge rim to the existing 320-point head ring. It maps the strongest four weights per vertex onto the motion rig, including all 30 finger links. Local registration adjusts the stance, joint heights, bilateral GLB sections and shoulder frame. Seated reach uses the measured knuckle plane and the posed thighs. The shoulder corrective relaxes the elevated axilla in posed space and inverts each skin blend once. A taper limits loss of arm thickness below the deltoid. During transitions the rig interpolates between the cached corrections.
+
+Activewear follows the same four weights on the CPU and in WebGL. Five fitted sheets use 48 × 33 torso, two 20 × 12 upper-arm and two 18 × 35 leg samples. A per-vertex arm indicator prevents an interpolated hip-to-leg material coordinate from cutting a false sleeve through the leggings. The stitch lines and compressive folds respond to yarn slip, lift and strain. The activewear shell remains fitted. Arbitrary wardrobe retargeting, measured hand-object contact and trained pose correctives remain open.
+
+The Windows review used WebGL 2 on an RTX 4070 Ti through ANGLE D3D11 with CPU cloth. The 60 Hz offline replay is sampled animation. The single-figure hardware test below enables WebGPU cloth separately.
 
 ### Motion, fabric and tissue
 
@@ -24,7 +34,24 @@ A separate 52 × 21 top has sewn front and back boundaries, material-specific st
 
 Each side of the enriched solid uses 18 degrees of freedom, a curved attachment, slightly asymmetric response, a gravity load and garment reaction. Compare the energy gradient, tangent and time-step convergence in `tests/solid-rich.mjs`. These coefficients and the fabric presets are visual simulations with no calibration to tissue scans or fabric tests.
 
-### Windows timing
+### Native GNM activewear on Windows, 1 January 2027
+
+The bundled test subject used the full head, native body, captured walk, 3,324 fitted particles and 117,373 rendered triangles in a 720 × 900 viewport. The physical RTX 4070 Ti used driver 621.47 with ANGLE D3D11 and WebGPU NVIDIA Lovelace in Chromium 161.0.8219.4. Both adapter checks passed. Studio warmed Glimmer 1.5 with 48 GPU layers and q8_0 cache. The loaded state held the model idle after warmup. No speech or text was streamed during the walk.
+
+Each row summarizes three six-second runs after three seconds of warmup. Timing columns use the median of run percentiles. Peak MiB is device-wide, sampled every 200 ms. A busy frame skipped a submission while a neural batch was still in flight. XPBD continued. Stale batches count results arriving too late to use. The solver includes queue and completion latency. The kernel interval uses GPU timestamps.
+
+| Glimmer | Iterations | Frame p50 / p95 ms | Solver p50 / p95 ms | Kernel p50 ms | Peak MiB | Busy frames / frames | Stale / batches | Expired panels |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Unloaded | 4 | 14 / 21.4 | 11.9 / 15.5 | 4.65 | 1316 | 376 / 1083 | 0 / 706 | 0 |
+| Unloaded | 10 | 14 / 21.1 | 13.1 / 21.5 | 7.93 | 1316 | 378 / 1083 | 0 / 704 | 0 |
+| Unloaded | 30 | 13.9 / 20.9 | 13.4 / 15.5 | 7.34 | 1328 | 437 / 1083 | 0 / 645 | 0 |
+| Loaded | 4 | 14 / 21.1 | 6.8 / 15.2 | 4.13 | 11264 | 307 / 1082 | 0 / 775 | 0 |
+| Loaded | 10 | 14 / 21 | 5.9 / 14.7 | 2.62 | 11435 | 253 / 1083 | 0 / 829 | 0 |
+| Loaded | 30 | 13.9 / 21 | 13.9 / 15.6 | 7.34 | 11298 | 436 / 1083 | 0 / 647 | 0 |
+
+These measurements cover native activewear only. The historical pleated outfit below has a different mesh, cloth workload and collision budget. It provides context for the original baseline. A matched speedup for native activewear cannot be inferred from that comparison.
+
+### Historical pleated outfit timing
 
 Physical RTX 4070 Ti, 12,282 MiB, driver 621.47, Chromium 161.0.8219.4, ANGLE D3D11 and WebGPU NVIDIA Lovelace. One 720 × 900 studio walk in the pleated outfit. Each entry uses the median of three run percentiles, peak device-wide MiB sampled every 200 ms, and total stale batches and expired panel corrections. The solver column includes submission and completion. The kernel column is a GPU timestamp interval. A busy frame skips submitting another batch. Panel expirations can affect several panels in a single batch.
 
@@ -43,7 +70,7 @@ Physical RTX 4070 Ti, 12,282 MiB, driver 621.47, Chromium 161.0.8219.4, ANGLE D3
 | Earlier development, generating | 10 | 55.1 / 69.4 | 18.2 | 4.0 | 11424 | 0 / 532 | 0 |
 | Earlier development, generating | 30 | 42.0 / 62.8 | 54.3 | 12.8 | 11444 | 0 / 376 | 418 |
 
-The paired unloaded windows ran eight seconds each during development, before the final sole shadow and neckline fixes. The older loaded and generating passes were separate ten-second windows with Glimmer 1.5 through Unsloth Studio. Substantial background memory use prevented a matching repeat under the 10,600 MiB startup requirement. Never infer a final loaded frame budget from these separate runs. The hardware scores describe the single-figure studio, not an offline comparison with four scenes.
+The paired unloaded windows ran eight seconds each during development, before the final sole shadow and neckline fixes. The older loaded and generating passes were separate ten-second windows with Glimmer 1.5 through Unsloth Studio. Substantial background memory use prevented a matching repeat under the 10,600 MiB startup requirement. Never infer a final loaded frame budget from these separate runs. These hardware scores describe a single figure. The offline comparison renders four scenes.
 
 The current NeDO path uses 32 × 32 output tiles, a bounded rational activation approximation, cached graph data, a single outstanding readback and a module worker when available. The CPU solver keeps advancing if the GPU answer is late. The previous figures and architecture below document the baseline before this pass.
 

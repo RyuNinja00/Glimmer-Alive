@@ -10,6 +10,12 @@ For the built-in fictional example, install the [Windows development package](IN
 4. Expand **Full GNM · local photo fitting**. Select **Export private pair**. Drag the downloaded `.selene-source` file onto **Full-GNM.cmd** in the extracted folder. Or double-click the command, drag the file into the console and press Enter. Leave the photo set open until loading the result. Fitting runs locally on CPU and may take several minutes. The process exits after writing a sibling `.gnmfit` file. Existing results are protected from overwrite.
 5. Select **Load .gnmfit** inside the same section. A successful load activates the fitted animation. Confirm the status says **Full GNM**. View the result from both sides before exporting a still GLB. After changing a close-up, export a fresh pair and fit again. If you change only the body photos, analyze the new set and reload the existing fit using the same decoded close-ups.
 
+## Optional native body
+
+For **Fit a separate avatar from angled photos**, Setup-GNM also verifies Google's GNM Body weights and builds `GNM-Body.pack` in the same per-user cache. The pack contains only the generic body response. It takes about 16 MB in addition to the weights. A setup that predates this feature can be upgraded by rerunning **Setup-GNM.cmd**. The body step can fail independently of the full head. The proportion transfer stays available offline.
+
+Keep **Use GNM Body v4** selected and load the matching head to activate the native fit. Use the native mesh checkbox to compare it with the transfer or try the native body with a quick head first. Resetting photos releases the current fit. Removing the optional pack from the GNM cache disables this body on the next session. It leaves the wardrobe and prior head fits intact.
+
 The ZIP contains both command files and the tools directory. They stay in the extracted setup folder. The installed app needs no background fitter, new port, model key or always-running service. After setup, the command reads only local files. The Windows launcher has not been qualified on a physical Windows PC. The Python solver was run end to end with Python 3.12 on Linux.
 
 ## Files and recovery

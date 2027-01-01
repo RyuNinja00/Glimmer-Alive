@@ -8,7 +8,7 @@ Glimmer Alive gives a local Muse Glimmer model a consistent character, editable 
 
 ## Fitting another person
 
-Use **Avatar → Fit from photos → Fit a separate avatar from angled photos** for two standing views and a portrait. The new **GNM Body v4** checkbox applies a local body model to proportions and contours. An optional standing GLB adds measurements. The head solver is independent. Reuse a matching full head result while adjusting the body. This session keeps the wardrobe, saved Selene and the separate avatar distinct. See [photo fitting](docs/PHOTO-RECONSTRUCTION.md) and [rendering results](docs/SELENE-RENDERING.md).
+Use **Avatar → Fit from photos → Fit a separate avatar from angled photos** for two standing views and a portrait. The new **GNM Body v4** checkbox applies a local body model to proportions and contours. An optional standing GLB adds measurements. [Full GNM setup](docs/FULL-GNM.md) adds the native body with articulated hands and fitted activewear. The head solver is independent. Reuse a matching full head result while adjusting the body. This session keeps the wardrobe, saved Selene and the separate avatar distinct. See [photo fitting](docs/PHOTO-RECONSTRUCTION.md) and [rendering results](docs/SELENE-RENDERING.md).
 
 The studio includes a walk adapted from Bandai Namco Research Inc. under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). See [motion attribution and terms](Companion-2.5/Motion-LICENSES.txt) before redistributing this evaluation build.
 
